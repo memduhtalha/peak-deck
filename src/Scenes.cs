@@ -6,8 +6,8 @@ namespace RetroDeck
 {
     public partial class Oel
     {
-        public static readonly string[] SpectrumStyles = { "Balken", "Spiegel", "Wasserfall", "Kurve", "Regen", "Fächer", "Kreis", "Funken", "Gipfel" };
-        public static readonly string[] ScopeStyles = { "Welle", "Stereo", "XY-Figur" };
+        public static readonly string[] SpectrumStyles = { "Bars|Balken", "Mirror|Spiegel", "Waterfall|Wasserfall", "Curve|Kurve", "Rain|Regen", "Fan|Fächer", "Circle|Kreis", "Sparks|Funken", "Peaks|Gipfel" };
+        public static readonly string[] ScopeStyles = { "Wave|Welle", "Stereo", "XY figure|XY-Figur" };
         int style;
         class Spark { public float X, Y, Vx, Vy, Life; }
         readonly Spark[] sparks = Enumerable.Range(0, 90).Select(i => new Spark()).ToArray();
@@ -479,7 +479,7 @@ namespace RetroDeck
         }
 
         // ---------- road films ----------
-        public static readonly string[] RoadStyles = { "Highway", "Skyline-Fahrt", "Tunnel", "Equalizer-Stadt" };
+        public static readonly string[] RoadStyles = { "Highway", "Skyline drive|Skyline-Fahrt", "Tunnel", "Equalizer city|Equalizer-Stadt" };
         double drive;
 
         static int Hash(int n)

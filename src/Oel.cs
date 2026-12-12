@@ -259,8 +259,8 @@ namespace RetroDeck
             var clip = f.Clip;
             if (clip == null)
             {
-                Center("KEINE CLIPS", 16, true, 12, 1f);
-                Center(f.ClipError ?? "Lege .lkd-Dateien in den Ordner clips", 10, false, 36, 0.7f);
+                Center(Lang.T("NO CLIPS|KEINE CLIPS"), 16, true, 12, 1f);
+                Center(Lang.T(f.ClipError ?? "Put .lkd files into the folder clips|Lege .lkd-Dateien in den Ordner clips"), 10, false, 36, 0.7f);
                 return;
             }
             if (clip.Meter) { PlayMeter(f, clip); return; }
@@ -434,7 +434,7 @@ namespace RetroDeck
         {
             var q = f.Queue;
             ink = Silver;
-            int end = Label(f.Search != null ? "SUCHE" : f.Header ?? "WARTELISTE", 2, 1, 0.95f);
+            int end = Label(f.Search != null ? Lang.T("SEARCH|SUCHE") : Lang.T(f.Header ?? "QUEUE|WARTELISTE"), 2, 1, 0.95f);
             ink = Glow;
             if (f.Search != null) Print(f.Search + (f.SearchBlink && f.Blink ? "_" : ""), 10, false, end + 8, -2, 0.95f);
             bool auto = q != null && f.Selected < q.Entries.Count && q.Entries[f.Selected].Auto;
@@ -444,9 +444,9 @@ namespace RetroDeck
             if (q == null || q.Entries.Count == 0)
             {
                 ink = Silver;
-                Center(q == null ? "" : q.Status, 12, true, 25, f.Blink ? 1f : 0.7f);
+                Center(q == null ? "" : Lang.T(q.Status), 12, true, 25, f.Blink ? 1f : 0.7f);
                 ink = Glow;
-                Center(f.Search != null ? "ESC = Suche beenden" : "L oder LIST = zurück", 10, false, 46, 0.6f);
+                Center(f.Search != null ? Lang.T("ESC = end the search|ESC = Suche beenden") : Lang.T("L or LIST = back|L oder LIST = zurück"), 10, false, 46, 0.6f);
                 return;
             }
             LabelRight((f.Selected + 1) + " / " + q.Entries.Count, 254, 1, 0.7f);
@@ -458,7 +458,7 @@ namespace RetroDeck
                 if (i >= q.Entries.Count) break;
                 var e = q.Entries[i];
                 string title = Plain(e.Title), artist = Plain(e.Artist);
-                if (title.Length == 0) title = "(Emoji-Name)";
+                if (title.Length == 0) title = Lang.T("(emoji name)|(Emoji-Name)");
                 string line = artist.Length > 0 ? title + "  -  " + artist : title;
                 int y = ListTop + row * ListRow;
                 string number = (i + 1).ToString();
@@ -516,7 +516,7 @@ namespace RetroDeck
                 int colon = x + Text(time.Substring(0, 2), 42, true).W - 2, wide = Text(":", 42, true).W;
                 for (int j = 0; j < 42; j++) for (int i = colon; i < colon + wide; i++) if (i >= 0 && i < W) draw[j * W + i] *= 0.25f;
             }
-            Center(now.ToString("dddd, d. MMMM", System.Globalization.CultureInfo.GetCultureInfo("de-DE")), 11, false, 42, 0.85f);
+            Center(now.ToString(Lang.German ? "dddd, d. MMMM" : "dddd, d MMMM", Lang.Culture), 11, false, 42, 0.85f);
             double s = (now.Second + now.Millisecond / 1000.0) / 60;
             for (int i = 0; i < 60; i++)
             {
@@ -633,7 +633,7 @@ namespace RetroDeck
             else
             {
                 ChromeCenter(Text("NO SIGNAL", 22, true), 4, f.Blink ? 1 : 0.6, (f.Time % 4) * 160 - 60);
-                Center("Starte irgendwo Musik", 11, false, 31, 0.85f);
+                Center(Lang.T("Start some music anywhere|Starte irgendwo Musik"), 11, false, 31, 0.85f);
                 Spectrum(f.Audio, 2, 48, 252, 15, f.Delta);
             }
 
@@ -655,7 +655,9 @@ namespace RetroDeck
                     int lit = (int)Math.Round(f.Bar * 44);
                     for (int i = 0; i < 44; i++) { ink = i == lit - 1 ? Silver : i > 38 ? Hot : Glow; Rect(40 + i * 4, 36, 3, 6, i < lit ? (i == lit - 1 ? 1f : 0.45f + 0.5f * i / 44) : 0.09f); }
                 }
-                else Center(f.Message, 14, true, 22, 1f);
+                else if (Text(f.Message, 14, true).W <= 196) Center(f.Message, 14, true, 22, 1f);
+                else if (Text(f.Message, 11, true).W <= 196) Center(f.Message, 11, true, 24, 1f);
+                else Marquee(f.Message, 11, true, 30, 24, 196, 1f, f.MessageAge);
                 ink = Glow;
             }
 

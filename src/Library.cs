@@ -21,7 +21,7 @@ namespace RetroDeck
     {
         public volatile bool Active;
         public volatile bool WantSpotify;
-        public volatile QueueState Current = new QueueState { Status = "LADE ..." };
+        public volatile QueueState Current = new QueueState { Status = "LOADING ...|LADE ..." };
         public volatile string Query;       // null = recently played
         public volatile string Error;       // last problem, for diagnosis
         public volatile string Message;     // what the last start did, shown briefly
@@ -67,7 +67,7 @@ namespace RetroDeck
                     {
                         spotify = WantSpotify;
                         Query = null; pendingQuery = null; searchRequested = false;
-                        Current = new QueueState { Status = "LADE ...", Spotify = spotify };
+                        Current = new QueueState { Status = "LOADING ...|LADE ...", Spotify = spotify };
                         loaded = DateTime.MinValue;
                     }
                     if (Active)
@@ -78,7 +78,7 @@ namespace RetroDeck
                         {
                             searchRequested = false;
                             Query = pendingQuery;
-                            Current = new QueueState { Status = "LADE ...", Spotify = spotify };
+                            Current = new QueueState { Status = "LOADING ...|LADE ...", Spotify = spotify };
                             Load();
                         }
                         else if ((DateTime.UtcNow - loaded).TotalSeconds > 25 && Query == null) Load();
@@ -88,7 +88,7 @@ namespace RetroDeck
                 catch (Exception ex)
                 {
                     Error = ex.GetBaseException().Message;
-                    Current = new QueueState { Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + " ANTWORTET NICHT", Spotify = spotify };
+                    Current = new QueueState { Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + Lang.T(" DOES NOT ANSWER| ANTWORTET NICHT"), Spotify = spotify };
                     loaded = DateTime.UtcNow;
                 }
                 for (int i = 0; i < 5 && running && !searchRequested && startEntry == null; i++) Thread.Sleep(100);
@@ -137,7 +137,7 @@ namespace RetroDeck
         {
             var list = new QueueState { Spotify = spotify };
             var handle = WindowOf(spotify ? "Spotify" : "AppleMusic");
-            if (handle == IntPtr.Zero) { list.Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + " NICHT GESTARTET"; Current = list; loaded = DateTime.UtcNow; return; }
+            if (handle == IntPtr.Zero) { list.Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + Lang.T(" IS NOT RUNNING| NICHT GESTARTET"); Current = list; loaded = DateTime.UtcNow; return; }
             var guard = new WindowGuard(handle);
             try
             {
@@ -147,7 +147,7 @@ namespace RetroDeck
                 if (spotify) SpotifyLoad(root, handle, list); else AppleLoad(root, list);
             }
             finally { guard.Finish(250); }
-            if (list.Entries.Count == 0) list.Status = Query == null ? "NICHTS GEFUNDEN" : "KEINE TREFFER";
+            if (list.Entries.Count == 0) list.Status = Query == null ? "NOTHING FOUND|NICHTS GEFUNDEN" : "NO RESULTS|KEINE TREFFER";
             Current = list;
             loaded = DateTime.UtcNow;
         }
@@ -163,9 +163,9 @@ namespace RetroDeck
                 Thread.Sleep(300);
                 var root = AutomationElement.FromHandle(handle);
                 bool ok = spotify ? SpotifyStart(root, handle, entry, shuffle) : AppleStart(root, entry, shuffle);
-                Message = ok ? (shuffle ? "SHUFFLE  " : "START  ") + entry.Title : "NICHT STARTBAR";
+                Message = ok ? (shuffle ? "SHUFFLE  " : "START  ") + entry.Title : Lang.T("CANNOT START IT|NICHT STARTBAR");
             }
-            catch (Exception ex) { Message = "NICHT STARTBAR"; Error = ex.GetBaseException().Message; }
+            catch (Exception ex) { Message = Lang.T("CANNOT START IT|NICHT STARTBAR"); Error = ex.GetBaseException().Message; }
             finally { guard.Finish(500); }
         }
 
@@ -352,11 +352,21 @@ namespace RetroDeck
             }
         }
 
+        // Spotify names its buttons in its own language: "X wiedergeben" or "Play X by Y".
+        static AutomationElement PlayButton(AutomationElement root, string title)
+        {
+            var german = ByName(root, title + " wiedergeben", ControlType.Button);
+            if (german != null) return german;
+            foreach (AutomationElement b in root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)))
+                if (PlayName(b.Current.Name ?? "") == title) return b;
+            return null;
+        }
+
         bool SpotifyStart(AutomationElement root, IntPtr handle, LibraryEntry entry, bool shuffle)
         {
             AutomationElement play = null;
-            if (Query != null && entry.Source == "result") play = ByName(root, entry.Key + " wiedergeben", ControlType.Button);
-            else if (Query == null) play = ByName(root, entry.Key + " wiedergeben", ControlType.Button);
+            if (Query != null && entry.Source == "result") play = PlayButton(root, entry.Key);
+            else if (Query == null) play = PlayButton(root, entry.Key);
             if (play == null && Query != null)
             {
                 // the page may have changed since: search again
@@ -367,8 +377,8 @@ namespace RetroDeck
                     ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).SetValue(Query);
                     Thread.Sleep(500);
                     PressEnter(handle);
-                    Wait(() => ByName(root, entry.Key + " wiedergeben", ControlType.Button) != null, 5000);
-                    play = ByName(root, entry.Key + " wiedergeben", ControlType.Button);
+                    Wait(() => PlayButton(root, entry.Key) != null, 5000);
+                    play = PlayButton(root, entry.Key);
                 }
             }
             if (play == null) return false;

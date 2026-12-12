@@ -73,16 +73,17 @@ compiler that comes with Windows.
 On the radio itself: turn the knob for volume and press it to mute. `VIS` shows the next visualizer,
 hold it for another style. `EQ` has no function yet.
 
-Right-click the radio or press `MENU` for all settings. The interface is in German.
+Right-click the radio or press `MENU` for all settings. The interface is in English;
+switch it to German under *Language / Sprache*.
 
 ## Updates
 
 At every start PeakDeck asks GitHub for the latest release. If it is newer, it is downloaded, built
 and installed in the background; your settings and clips stay. If anything fails, the old version
-stays as it was. The new version runs from the next start (or use *Neu starten* in the menu).
+stays as it was. The new version runs from the next start (or use *Restart* in the menu).
 
-Turn this off with *Updates automatisch installieren* in the menu, or check by hand with *Nach
-Updates suchen*. In a `git clone` PeakDeck only tells you about a new version; use `git pull`.
+Turn this off with *Install updates automatically* in the menu, or check by hand with *Check
+for updates*. In a `git clone` PeakDeck only tells you about a new version; use `git pull`.
 
 An update runs the code published in this repository on your computer, so only install PeakDeck from
 a source you trust.

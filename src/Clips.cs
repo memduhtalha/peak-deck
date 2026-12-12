@@ -19,7 +19,7 @@ namespace RetroDeck
         public static Clip Load(string path)
         {
             var file = File.ReadAllBytes(path);
-            if (file.Length < 24 || Encoding.ASCII.GetString(file, 0, 4) != "zLKD") throw new InvalidDataException("Keine LKD-Datei");
+            if (file.Length < 24 || Encoding.ASCII.GetString(file, 0, 4) != "zLKD") throw new InvalidDataException("Not an LKD file|Keine LKD-Datei");
             int frames = BitConverter.ToInt32(file, 16);
             var tar = new MemoryStream();
             using (var gzip = new GZipStream(new MemoryStream(file, 20, file.Length - 20), CompressionMode.Decompress))
@@ -29,12 +29,12 @@ namespace RetroDeck
                 while ((read = gzip.Read(buffer, 0, buffer.Length)) > 0)
                 {
                     tar.Write(buffer, 0, read);
-                    if (tar.Length > 40000000) throw new InvalidDataException("Datei zu groß");
+                    if (tar.Length > 40000000) throw new InvalidDataException("File too large|Datei zu groß");
                 }
             }
             var data = tar.ToArray();
             const int bmp = 512;    // the first tar member starts after its header block
-            if (data.Length < bmp + 54 || data[bmp] != 'B' || data[bmp + 1] != 'M') throw new InvalidDataException("Kein Bild in der Datei");
+            if (data.Length < bmp + 54 || data[bmp] != 'B' || data[bmp + 1] != 'M') throw new InvalidDataException("No picture in the file|Kein Bild in der Datei");
             int pixels = bmp + BitConverter.ToInt32(data, bmp + 10);
             int width = BitConverter.ToInt32(data, bmp + 18);
             int height = BitConverter.ToInt32(data, bmp + 22);
@@ -44,7 +44,7 @@ namespace RetroDeck
             int stride = (width * 3 + 3) & ~3;
             if (bits != 24 || width < 16 || width > Oel.W || frames < 1 || frames > 1000 || height % frames != 0
                 || height / frames < 8 || height / frames > 256 || (long)pixels + (long)stride * height > data.Length)
-                throw new InvalidDataException("Unbekanntes Bildformat");
+                throw new InvalidDataException("Unknown picture format|Unbekanntes Bildformat");
 
             // Sizes differ: 256x64, 256x48, 192x48, 128x33 and the narrow level meters.
             int fh = height / frames;
@@ -101,7 +101,7 @@ namespace RetroDeck
     // The clips folder next to the program.
     public class ClipLibrary
     {
-        public static readonly string[] Groups = { "Filme", "Hintergründe", "Standbilder", "Pegel-Animationen", "Farbe" };
+        public static readonly string[] Groups = { "Movies|Filme", "Backgrounds|Hintergründe", "Still pictures|Standbilder", "Level meters|Pegel-Animationen", "Color|Farbe" };
         public readonly string Folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "clips");
         public List<string> Files = new List<string>();
         public int Index;
@@ -132,7 +132,7 @@ namespace RetroDeck
             return Path.GetFileNameWithoutExtension(path).Replace("alt_", "").Replace("color_", "").Replace("_", " ").ToUpperInvariant();
         }
 
-        public string CurrentName { get { return Files.Count == 0 ? "KEINE CLIPS" : Name(Files[Index]); } }
+        public string CurrentName { get { return Files.Count == 0 ? Lang.T("NO CLIPS|KEINE CLIPS") : Name(Files[Index]); } }
 
         public void Open(int index)
         {

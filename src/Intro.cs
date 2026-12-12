@@ -7,8 +7,8 @@ namespace RetroDeck
     public partial class Oel
     {
         public const double IntroLength = 2.6, OutroLength = 1.4;
-        public static readonly string[] IntroNames = { "HELLO", "Scanner", "Equalizer", "Boot-Text", "Ringe", "Chromglanz" };
-        public static readonly string[] OutroNames = { "SEE YOU", "Röhre aus", "Equalizer fällt", "Herunterfahren", "Auflösen" };
+        public static readonly string[] IntroNames = { "HELLO", "Scanner", "Equalizer", "Boot text|Boot-Text", "Rings|Ringe", "Chrome shine|Chromglanz" };
+        public static readonly string[] OutroNames = { "SEE YOU", "Tube off|Röhre aus", "Falling equalizer|Equalizer fällt", "Shut down|Herunterfahren", "Dissolve|Auflösen" };
 
         static double Ease(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
         static double Wish(int i) { return 0.25 + 0.7 * Math.Abs(Math.Sin(i * 1.7 + 1)); }

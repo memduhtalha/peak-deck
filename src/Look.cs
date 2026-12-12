@@ -21,13 +21,13 @@ namespace RetroDeck
     public partial class Oel
     {
         public static readonly Theme[] Themes = {
-            new Theme("Eisblau", 0x6ED8FF, 0x3F9BFF, 0xFF4438),
-            new Theme("Bernstein", 0xFFC24A, 0xFF8A1C, 0xFF3A24),
-            new Theme("Smaragd", 0x7CFFB0, 0x1FD98A, 0xFF4438),
-            new Theme("Rubin", 0xFF6A5C, 0xFF2442, 0xFFC040),
-            new Theme("Violett", 0xD49BFF, 0x8A6CFF, 0xFF4FA0),
-            new Theme("Chrom", 0xDCE6F2, 0x8FA3BC, 0xFF4438),
-            new Theme("Laguna", 0x5CF5E0, 0x1FA8D8, 0xFF5A48),
+            new Theme("Ice blue|Eisblau", 0x6ED8FF, 0x3F9BFF, 0xFF4438),
+            new Theme("Amber|Bernstein", 0xFFC24A, 0xFF8A1C, 0xFF3A24),
+            new Theme("Emerald|Smaragd", 0x7CFFB0, 0x1FD98A, 0xFF4438),
+            new Theme("Ruby|Rubin", 0xFF6A5C, 0xFF2442, 0xFFC040),
+            new Theme("Violet|Violett", 0xD49BFF, 0x8A6CFF, 0xFF4FA0),
+            new Theme("Chrome|Chrom", 0xDCE6F2, 0x8FA3BC, 0xFF4438),
+            new Theme("Lagoon|Laguna", 0x5CF5E0, 0x1FA8D8, 0xFF5A48),
             new Theme("Sunset", 0xFFD060, 0xFF3D86, 0xFF3030) };
 
         // Every dot is written with one of three inks: the theme colour, silver like the faceplate, or hot.

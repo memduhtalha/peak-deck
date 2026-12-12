@@ -75,6 +75,7 @@ Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VI
 Visualisierung, gehalten wechselt es den Stil. `EQ` hat noch keine Funktion.
 
 Alle Einstellungen findest du per Rechtsklick auf das Radio oder mit `MENU`.
+Das Radio startet auf Englisch, Deutsch stellst du unter *Language / Sprache* ein.
 
 ## Updates
 

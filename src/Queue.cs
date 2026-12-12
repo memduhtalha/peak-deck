@@ -22,7 +22,7 @@ namespace RetroDeck
     public class MusicQueue
     {
         public volatile bool Active;                    // set by the radio while the list is visible
-        public volatile QueueState Current = new QueueState { Status = "LADE ..." };
+        public volatile QueueState Current = new QueueState { Status = "LOADING ...|LADE ..." };
         public volatile bool WantSpotify;               // which app the list shows
         volatile bool clearRequested, running = true;
         volatile AutomationElement playRequested;
@@ -61,20 +61,20 @@ namespace RetroDeck
                         Close();
                         spotify = WantSpotify;
                         window = null;
-                        Current = new QueueState { Status = "LADE ...", Spotify = spotify };
+                        Current = new QueueState { Status = "LOADING ...|LADE ...", Spotify = spotify };
                     }
                     if (Active) { if (spotify) ReadSpotify(); else Read(); }
-                    else { Close(); Current = new QueueState { Status = "LADE ...", Spotify = WantSpotify }; spotify = WantSpotify; }
+                    else { Close(); Current = new QueueState { Status = "LOADING ...|LADE ...", Spotify = WantSpotify }; spotify = WantSpotify; }
                 }
                 catch (Exception)
                 {
                     window = null;
-                    Current = new QueueState { Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + " ANTWORTET NICHT", Spotify = spotify };
+                    Current = new QueueState { Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + Lang.T(" DOES NOT ANSWER| ANTWORTET NICHT"), Spotify = spotify };
                 }
                 for (int i = 0; i < 10 && running && !clearRequested && playRequested == null; i++)
                 {
                     Thread.Sleep(100);
-                    if (Active && Current.Status == "LADE ...") break;
+                    if (Active && Current.Status == "LOADING ...|LADE ...") break;
                 }
             }
             try { Close(); }
@@ -135,7 +135,7 @@ namespace RetroDeck
         void Read()
         {
             var toggle = Toggle();
-            if (toggle == null) { window = null; Current = new QueueState { Status = "APPLE MUSIC IST NICHT OFFEN" }; return; }
+            if (toggle == null) { window = null; Current = new QueueState { Status = "APPLE MUSIC IS NOT OPEN|APPLE MUSIC IST NICHT OFFEN" }; return; }
             if (toggle.Current.ToggleState != ToggleState.On)
             {
                 var guard = Guard();
@@ -165,7 +165,7 @@ namespace RetroDeck
             ReadList(state, "PlayQueueListView", false);
             state.Own = state.Entries.Count;
             ReadList(state, "PlayQueueListViewAutoplay", true);
-            if (state.Entries.Count == 0) state.Status = "WARTELISTE IST LEER";
+            if (state.Entries.Count == 0) state.Status = "THE QUEUE IS EMPTY|WARTELISTE IST LEER";
             Current = state;
         }
 
@@ -192,7 +192,7 @@ namespace RetroDeck
         void ReadSpotify()
         {
             var toggle = Toggle();
-            if (toggle == null) { window = null; Current = new QueueState { Status = "SPOTIFY IST NICHT OFFEN", Spotify = true }; return; }
+            if (toggle == null) { window = null; Current = new QueueState { Status = "SPOTIFY IS NOT OPEN|SPOTIFY IST NICHT OFFEN", Spotify = true }; return; }
 
             var play = playRequested;
             playRequested = null;
@@ -216,7 +216,7 @@ namespace RetroDeck
                     pane = Named(window, ControlType.Pane, "Warteschlange", "Queue");
                 }
             }
-            if (pane == null) { Current = new QueueState { Status = "SPOTIFY FENSTER KURZ ÖFFNEN", Spotify = true }; return; }
+            if (pane == null) { Current = new QueueState { Status = "OPEN THE SPOTIFY WINDOW ONCE|SPOTIFY FENSTER KURZ ÖFFNEN", Spotify = true }; return; }
 
             var state = new QueueState { Spotify = true };
             var grids = pane.FindAll(TreeScope.Descendants,
@@ -247,7 +247,7 @@ namespace RetroDeck
                     if (own) state.Own++;
                 }
             }
-            if (state.Entries.Count == 0) state.Status = "WARTELISTE IST LEER";
+            if (state.Entries.Count == 0) state.Status = "THE QUEUE IS EMPTY|WARTELISTE IST LEER";
             Current = state;
         }
 

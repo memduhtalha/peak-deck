@@ -68,7 +68,7 @@ namespace RetroDeck
                 var version = Path.Combine(fresh, "VERSION");
                 // a release whose VERSION does not match its tag would be installed again and again
                 if (!File.Exists(version) || new Version(File.ReadAllText(version).Trim()) != new Version(tag.TrimStart('v')))
-                    throw new InvalidDataException("VERSION passt nicht zum Release " + tag);
+                    throw new InvalidDataException("VERSION does not match the release " + tag);
                 Build(fresh);
                 Apply(fresh, Path.Combine(work, "backup"));
             }
@@ -90,7 +90,7 @@ namespace RetroDeck
                     int slash = entry.FullName.IndexOf('/');
                     if (slash < 0 || entry.FullName.EndsWith("/")) continue;
                     string path = Path.GetFullPath(Path.Combine(root, entry.FullName.Substring(slash + 1)));
-                    if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Ungültiger Pfad im Archiv");
+                    if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Bad path in the archive");
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
                     using (var from = entry.Open())
                     using (var to = File.Create(path)) from.CopyTo(to);
@@ -102,8 +102,8 @@ namespace RetroDeck
             var start = new ProcessStartInfo("cmd.exe", "/d /c \".\\Start.bat build < nul\"") { WorkingDirectory = source, UseShellExecute = false, CreateNoWindow = true };
             using (var build = Process.Start(start))
             {
-                if (!build.WaitForExit(180000)) { build.Kill(); throw new TimeoutException("Bauen dauert zu lange"); }
-                if (build.ExitCode != 0 || !File.Exists(Path.Combine(source, "PeakDeck.exe"))) throw new InvalidDataException("Die neue Version lässt sich nicht bauen");
+                if (!build.WaitForExit(180000)) { build.Kill(); throw new TimeoutException("The build takes too long"); }
+                if (build.ExitCode != 0 || !File.Exists(Path.Combine(source, "PeakDeck.exe"))) throw new InvalidDataException("The new version does not build");
             }
         }
 
@@ -176,14 +176,14 @@ namespace RetroDeck
             using (var response = request.GetResponse())
             using (var stream = response.GetResponseStream())
             {
-                if (response.ResponseUri.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException("Unsichere Verbindung");
+                if (response.ResponseUri.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException("Insecure connection");
                 var data = new MemoryStream();
                 var buffer = new byte[65536];
                 int n;
                 while ((n = stream.Read(buffer, 0, buffer.Length)) > 0)
                 {
                     data.Write(buffer, 0, n);
-                    if (data.Length > Limit) throw new InvalidDataException("Download zu groß");
+                    if (data.Length > Limit) throw new InvalidDataException("Download too large");
                 }
                 return data.ToArray();
             }

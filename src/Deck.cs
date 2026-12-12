@@ -25,7 +25,7 @@ namespace RetroDeck
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
-        public bool Auto, Top, Glow = true, Click = true;
+        public bool Auto, Top, Glow = true, Click = true, German;
         public int Titles;          // 0 = briefly after a new song, 1 = always, 2 = never
 
         static string File
@@ -48,6 +48,7 @@ namespace RetroDeck
                     if (p[0] == "size" && s.Scale == 0) s.Scale = v == 0 ? 750 : v == 2 ? 1250 : v == 3 ? 1500 : 1000;      // up to 1.0.0
                     if (p[0] == "scale") s.Scale = v;
                     if (p[0] == "opacity") s.Opacity = Math.Max(30, Math.Min(100, v));
+                    if (p[0] == "german") s.German = v != 0;
                     if (p[0] == "click") s.Click = v != 0;
                     if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 8);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
@@ -80,7 +81,7 @@ namespace RetroDeck
             try
             {
                 System.IO.File.WriteAllLines(File, new[] {
-                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
+                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "german=" + (German ? 1 : 0), "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, "style=" + Style, "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
@@ -91,7 +92,7 @@ namespace RetroDeck
 
     class Deck : Window
     {
-        static readonly string[] SceneNames = { "Spektrum", "VU-Meter", "Oszilloskop", "Highway", "Delfine", "Warp", "Cover", "Original-Clips" };
+        static readonly string[] SceneNames = { "Spectrum|Spektrum", "VU meter|VU-Meter", "Oscilloscope|Oszilloskop", "Highway", "Dolphins|Delfine", "Warp", "Cover", "Original clips|Original-Clips" };
         static readonly double[] Sizes = { 0.5, 0.75, 1.0, 1.25, 1.5 };
 
         const double DeckW = 1240, DeckH = 476;      // includes room for the shadow; see tools/faceplate.py
@@ -207,7 +208,8 @@ namespace RetroDeck
             double line = halfH < 14 ? 1.4 : 2.2;
             var shine = Put(new Rectangle { Width = w * 2 - 1, Height = h * 2 - 1, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w + 0.5, cy - h + 0.5);
             var wave = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w, cy - h);
-            var face = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Fill = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = tip }, cx - w, cy - h);
+            var face = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Fill = Brushes.Transparent, Cursor = Cursors.Hand }, cx - w, cy - h);
+            Tip(face, tip);
             var key = new KeyCap(down, shine, wave, lit ? 0.85 : 0);
             keys.Add(key);
             face.MouseEnter += (s, e) => { key.Hover = true; if (demo) key.Jump(); };
@@ -218,6 +220,22 @@ namespace RetroDeck
         }
 
         readonly List<KeyCap> keys = new List<KeyCap>();
+        readonly List<Tuple<FrameworkElement, string>> tips = new List<Tuple<FrameworkElement, string>>();
+
+        void Tip(FrameworkElement element, string pair)
+        {
+            tips.Add(Tuple.Create(element, pair));
+            element.ToolTip = T(pair);
+        }
+
+        void SetLanguage(bool german)
+        {
+            settings.German = Lang.German = german;
+            Thread.CurrentThread.CurrentUICulture = Lang.Culture;
+            foreach (var tip in tips) tip.Item1.ToolTip = T(tip.Item2);
+            Say(german ? "DEUTSCH" : "ENGLISH");
+        }
+
         KeyCap playKey, prevKey, nextKey, pinKey;
         KeyCap visKey, knobKey;
         bool styled;                // the VIS key was held: it changed the style instead
@@ -293,7 +311,7 @@ namespace RetroDeck
             if (!wound)
             {
                 wound = true;
-                if (track == null || track.Length <= 0) { Say("KEIN SPULEN MOEGLICH"); return; }
+                if (track == null || track.Length <= 0) { Say(T("CANNOT WIND|KEIN SPULEN MÖGLICH")); return; }
                 windDir = direction; windFrom = t; windSent = t; windPos = track.Now(); windTrack = trackKey;
             }
         }
@@ -356,7 +374,8 @@ namespace RetroDeck
             var lip = new Path_ { Stroke = Solid("#C8FFFFFF"), StrokeThickness = 1.2, IsHitTestVisible = false, Data = lines.Data };
             Put(lip, 1, 1.4);
             Put(lines, 0, 0);
-            var hand = Put(new Ellipse { Width = 76, Height = 60, Fill = Brushes.Transparent, Cursor = Cursors.SizeNWSE, ToolTip = "Größe ziehen (Doppelklick = 100 %)" }, 1122, 352);
+            var hand = Put(new Ellipse { Width = 76, Height = 60, Fill = Brushes.Transparent, Cursor = Cursors.SizeNWSE }, 1122, 352);
+            Tip(hand, "Drag to resize (double-click = 100 %)|Größe ziehen (Doppelklick = 100 %)");
             hand.MouseEnter += (s, e) => lines.Stroke = light;
             hand.MouseLeave += (s, e) => { if (!resizing) lines.Stroke = Solid("#50555F"); };
             hand.MouseLeftButtonDown += (s, e) => {
@@ -409,7 +428,7 @@ namespace RetroDeck
                 {
                     double fraction = Math.Max(0, Math.Min(1, (pos.X / Dot - oel.BarFrom) / (oel.BarTo - oel.BarFrom)));
                     media.Send("seekto:" + (fraction * playing.Length).ToString("0.0", CultureInfo.InvariantCulture));
-                    Say("SPULEN");
+                    Say(T("SEEK|SPULEN"));
                     e.Handled = true;
                     return;
                 }
@@ -430,24 +449,24 @@ namespace RetroDeck
             PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
 
             BuildKnob(166, 184);
-            Key_("Quelle wechseln: Apple Music, Spotify ... (S)", 136, 337, 26, 26, false, () => { media.Send("source"); Say("SOURCE"); });
-            Key_("Alle Einstellungen (Rechtsklick)", 212, 367, 26, 26, false, OpenMenu);
+            Key_("Switch source: Apple Music, Spotify ... (S)|Quelle wechseln: Apple Music, Spotify ... (S)", 136, 337, 26, 26, false, () => { media.Send("source"); Say("SOURCE"); });
+            Key_("All settings (right-click)|Alle Einstellungen (Rechtsklick)", 212, 367, 26, 26, false, OpenMenu);
 
-            prevKey = Key_("Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
-            playKey = Key_("Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
-            nextKey = Key_("Nächster Titel (Pfeil rechts). Halten = vorspulen", 497, 367, 34, 19, false, () => { if (!wound) Skip("next"); });
+            prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
+            playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
+            nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", 497, 367, 34, 19, false, () => { if (!wound) Skip("next"); });
             prevKey.Held = seconds => Wind(-1, seconds);
             nextKey.Held = seconds => Wind(1, seconds);
-            visKey = Key_("Nächste Animation (1-8). Halten = anderer Stil (V)", 612, 365, 44, 20, false, () => { if (!styled) NextScene(); styled = false; });
+            visKey = Key_("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", 612, 365, 44, 20, false, () => { if (!styled) NextScene(); styled = false; });
             visKey.Held = seconds => { if (seconds > 0.5 && !styled) { styled = true; NextStyle(); } };
-            Key_("Ansicht: Info / Film / Uhr (D)", 717, 365, 44, 20, false, NextView);
-            Key_("Song suchen (Strg+F)", 822, 365, 44, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
-            Key_("Warteliste von Apple Music oder Spotify (L)", 927, 365, 44, 20, false, ToggleList);
-            Key_("Equalizer (kommt mit der lokalen Musik)", 1032, 365, 44, 20, false, () => Notice("EQ KOMMT NOCH"));
+            Key_("Display: info / movie / clock (D)|Ansicht: Info / Film / Uhr (D)", 717, 365, 44, 20, false, NextView);
+            Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 822, 365, 44, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
+            Key_("Queue of Apple Music or Spotify (L)|Warteliste von Apple Music oder Spotify (L)", 927, 365, 44, 20, false, ToggleList);
+            Key_("Equalizer (comes with local music)|Equalizer (kommt mit der lokalen Musik)", 1032, 365, 44, 20, false, () => Notice(T("EQ COMING SOON|EQ KOMMT NOCH")));
 
-            Key_("Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
-            Key_("Ausschalten (Esc)", 1151, 79, 9, 9, false, PowerOff);
-            pinKey = Key_("Overlay: immer im Vordergrund (T)", 1169, 103, 9, 9, false, ToggleTop);
+            Key_("Minimize|Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
+            Key_("Power off (Esc)|Ausschalten (Esc)", 1151, 79, 9, 9, false, PowerOff);
+            pinKey = Key_("Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", 1169, 103, 9, 9, false, ToggleTop);
             BuildCorner();
         }
 
@@ -559,7 +578,7 @@ namespace RetroDeck
             knobKey = new KeyCap(shade, edge, wave, 0);
             keys.Add(knobKey);
             var hand = Circle(cx, cy, 96, Brushes.Transparent);
-            hand.ToolTip = "Ziehen oder Mausrad = Lautstärke, Drücken = stumm (M)";
+            Tip(hand, "Drag or mouse wheel = volume, press = mute (M)|Ziehen oder Mausrad = Lautstärke, Drücken = stumm (M)");
             ToolTipService.SetInitialShowDelay(hand, 1200);
 
             // drag up/down to change the volume; the mouse wheel works everywhere
@@ -599,6 +618,8 @@ namespace RetroDeck
         public Deck(bool demoMode)
         {
             demo = demoMode;
+            Lang.German = settings.German;
+            Thread.CurrentThread.CurrentUICulture = Lang.Culture;
             introStyle = settings.Intro > 0 ? settings.Intro : dice.Next(1, Oel.IntroNames.Length + 1);
             Title = "PEAK";
             WindowStyle = WindowStyle.None;
@@ -667,29 +688,29 @@ namespace RetroDeck
         // In the background. By itself it only speaks up when there is something new.
         void CheckForUpdate(bool asked)
         {
-            if (!updater.Configured) { if (asked) Notice("KEINE UPDATE-QUELLE"); return; }
+            if (!updater.Configured) { if (asked) Notice(T("NO UPDATE SOURCE|KEINE UPDATE-QUELLE")); return; }
             if (updating || installed != null) return;
             updating = true;
-            if (asked) Notice("SUCHE UPDATE ...");
+            if (asked) Notice(T("CHECKING ...|SUCHE UPDATE ..."));
             var worker = new Thread(() =>
             {
                 string tag = null;
                 try
                 {
                     tag = updater.NewerTag();
-                    if (tag == null) { if (asked) Tell("PEAK IST AKTUELL"); }
-                    else if (updater.IsCheckout) Tell(tag + " DA: GIT PULL");
+                    if (tag == null) { if (asked) Tell(T("PEAK IS UP TO DATE|PEAK IST AKTUELL")); }
+                    else if (updater.IsCheckout) Tell(tag + T(" IS OUT: GIT PULL| DA: GIT PULL"));
                     else
                     {
-                        Tell("LADE " + tag + " ...");
+                        Tell(T("LOADING |LADE ") + tag + " ...");
                         updater.Install(tag);
-                        Dispatcher.BeginInvoke(new Action(() => { installed = tag; Notice(tag + " INSTALLIERT"); }));
+                        Dispatcher.BeginInvoke(new Action(() => { installed = tag; Notice(tag + T(" INSTALLED| INSTALLIERT")); }));
                     }
                 }
                 catch (Exception ex)
                 {
                     // no network is normal; a failed installation is worth a word
-                    if (asked || tag != null) Tell("UPDATE-FEHLER");
+                    if (asked || tag != null) Tell(T("UPDATE FAILED|UPDATE-FEHLER"));
                     Debug.WriteLine(ex);
                 }
                 Dispatcher.BeginInvoke(new Action(() => updating = false));
@@ -770,7 +791,7 @@ namespace RetroDeck
             if (settings.KnobPlayer && track != null)
             {
                 bool now;
-                if (!PlayerVolume.Mute(track.AppId, true, false, out now)) { Say(track.Source + " NICHT ERREICHBAR"); return; }
+                if (!PlayerVolume.Mute(track.AppId, true, false, out now)) { Say(track.Source + T(" NOT FOUND| NICHT ERREICHBAR")); return; }
                 mutedApp = now ? track.AppId : null;
                 Say(now ? "MUTE ON" : "MUTE OFF");
                 return;
@@ -803,7 +824,7 @@ namespace RetroDeck
         {
             var all = queue.Current;
             if (search.Length == 0) { map = null; return all; }
-            var result = new QueueState { Spotify = all.Spotify, Own = all.Own, Status = "KEINE TREFFER" };
+            var result = new QueueState { Spotify = all.Spotify, Own = all.Own, Status = "NO RESULTS|KEINE TREFFER" };
             map = new List<int>();
             string[] words = search.ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             for (int i = 0; i < all.Entries.Count; i++)
@@ -816,11 +837,11 @@ namespace RetroDeck
 
         void StartSearch()
         {
-            if (InLib()) { search = ""; searching = true; Say("SUCHE"); return; }
+            if (InLib()) { search = ""; searching = true; Say(T("SEARCH|SUCHE")); return; }
             if (settings.View != View.List) ToggleLibrary();
             search = "";
             searching = true;
-            Say("SUCHE");
+            Say(T("SEARCH|SUCHE"));
         }
 
         void SearchChanged()
@@ -883,7 +904,7 @@ namespace RetroDeck
         void Seek(int seconds)
         {
             var t = media.Current;
-            if (t == null || t.Length <= 0) { Say("KEIN SPULEN MOEGLICH"); return; }
+            if (t == null || t.Length <= 0) { Say(T("CANNOT WIND|KEIN SPULEN MÖGLICH")); return; }
             media.Send("seek:" + seconds);
             Say(seconds > 0 ? "+" + seconds + " S" : seconds + " S");
         }
@@ -894,7 +915,7 @@ namespace RetroDeck
             media.Send(command);
             if (t == null) return;
             bool enabled = command == "next" ? t.NextEnabled : t.PrevEnabled || (t.Length > 0 && t.Now() > 3);
-            if (!enabled) Say(command == "next" ? "KEIN NAECHSTER TITEL" : "KEIN VORIGER TITEL");
+            if (!enabled) Say(command == "next" ? T("NO NEXT TRACK|KEIN NÄCHSTER TITEL") : T("NO PREVIOUS TRACK|KEIN VORIGER TITEL"));
             else Pop(command);
         }
 
@@ -956,7 +977,7 @@ namespace RetroDeck
             int original = map != null ? map[selected] : selected;
             if (shown.Spotify) queue.Play(shown.Entries[selected]);
             else media.Send("jump:" + original);
-            Say("SPRINGE ZU " + (original + 1));
+            Say(T("JUMP TO |SPRINGE ZU ") + (original + 1));
             selected = firstRow = 0;
             searching = false; search = "";
         }
@@ -965,11 +986,11 @@ namespace RetroDeck
         void ClearQueue()
         {
             if (settings.View != View.List || queue.Current.Entries.Count == 0) return;
-            if (queue.Current.Spotify) { Say("NUR IN SPOTIFY"); return; }
-            if (queue.Current.Own == 0) { Say("AUTOPLAY BLEIBT"); return; }
+            if (queue.Current.Spotify) { Say(T("ONLY IN SPOTIFY|NUR IN SPOTIFY")); return; }
+            if (queue.Current.Own == 0) { Say(T("AUTOPLAY STAYS|AUTOPLAY BLEIBT")); return; }
             double now = clock.Elapsed.TotalSeconds;
-            if (now - clearAsked < 3) { clearAsked = -10; queue.Clear(); Say("LISTE GELEERT"); }
-            else { clearAsked = now; Say("NOCHMAL ENTF = LEEREN"); }
+            if (now - clearAsked < 3) { clearAsked = -10; queue.Clear(); Say(T("QUEUE CLEARED|LISTE GELEERT")); }
+            else { clearAsked = now; Say(T("DEL AGAIN = CLEAR|NOCHMAL ENTF = LEEREN")); }
         }
 
         void NextScene()
@@ -995,7 +1016,7 @@ namespace RetroDeck
             settings.Scene = s;
             sceneSince = clock.Elapsed.TotalSeconds;
             oel.Wipe();
-            Say(SceneNames[(int)s].ToUpperInvariant());
+            Say(T(SceneNames[(int)s]).ToUpperInvariant());
         }
 
         static int StyleCount(Scene scene)
@@ -1006,7 +1027,7 @@ namespace RetroDeck
         void NextStyle()
         {
             int count = StyleCount(settings.Scene);
-            if (count <= 1) { Say("KEIN STIL"); return; }
+            if (count <= 1) { Say(T("NO STYLES|KEIN STIL")); return; }
             SetStyle((settings.Style % count + 1) % count);
         }
 
@@ -1015,7 +1036,7 @@ namespace RetroDeck
             settings.Style = style;
             oel.Wipe();
             var names = StyleNames();
-            Say(names[style % names.Length].ToUpperInvariant());
+            Say(T(names[style % names.Length]).ToUpperInvariant());
         }
 
         string[] StyleNames()
@@ -1026,14 +1047,14 @@ namespace RetroDeck
         void NextTitles()
         {
             settings.Titles = (settings.Titles + 1) % 3;
-            Say(new[] { "TITEL KURZ", "TITEL IMMER", "TITEL AUS" }[settings.Titles]);
+            Say(new[] { T("TITLE BRIEFLY|TITEL KURZ"), T("TITLE ALWAYS|TITEL IMMER"), T("TITLE OFF|TITEL AUS") }[settings.Titles]);
         }
 
         void NextView()
         {
             settings.View = (View)(((int)settings.View + 1) % 3);
             oel.Wipe();
-            Say(new[] { "INFO", "FILM", "UHR", "LISTE" }[(int)settings.View]);
+            Say(new[] { "INFO", T("MOVIE|FILM"), T("CLOCK|UHR"), T("QUEUE|LISTE") }[(int)settings.View]);
         }
 
         void ToggleAuto()
@@ -1050,7 +1071,7 @@ namespace RetroDeck
             var theme = Oel.Themes[settings.Color];
             oel.SetTheme(theme);
             light.Color = knobGlow.Color = Rgb(theme.R, theme.G, theme.B);
-            if (announce) Say(Oel.Themes[settings.Color].Name.ToUpperInvariant());
+            if (announce) Say(T(Oel.Themes[settings.Color].Name).ToUpperInvariant());
         }
 
         // factor 1 = original size
@@ -1062,14 +1083,14 @@ namespace RetroDeck
             var box = (Viewbox)Content;
             box.Width = DeckW * k;
             box.Height = DeckH * k;
-            if (announce) Say("GRÖSSE  " + (int)Math.Round(k * 100) + " %");
+            if (announce) Say(T("SIZE  |GRÖSSE  ") + (int)Math.Round(k * 100) + " %");
         }
 
         void SetOpacity(int percent)
         {
             settings.Opacity = percent;
             Opacity = percent / 100.0;
-            Say("DECKKRAFT  " + percent + " %");
+            Say(T("OPACITY  |DECKKRAFT  ") + percent + " %");
         }
 
         // Other programs that also want to be on top (games, Discord) may slip in front: go back up.
@@ -1086,9 +1107,11 @@ namespace RetroDeck
             closingAt = clock.Elapsed.TotalSeconds;
         }
 
+        static string T(string pair) { return Lang.T(pair); }
+
         MenuItem Item(string text, bool check, Action action)
         {
-            var m = new MenuItem { Header = text, IsChecked = check };
+            var m = new MenuItem { Header = T(text), IsChecked = check };
             if (action != null) m.Click += (s, e) => action();
             return m;
         }
@@ -1097,16 +1120,16 @@ namespace RetroDeck
         {
             var menu = openMenu = new ContextMenu();
             MenuStyle.Apply(menu);
-            var colors = Item("Farbe", false, null);
+            var colors = Item("Color|Farbe", false, null);
             for (int i = 0; i < Oel.Themes.Length; i++) { int n = i; colors.Items.Add(Item(Oel.Themes[i].Name, settings.Color == i, () => SetColor(n, true))); }
-            var scenes = Item("Animation", false, null);
+            var scenes = Item("Visualizer|Animation", false, null);
             for (int i = 0; i < SceneNames.Length; i++) { int n = i; scenes.Items.Add(Item(SceneNames[i], (int)settings.Scene == i, () => PickScene((Scene)n))); }
-            var sizes = Item("Größe", false, null);
+            var sizes = Item("Size|Größe", false, null);
             for (int i = 0; i < Sizes.Length; i++) { int n = i; sizes.Items.Add(Item((int)(Sizes[i] * 100) + " %", Math.Abs(settings.Scale - Sizes[i] * 1000) < 5, () => SetScale(Sizes[n], true))); }
-            var see = Item("Deckkraft", false, null);
+            var see = Item("Opacity|Deckkraft", false, null);
             foreach (int percent in new[] { 100, 85, 70, 55 }) { int n = percent; see.Items.Add(Item(n + " %", settings.Opacity == n, () => SetOpacity(n))); }
             clips.Scan();
-            var originals = Item("Original-Clips (" + clips.Files.Count + ")", false, null);
+            var originals = Item(T("Original clips|Original-Clips") + " (" + clips.Files.Count + ")", false, null);
             for (int g = 0; g < ClipLibrary.Groups.Length; g++)
             {
                 var group = Item(ClipLibrary.Groups[g], false, null);
@@ -1118,59 +1141,63 @@ namespace RetroDeck
                 }
                 if (group.Items.Count > 0) originals.Items.Add(group);
             }
-            if (clips.Files.Count == 0) originals.Items.Add(Item("Keine .lkd-Dateien im Ordner clips", false, null));
+            if (clips.Files.Count == 0) originals.Items.Add(Item("No .lkd files in the folder clips|Keine .lkd-Dateien im Ordner clips", false, null));
             originals.Items.Add(new Separator());
-            var speed = Item("Tempo", false, null);
+            var speed = Item("Speed|Tempo", false, null);
             foreach (int fps in new[] { 8, 12, 16, 20, 30 })
             {
                 int n = fps;
-                speed.Items.Add(Item(fps + " Bilder/s" + (fps == 16 ? " (Original)" : ""), settings.ClipFps == fps, () => settings.ClipFps = n));
+                speed.Items.Add(Item(fps + " fps" + (fps == 16 ? " (Original)" : ""), settings.ClipFps == fps, () => settings.ClipFps = n));
             }
             originals.Items.Add(speed);
-            originals.Items.Add(Item("Weiche Übergänge (60 fps)", settings.Smooth, () => settings.Smooth = !settings.Smooth));
-            originals.Items.Add(Item("Originalfarben", settings.OwnColors, () => settings.OwnColors = !settings.OwnColors));
+            originals.Items.Add(Item("Smooth transitions (60 fps)|Weiche Übergänge (60 fps)", settings.Smooth, () => settings.Smooth = !settings.Smooth));
+            originals.Items.Add(Item("Original colors|Originalfarben", settings.OwnColors, () => settings.OwnColors = !settings.OwnColors));
             menu.Items.Add(originals);
             menu.Items.Add(scenes);
             menu.Items.Add(colors);
             menu.Items.Add(sizes);
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Overlay: immer im Vordergrund (T)", settings.Top, ToggleTop));
+            menu.Items.Add(Item("Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", settings.Top, ToggleTop));
             menu.Items.Add(see);
-            menu.Items.Add(Item("Tasten klicken hörbar", settings.Click, () => Clicks.On = settings.Click = !settings.Click));
+            var language = Item("Language / Sprache", false, null);
+            language.Items.Add(Item("English", !settings.German, () => SetLanguage(false)));
+            language.Items.Add(Item("Deutsch", settings.German, () => SetLanguage(true)));
+            menu.Items.Add(language);
+            menu.Items.Add(Item("Audible key clicks|Tasten klicken hörbar", settings.Click, () => Clicks.On = settings.Click = !settings.Click));
             menu.Items.Add(new Separator());
-            var intros = Item("Start-Animation", false, null);
-            intros.Items.Add(Item("Zufall", settings.Intro == 0, () => settings.Intro = 0));
+            var intros = Item("Start animation|Start-Animation", false, null);
+            intros.Items.Add(Item("Random|Zufall", settings.Intro == 0, () => settings.Intro = 0));
             for (int i = 0; i < Oel.IntroNames.Length; i++) { int n = i + 1; intros.Items.Add(Item(Oel.IntroNames[i], settings.Intro == n, () => { settings.Intro = n; restart = n; })); }
-            var outros = Item("End-Animation", false, null);
-            outros.Items.Add(Item("Zufall", settings.Outro == 0, () => settings.Outro = 0));
+            var outros = Item("Power-off animation|End-Animation", false, null);
+            outros.Items.Add(Item("Random|Zufall", settings.Outro == 0, () => settings.Outro = 0));
             for (int i = 0; i < Oel.OutroNames.Length; i++) { int n = i + 1; outros.Items.Add(Item(Oel.OutroNames[i], settings.Outro == n, () => { settings.Outro = n; preview = n; })); }
             menu.Items.Add(intros);
             menu.Items.Add(outros);
-            var styles = Item("Stil von Spektrum / Oszilloskop", false, null);
+            var styles = Item("Visualizer style|Stil der Animation", false, null);
             var styleNames = StyleNames();
             for (int i = 0; i < styleNames.Length; i++) { int n = i; styles.Items.Add(Item(styleNames[i], settings.Style % styleNames.Length == i, () => SetStyle(n))); }
             menu.Items.Add(styles);
-            var titles = Item("Titel in Filmen und Clips", false, null);
-            string[] titleNames = { "Kurz bei neuem Lied", "Immer anzeigen", "Nie anzeigen" };
+            var titles = Item("Song title over movies and clips|Titel in Filmen und Clips", false, null);
+            string[] titleNames = { "Briefly for a new song|Kurz bei neuem Lied", "Always|Immer anzeigen", "Never|Nie anzeigen" };
             for (int i = 0; i < 3; i++) { int n = i; titles.Items.Add(Item(titleNames[i], settings.Titles == i, () => settings.Titles = n)); }
             menu.Items.Add(titles);
-            menu.Items.Add(Item("Animationen automatisch wechseln", settings.Auto, ToggleAuto));
-            menu.Items.Add(Item("Leuchteffekt (Glow)", settings.Glow, ToggleGlow));
-            menu.Items.Add(Item("Drehknopf regelt den Player (sonst Windows)", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
-            menu.Items.Add(Item("Anzeigen reagieren auf allen PC-Ton", settings.AllSound, () => settings.AllSound = !settings.AllSound));
-            menu.Items.Add(Item("Titel in der Warteliste suchen (Strg+F)", searching, StartSearch));
-            menu.Items.Add(Item("Suche und zuletzt gespielt (P)", InLib(), ToggleLibrary));
-            menu.Items.Add(Item("Warteliste anzeigen", settings.View == View.List, ToggleList));
-            var rate = Item("Bildrate der Anzeige", false, null);
-            foreach (int f in new[] { 60, 120, 180, 0 }) { int n = f; rate.Items.Add(Item(n == 0 ? "So schnell wie der Monitor" : n + " Bilder/s", settings.Fps == n, () => settings.Fps = n)); }
+            menu.Items.Add(Item("Switch visualizers automatically|Animationen automatisch wechseln", settings.Auto, ToggleAuto));
+            menu.Items.Add(Item("Glow|Leuchteffekt (Glow)", settings.Glow, ToggleGlow));
+            menu.Items.Add(Item("Knob controls the player (otherwise Windows)|Drehknopf regelt den Player (sonst Windows)", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
+            menu.Items.Add(Item("Visualizers react to all PC sound|Anzeigen reagieren auf allen PC-Ton", settings.AllSound, () => settings.AllSound = !settings.AllSound));
+            menu.Items.Add(Item("Search for a song (Ctrl+F)|Song suchen (Strg+F)", searching, StartSearch));
+            menu.Items.Add(Item("Recently played (P)|Zuletzt gespielt (P)", InLib(), ToggleLibrary));
+            menu.Items.Add(Item("Show the queue (L)|Warteliste anzeigen (L)", settings.View == View.List, ToggleList));
+            var rate = Item("Display frame rate|Bildrate der Anzeige", false, null);
+            foreach (int f in new[] { 60, 120, 180, 0 }) { int n = f; rate.Items.Add(Item(n == 0 ? "As fast as the monitor|So schnell wie der Monitor" : n + " fps", settings.Fps == n, () => settings.Fps = n)); }
             menu.Items.Add(rate);
-            menu.Items.Add(Item("Bildrate anzeigen", showFps, () => showFps = !showFps));
+            menu.Items.Add(Item("Show the frame rate|Bildrate anzeigen", showFps, () => showFps = !showFps));
             menu.Items.Add(new Separator());
-            if (installed != null) menu.Items.Add(Item("Neu starten mit " + installed, false, () => { restartWanted = true; PowerOff(); }));
-            else menu.Items.Add(Item("Nach Updates suchen (Version " + updater.Current + ")", false, () => CheckForUpdate(true)));
-            menu.Items.Add(Item("Updates automatisch installieren", settings.Update, () => settings.Update = !settings.Update));
+            if (installed != null) menu.Items.Add(Item(T("Restart with |Neu starten mit ") + installed, false, () => { restartWanted = true; PowerOff(); }));
+            else menu.Items.Add(Item(T("Check for updates (version |Nach Updates suchen (Version ") + updater.Current + ")", false, () => CheckForUpdate(true)));
+            menu.Items.Add(Item("Install updates automatically|Updates automatisch installieren", settings.Update, () => settings.Update = !settings.Update));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Ausschalten", false, PowerOff));
+            menu.Items.Add(Item("Power off|Ausschalten", false, PowerOff));
             menu.IsOpen = true;
         }
 
@@ -1185,7 +1212,7 @@ namespace RetroDeck
             settings.Top = !settings.Top;
             Topmost = settings.Top;
             StayOnTop();
-            Say(settings.Top ? "OVERLAY AN" : "OVERLAY AUS");
+            Say(settings.Top ? T("OVERLAY ON|OVERLAY AN") : T("OVERLAY OFF|OVERLAY AUS"));
         }
 
         void OnKey(object sender, KeyEventArgs e)
@@ -1227,7 +1254,7 @@ namespace RetroDeck
                 // once is easy to hit by accident
                 double now = clock.Elapsed.TotalSeconds;
                 if (now - escapeAt < 2) PowerOff();
-                else { escapeAt = now; Notice("ESC NOCHMAL = AUS"); }
+                else { escapeAt = now; Notice(T("ESC AGAIN = OFF|ESC NOCHMAL = AUS")); }
             }
             e.Handled = true;
         }
@@ -1275,7 +1302,7 @@ namespace RetroDeck
                 }
                 // Never turn the Windows volume instead: the knob would control something else from
                 // one moment to the next.
-                else if (playing != null) { turnUntil = 0; Say(playing.Source + " ANTWORTET NICHT"); ShowKnob(); }
+                else if (playing != null) { turnUntil = 0; Say(playing.Source + T(" NO ANSWER| ANTWORTET NICHT")); ShowKnob(); }
             }
 
             // the list belongs to the player shown on the display (SRC switches)
@@ -1317,7 +1344,7 @@ namespace RetroDeck
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir, WindSpeed = windDir == 0 ? 0 : WindSpeed(t),
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
-                Queue = ActiveList(), Header = InLib() ? "ZULETZT" : null, Search = InLib() ? (searching ? search : library.Query) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince });
+                Queue = ActiveList(), Header = InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : library.Query) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince });
 
             frames++;
             TotalFrames++;
@@ -1396,7 +1423,7 @@ namespace RetroDeck
                     }
                     analyzer.Update(48000, 1.0 / 60);
                     Draw(new Frame { Track = track, Audio = analyzer, Scene = shot.Item2, View = shot.Item3,
-                        Time = t, Delta = 1f / 60, TrackAge = shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, Header = shot.Item1 == "7-library" ? "ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 2.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' ? shot.Item5 : 0,
+                        Time = t, Delta = 1f / 60, TrackAge = shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 2.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' ? shot.Item5 : 0,
                         Intro = shot.Item1[0] == 'i' ? shot.Item1[1] - '0' : 1, Outro = shot.Item1[0] == 'o' ? shot.Item1[1] - '0' : 1,
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });
                 }
@@ -1421,7 +1448,6 @@ namespace RetroDeck
         [STAThread]
         static int Main(string[] args)
         {
-            Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
             // WPF draws at most 60 times per second unless told otherwise
             System.Windows.Media.Animation.Timeline.DesiredFrameRateProperty.OverrideMetadata(
                 typeof(System.Windows.Media.Animation.Timeline), new FrameworkPropertyMetadata(240));
