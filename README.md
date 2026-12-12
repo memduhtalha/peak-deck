@@ -23,7 +23,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Visualizers that hear only the player: nine spectrum styles, VU meters, oscilloscope, films
 - Silver or smoked chrome housing (menu: *Housing*), the dark one lights its keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
-- Internet radio with search and favorites
+- Internet radio with search and favorites, reconnects by itself
+- Song recognition for stations that do not tell what they play (needs your own AudD key)
 - Ten band equalizer with presets for your own music and the radio
 - Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
 - Eight color themes, start and end animations, smooth up to 180+ fps
@@ -95,6 +96,8 @@ compiler that comes with Windows.
 | `O`, `X`, `R` | Own music: open a folder, shuffle, repeat |
 | `E` | Equalizer |
 | `Z`, `W` | Sleep timer, set the alarm |
+| `A` | Automatic show: changes the visualizer by itself and always shows the song |
+| `H` | Which song is on the radio? |
 | `D`, `C` | Display mode, color |
 | `+`, `-`, drag the lower right corner | Window size |
 | `T` or the pin button | Overlay: stay on top of other windows |
@@ -148,6 +151,15 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
   `kral`, `jazz`, `turkey rock`.
 - `F` keeps a station (or hold `LIST`), `Ctrl`+`1`-`9` tunes to a favorite, the skip buttons step through the list you chose the station from.
 - The menu lists stations by country and genre.
+
+If the connection breaks, PeakDeck reconnects by itself and keeps trying until the station is back.
+
+**Which song is this?** PeakDeck shows the title when the station sends it. For KRAL FM and KRAL POP it
+asks the station's website. For all others there is song recognition, which is off until you set it up:
+press `H`, get an access key (API token) from [AudD](https://audd.io/) and paste it. Then PeakDeck
+recognizes songs by itself, about one request per song, or whenever you press `H`. The first 300
+requests are free, after that AudD charges for them. Each request sends 11 seconds of the radio
+program to AudD, never your microphone. The key is stored encrypted on your PC.
 
 The stations come from the free directory [radio-browser.info](https://www.radio-browser.info). PeakDeck
 sends it your search text and the chosen station, and connects directly to the station you listen to.

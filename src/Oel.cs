@@ -410,7 +410,7 @@ namespace RetroDeck
             ink = Glow;
             // the title slides in for a few seconds after each new song
             bool always = f.Titles == 1;
-            if (f.Track != null && f.Titles != 2 && (always || f.TrackAge < 7) && f.Scene != Scene.Cover && (always || !(f.Scene == Scene.Clips && f.Clip != null && f.Clip.Meter)))
+            if (f.Track != null && f.Titles != 2 && (always || f.TrackAge < 7) && (f.Scene != Scene.Cover || (always && f.Style % CoverStyles.Length == 0)) && (always || !(f.Scene == Scene.Clips && f.Clip != null && f.Clip.Meter)))
             {
                 double slide = always ? Math.Min(1, f.TrackAge * 3 + 1) : Math.Min(1, Math.Min(f.TrackAge * 3, (7 - f.TrackAge) * 3));
                 int y = (int)Math.Round(-16 + 16 * Ease(slide));

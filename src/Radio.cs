@@ -32,7 +32,7 @@ namespace RetroDeck
 
     public class StationEntry : LibraryEntry { public Station Station; }
 
-    public class Radio
+    public partial class Radio
     {
         public static readonly string[] Places = { "DE", "TR", "AT", "CH", "GB", "US", "FR", "IT", "ES", "NL" };
         public static readonly string[] Genres = { "pop", "rock", "hip hop", "dance", "techno", "jazz", "classical", "80s", "news" };
@@ -56,7 +56,6 @@ namespace RetroDeck
         volatile byte[] icon;
         volatile int iconId = -1;
         int turn, search;
-        DateTime asked;                         // when the current station was chosen
         readonly AutoResetEvent wake = new AutoResetEvent(false);
 
         public Station AlarmStation;            // the one that wakes you
@@ -64,6 +63,7 @@ namespace RetroDeck
         public Radio(string folder, Sound sound)
         {
             this.sound = sound;
+            Ear = new Recognizer(folder);
             file = Path.Combine(folder, "stations.txt");
             Place = RegionInfo.CurrentRegion.TwoLetterISORegionName;
             try
@@ -114,18 +114,18 @@ namespace RetroDeck
             if (station == null) return;
             bool other = Station == null || Station.Url != station.Url;
             Station = station;
-            playing = true; failed = false; quiet = true; song = ""; asked = DateTime.UtcNow;
+            playing = true; failed = false; quiet = true; heard = false; attempts = 0; detour = null;
             if (other) { icon = null; iconId--; }
-            int mine = Interlocked.Increment(ref turn);
-            sound.Open(station.Url, true, 0, true, () => { if (mine == turn) Fail(); }, () => { if (mine == turn) Fail(); });     // a station never ends by itself
+            NewStation();
+            Connect();
             ShowOutside();
-            ThreadPool.QueueUserWorkItem(x => Visit(station, mine));
+            ThreadPool.QueueUserWorkItem(x => Visit(station));
         }
 
-        void Visit(Station station, int mine)
+        void Visit(Station station)
         {
             wake.Set();
-            if (icon == null) LoadIcon(station, mine);
+            if (icon == null) LoadIcon(station);
             // the directory counts listeners; that is how it knows which stations work
             if (station.Id.Length > 0) try { Fetch("https://" + Servers[0] + ".api.radio-browser.info/json/url/" + Uri.EscapeDataString(station.Id), 100000, 5000); } catch (Exception) { }
         }
@@ -160,20 +160,14 @@ namespace RetroDeck
         // What the display shows while the radio is the source.
         public Track Track()
         {
-            var t = new Track { Source = "RADIO", AppId = Own, Playing = playing, Cover = icon, CoverId = iconId };
+            var t = new Track { Source = "RADIO", AppId = Own, Playing = playing, Cover = picture ?? icon, CoverId = iconId };
             var s = Station;
             if (s == null) { t.Title = Lang.T("Choose a station|Sender wählen"); t.Artist = Lang.T("LIST or SEARCH|LIST oder SEARCH"); return t; }
-            if (playing)
-            {
-                quiet = !sound.Sounding;
-                // no connection, or the stream dried up
-                if (quiet ? (DateTime.UtcNow - asked).TotalSeconds > 15 : sound.Silence > 25) Fail();
-            }
             string about = s.Country + (s.Bitrate > 0 ? "  " + s.Bitrate + " kbit/s" : "");
             t.Title = s.Name;
-            t.Artist = failed ? Lang.T("Station does not answer|Sender antwortet nicht") : playing && quiet ? Lang.T("Connecting ...|Verbinde ...") : about;
+            t.Artist = failed ? Lang.T("Station does not answer|Sender antwortet nicht") : playing && quiet ? Lang.T(heard ? "Reconnecting ...|Verbinde neu ..." : "Connecting ...|Verbinde ...") : about;
             string now = song;
-            if (playing && now.Length > 0)
+            if (playing && now.Length > 0 && !(quiet && heard))
             {
                 int cut = now.IndexOf(" - ", StringComparison.Ordinal);
                 t.Title = cut > 0 ? now.Substring(cut + 3).Trim() : now;
@@ -190,39 +184,19 @@ namespace RetroDeck
             return name.Length > 17 ? name.Substring(0, 17).Trim() : name;
         }
 
-        void LoadIcon(Station station, int mine)
+        void LoadIcon(Station station)
         {
             if (!IsWeb(station.Icon)) return;
             try
             {
                 var bytes = Fetch(station.Icon, 2000000, 6000);
-                if (mine == turn) { icon = bytes; iconId--; }
+                if (station == Station) { icon = bytes; iconId--; }
             }
             catch (Exception) { }
         }
 
-        // ---------- the song on air ----------
         // Most stations write the title between the sound data when asked to ("icy"). A short second
         // connection reads one such note; the player itself does not hand it out.
-        void WatchSong()
-        {
-            string silent = null;
-            while (running)
-            {
-                wake.WaitOne(15000);
-                var s = Station;
-                if (!running || !playing || s == null || s.Hls || s.Url == silent) continue;
-                int mine = turn;
-                string title;
-                try { title = ReadSong(s); }
-                catch (Exception) { continue; }
-                if (title == null) { silent = s.Url; continue; }
-                if (mine != turn || title == song) continue;
-                song = title;
-                ShowOutside();
-            }
-        }
-
         // null = this station never tells
         static string ReadSong(Station s)
         {

@@ -32,7 +32,7 @@ namespace RetroDeck
         public readonly double[] EqBands = new double[10];      // the curve the user made
         public int RadioVolume = 50;
         public int AlarmTime = 7 * 60, AlarmDays, AlarmWith, AlarmVolume = 55;      // minutes after midnight; with 0 = station, 1 = my music, 2 = tone
-        public bool AlarmOn, AlarmWake = true;
+        public bool AlarmOn, AlarmWake = true, Ear = true;
         public int Titles;          // 0 = briefly after a new song, 1 = always, 2 = never
 
         static string File
@@ -69,6 +69,7 @@ namespace RetroDeck
                     if (p[0] == "alarmwith") s.AlarmWith = Math.Max(0, Math.Min(2, v));
                     if (p[0] == "alarmvolume") s.AlarmVolume = Math.Max(10, Math.Min(100, v));
                     if (p[0] == "alarmwake") s.AlarmWake = v != 0;
+                    if (p[0] == "ear") s.Ear = v != 0;
                     if (p[0] == "click") s.Click = v != 0;
                     if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 8);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
@@ -103,7 +104,7 @@ namespace RetroDeck
             {
                 System.IO.File.WriteAllLines(File, new[] {
                     "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "dark=" + (Dark ? 1 : 0), "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
-                    "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
+                    "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
@@ -235,6 +236,8 @@ namespace RetroDeck
             foreach (var genre in Radio.Genres) add("tag:" + genre, genre == "classical" ? "Classical|Klassik" : genre == "news" ? "News|Nachrichten" : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(genre), kinds);
             menu.Items.Add(lands);
             menu.Items.Add(kinds);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(EarMenu());
             return menu;
         }
         readonly Updater updater = new Updater(AppDomain.CurrentDomain.BaseDirectory, Updater.Embedded(), Updater.Repository);
@@ -777,6 +780,7 @@ namespace RetroDeck
         {
             demo = demoMode;
             radio = new Radio(AppDomain.CurrentDomain.BaseDirectory, sound);
+            radio.Ear.Auto = settings.Ear;
             music = new Jukebox(AppDomain.CurrentDomain.BaseDirectory, sound);
             sound.Volume = settings.RadioVolume / 100.0;
             ApplyEq();
@@ -1514,6 +1518,7 @@ namespace RetroDeck
             else if (e.Key == Key.P) ToggleLibrary();
             else if (e.Key == Key.O) OpenFolder();
             else if (e.Key == Key.E) ToggleEq();
+            else if (e.Key == Key.H) Identify();
             else if (e.Key == Key.W) ToggleAlarmScreen();
             else if (e.Key == Key.Z) NextSleep();
             else if (e.Key == Key.X && music.On) ToggleShuffle();
@@ -1645,7 +1650,7 @@ namespace RetroDeck
             var picture = new Frame {
                 Track = track, Audio = analyzer, Scene = settings.Scene, View = settings.View, Time = t,
                 Delta = (float)dt, TrackAge = t - trackSince, Boot = t - bootAt, Blink = (t % 1.0) < 0.6,
-                Closing = closingAt >= 0 ? t - closingAt : (previewAt >= 0 && t - previewAt < Oel.OutroLength ? t - previewAt : -1), Intro = introStyle, Outro = outroStyle, Style = settings.Style, MeterStyle = settings.Styles[0], Titles = settings.Titles,
+                Closing = closingAt >= 0 ? t - closingAt : (previewAt >= 0 && t - previewAt < Oel.OutroLength ? t - previewAt : -1), Intro = introStyle, Outro = outroStyle, Style = settings.Style, MeterStyle = settings.Styles[0], Titles = settings.Auto && settings.Titles == 0 ? 1 : settings.Titles,        // the automatic show always says what is playing
                 Message = t < messageUntil ? message : null, Bar = bar, MessageAge = t - messageSince, MessageLeft = messageUntil - t,
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir, WindSpeed = windDir == 0 ? 0 : WindSpeed(t),
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,

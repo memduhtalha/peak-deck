@@ -18,3 +18,5 @@ stations.txt
 # your music list and playlists
 music.txt
 playlists/
+# your access key for the song recognition
+recognition.txt

@@ -226,6 +226,7 @@ namespace RetroDeck
         void WatchNight()
         {
             if (closingAt >= 0) return;
+            if (radio.On) radio.Watch();
             double t = clock.Elapsed.TotalSeconds;
             if (sleepAt >= 0)
             {

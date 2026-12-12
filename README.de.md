@@ -24,7 +24,8 @@ und einem Lautstärkeregler.
 - Visualisierungen, die nur den Player hören: neun Spektrum-Stile, VU-Meter, Oszilloskop, Filme
 - Gehäuse in Silber oder Rauchchrom (Menü: *Gehäuse*), beim dunklen leuchten die Tasten in der Displayfarbe
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
-- Internetradio mit Suche und Favoriten
+- Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
+- Songerkennung für Sender, die keinen Titel anzeigen (braucht einen eigenen AudD-Schlüssel)
 - Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
 - Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
 - Acht Farben, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
@@ -96,6 +97,8 @@ C#-Compiler, der in Windows steckt.
 | `O`, `X`, `R` | Eigene Musik: Ordner öffnen, Zufall, Wiederholen |
 | `E` | Equalizer |
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
+| `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
+| `H` | Welcher Song läuft im Radio? |
 | `D`, `C` | Anzeigemodus, Farbe |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
@@ -149,6 +152,15 @@ Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, K
   `kral`, `jazz`, `türkei rock`.
 - `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast.
 - Im Menü gibt es Sender nach Land und Musikrichtung.
+
+Bricht die Verbindung ab, verbindet sich PeakDeck von selbst neu und versucht es, bis der Sender wieder da ist.
+
+**Welcher Song ist das?** PeakDeck zeigt den Titel, wenn der Sender ihn mitschickt. Bei KRAL FM und
+KRAL POP fragt es die Webseite des Senders. Für alle anderen gibt es die Songerkennung. Sie ist aus, bis du
+sie einrichtest: `H` drücken, bei [AudD](https://audd.io/) einen Zugangsschlüssel (API-Token) holen und
+einfügen. Danach erkennt PeakDeck die Songs von selbst, mit etwa einer Abfrage pro Song, oder wenn du `H`
+drückst. Die ersten 300 Abfragen sind kostenlos, danach verlangt AudD Geld dafür. Pro Abfrage gehen
+11 Sekunden vom Radioprogramm an AudD, nie dein Mikrofon. Der Schlüssel liegt verschlüsselt auf deinem PC.
 
 Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). PeakDeck
 schickt dorthin deinen Suchtext und den gewählten Sender und verbindet sich direkt mit dem Sender, den du hörst.

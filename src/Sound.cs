@@ -183,7 +183,7 @@ namespace RetroDeck
         {
             Sounding = false;
             file = null; stream = null; speaker = null; ear = null;
-            lock (heard) Array.Clear(heard, 0, heard.Length);
+            lock (heard) { Array.Clear(heard, 0, heard.Length); keptCount = 0; }
             equalizers.Clear();
             if (graph != null) try { graph.Stop(); graph.Dispose(); } catch (Exception) { }
             graph = null;
@@ -265,6 +265,39 @@ namespace RetroDeck
             get { try { var f = file; return f == null ? 0 : f.Duration.TotalSeconds; } catch (Exception) { return 0; } }
         }
 
+        // ---------- the last seconds, for the song recognition: mono, 16 kHz ----------
+        const int KeepRate = 16000, KeepMost = KeepRate * 12;
+        readonly short[] kept = new short[KeepMost];
+        int keptAt, keptCount, keepStep;
+        float keepSum;
+
+        void Keep(float sample)                 // called with heard locked
+        {
+            keepSum += sample;
+            if (++keepStep < 6) return;         // three moments of two channels
+            kept[keptAt] = (short)(Math.Max(-1, Math.Min(1, keepSum / 6)) * 32000);
+            keptAt = (keptAt + 1) % KeepMost;
+            if (keptCount < KeepMost) keptCount++;
+            keepStep = 0; keepSum = 0;
+        }
+
+        // The last seconds as a .wav file, or null when there is not that much yet.
+        public byte[] Record(int seconds)
+        {
+            int count = seconds * KeepRate;
+            var data = new System.IO.MemoryStream();
+            var w = new System.IO.BinaryWriter(data);
+            w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + count * 2); w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' });
+            w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(KeepRate); w.Write(KeepRate * 2); w.Write((short)2); w.Write((short)16);
+            w.Write(new[] { 'd', 'a', 't', 'a' }); w.Write(count * 2);
+            lock (heard)
+            {
+                if (keptCount < count) return null;
+                for (int i = 0; i < count; i++) w.Write(kept[(keptAt - count + i + KeepMost) % KeepMost]);
+            }
+            return data.ToArray();
+        }
+
         // ---------- what the display hears ----------
         [ComImport, Guid("5B0D3235-4DBA-4D44-865E-8F1D0E4FD04D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IMemory { void GetBuffer(out IntPtr data, out uint size); }
@@ -290,6 +323,7 @@ namespace RetroDeck
                     lock (heard)
                         for (int i = 0; i < count; i++)
                         {
+                            Keep(part[i]);
                             heard[heardAt] = part[i];
                             heardAt = (heardAt + 1) % heard.Length;
                             if (part[i] != 0) tone = true;
