@@ -12,7 +12,7 @@ namespace RetroDeck
     // One key of the faceplate. The frame loop moves everything by calling Step.
     class KeyCap
     {
-        readonly Image down;            // the same key, pressed
+        readonly UIElement down;            // the same key, pressed
         readonly Rectangle shine, wave; // light in the gap, and a ring of light that runs outwards
         readonly ScaleTransform grow = new ScaleTransform(1, 1);
         double depth, light, ripple = 1, flashLeft;
@@ -21,7 +21,7 @@ namespace RetroDeck
         public Action<double> Held;     // called every frame while the mouse holds the key, with the seconds so far
         public double PressedAt, UpFor;
 
-        public KeyCap(Image down, Rectangle shine, Rectangle wave, double rest)
+        public KeyCap(UIElement down, Rectangle shine, Rectangle wave, double rest)
         {
             this.down = down; this.shine = shine; this.wave = wave;
             Rest = light = rest;

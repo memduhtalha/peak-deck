@@ -14,15 +14,12 @@ X = (X + 0.5) / K
 Y = (Y + 0.5) / K
 
 BODY = (22, 16, 1218, 432)
-BEZEL = (274, 38, 1106, 314)
+BEZEL = (274, 38, 1126, 314)
 KNOB = (166, 184)
-ROUND = [('SRC', 102, 312, 22), ('MUTE', 148, 349, 22), ('AUTO', 203, 367, 22), ('LIST', 259, 358, 22),
-         ('play', 418, 367, 33),
-         ('up', 1151, 119, 21), ('down', 1154, 171, 21), ('DISP', 1155, 223, 21), ('CLR', 1154, 275, 21), ('MENU', 1151, 327, 21),
-         ('min', 1101, 57, 9), ('close', 1131, 71, 9), ('pin', 1161, 84, 9)]
-NAMES = ['SPEC', 'VU', 'SCOPE', 'ROAD', 'DOLPHIN', 'WARP', 'COVER', 'CLIPS']
-ROUND += [(n, 586 + i * 66, 363, 25) for i, n in enumerate(NAMES)]
+ROUND = [('SRC', 136, 337, 26), ('MENU', 212, 367, 26), ('play', 418, 367, 33),
+         ('min', 1127, 61, 9), ('close', 1151, 79, 9), ('pin', 1169, 103, 9)]
 PILLS = [('prev', 305, 348, 373, 386), ('next', 463, 348, 531, 386)]
+PILLS += [(n, 568 + i * 105, 345, 656 + i * 105, 385) for i, n in enumerate(['VIS', 'DISP', 'SEARCH', 'LIST', 'EQ'])]
 
 
 def smooth(a, b, x):
@@ -208,7 +205,7 @@ def window(p):
     full.paste(logo, (326 * K, 54 * K - 1))
     full = np.asarray(full, np.float32) / 255
     p.put(full[..., :3], full[..., 3])
-    for s, x, y in (('DIGITAL MEDIA RECEIVER', 690, 68), ('RD-60     50W x 4', 690, 288)):
+    for s, x, y in (('DIGITAL MEDIA RECEIVER', 700, 67), ('RD-60     50W x 4', 700, 289)):
         p.put(np.full_like(X, 0.58), letters(s, x, y, 10, 3, False))
 
 
@@ -251,7 +248,7 @@ def key(p, d, cx, cy, half, name, down):
     if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin'):
         m = symbol(name, cx, cy + move, {'play': 1.35, 'prev': 1.05, 'next': 1.05}.get(name, 0.95))
     else:
-        m = letters(name, cx, cy + move, 8 if len(name) > 5 else 10 if len(name) > 4 else 9.5 if half < 22 and len(name) > 3 else 11)
+        m = letters(name, cx, cy + move, 11, 0.6)
     engrave(p, m)
 
 
@@ -309,8 +306,6 @@ def face(down):
         key(p, disc(cx, cy, r), cx, cy, r, name, down)
     for name, x0, y0, x1, y1 in PILLS:
         key(p, box(x0, y0, x1, y1, (y1 - y0) / 2), (x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) / 2, name, down)
-    for i in range(8):
-        engrave(p, letters(str(i + 1), 586 + i * 66, 401, 9), 0.16)
     return p
 
 

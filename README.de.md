@@ -71,7 +71,10 @@ C#-Compiler, der in Windows steckt.
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
 | `Esc` zweimal | Ausschalten |
 
-Alle Einstellungen findest du per Rechtsklick auf das Radio.
+Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VIS` zeigt die nächste
+Visualisierung, gehalten wechselt es den Stil. `EQ` hat noch keine Funktion.
+
+Alle Einstellungen findest du per Rechtsklick auf das Radio oder mit `MENU`.
 
 ## Updates
 

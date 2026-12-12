@@ -70,7 +70,10 @@ compiler that comes with Windows.
 | `T` or the pin button | Overlay: stay on top of other windows |
 | `Esc` twice | Power off |
 
-Right-click the radio for all settings. The interface is in German.
+On the radio itself: turn the knob for volume and press it to mute. `VIS` shows the next visualizer,
+hold it for another style. `EQ` has no function yet.
+
+Right-click the radio or press `MENU` for all settings. The interface is in German.
 
 ## Updates
 
