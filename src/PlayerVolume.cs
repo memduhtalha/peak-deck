@@ -59,7 +59,7 @@ namespace RetroDeck
         float pending;
         bool waiting;
         AutomationElement window, slider, spotifySlider;
-        IntPtr peeked;          // Spotify window we brought up from the taskbar
+        IntPtr peeked;          // player window we brought up from the taskbar
         float spotifyValue = -1;
         int spotifyTurned;
 
@@ -90,7 +90,7 @@ namespace RetroDeck
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr process, int flags, System.Text.StringBuilder name, ref int size);
         [DllImport("user32.dll")] static extern bool IsWindow(IntPtr window);
 
-        static bool IsSpotifyWindow(IntPtr window)
+        static bool IsPlayerWindow(IntPtr window)
         {
             uint id;
             GetWindowThreadProcessId(window, out id);
@@ -101,17 +101,17 @@ namespace RetroDeck
             int n = 520;
             bool ok = QueryFullProcessImageName(h, 0, sb, ref n);
             CloseHandle(h);
-            return ok && sb.ToString().EndsWith("Spotify.exe", StringComparison.OrdinalIgnoreCase);
+            return ok && (sb.ToString().EndsWith("Spotify.exe", StringComparison.OrdinalIgnoreCase) || sb.ToString().EndsWith("AppleMusic.exe", StringComparison.OrdinalIgnoreCase));
         }
 
         static void KeepFocus(IntPtr previous)
         {
-            if (previous == IntPtr.Zero || IsSpotifyWindow(previous)) return;
+            if (previous == IntPtr.Zero || IsPlayerWindow(previous)) return;
             int stable = 0;
             for (int i = 0; i < 12 && stable < 2; i++)
             {
                 var now = GetForegroundWindow();
-                if (now != previous && IsSpotifyWindow(now))
+                if (now != previous && IsPlayerWindow(now))
                 {
                     // AttachThreadInput only works if this thread has a message queue.
                     Message unused;
@@ -144,7 +144,7 @@ namespace RetroDeck
         // If the radio was killed while Spotify was invisible, make it visible again.
         static void Repair()
         {
-            foreach (var p in Process.GetProcessesByName("Spotify"))
+            foreach (var p in Process.GetProcessesByName("Spotify").Concat(Process.GetProcessesByName("AppleMusic")))
             {
                 var window = p.MainWindowHandle;
                 if (window == IntPtr.Zero) continue;
@@ -217,8 +217,21 @@ namespace RetroDeck
             peeked = IntPtr.Zero;
         }
 
-        // Spotify only applies slider changes while its window is not minimised. So it is made
-        // invisible first, then restored without focus behind everything, and minimised again.
+        // Neither player can be operated while minimised (Apple Music does not even have a volume
+        // slider then, Spotify ignores changes). So the window is made invisible first, restored
+        // without focus behind everything, and minimised again once the knob rests.
+        bool Peek(IntPtr handle)
+        {
+            if (!IsIconic(handle)) return false;
+            if (peeked != IntPtr.Zero && peeked != handle) PutBack();
+            peekedStyle = GetWindowLong(handle, ExStyle);
+            Hide(handle);
+            ShowWindow(handle, 4);                                  // restore, not activated
+            SetWindowPos(handle, (IntPtr)1, 0, 0, 0, 0, 0x13);      // to the very back
+            peeked = handle;
+            return true;
+        }
+
         static AutomationElement FindSpotifySlider(IntPtr handle)
         {
             var root = AutomationElement.FromHandle(handle);
@@ -240,13 +253,8 @@ namespace RetroDeck
             }
             var handle = spotifyWindow;
             var before = GetForegroundWindow();
-            if (IsIconic(handle))
+            if (Peek(handle))
             {
-                peekedStyle = GetWindowLong(handle, ExStyle);
-                Hide(handle);
-                ShowWindow(handle, 4);                                  // restore, not activated
-                SetWindowPos(handle, (IntPtr)1, 0, 0, 0, 0, 0x13);      // to the very back
-                peeked = handle;
                 // as soon as the slider is there, go on (it used to be a fixed 700 ms wait)
                 spotifySlider = null;
                 spotifyValue = -1;      // freshly restored: what Spotify reports now is right
@@ -289,17 +297,38 @@ namespace RetroDeck
             return root.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, id));
         }
 
+        // A slider that has just appeared may still be moving to the real value.
+        static void Settle(AutomationElement found)
+        {
+            var range = (RangeValuePattern)found.GetCurrentPattern(RangeValuePattern.Pattern);
+            double last = range.Current.Value;
+            for (int i = 0; i < 6; i++)
+            {
+                Thread.Sleep(80);
+                double now = range.Current.Value;
+                if (now == last) return;
+                last = now;
+            }
+        }
+
         bool Apple(float change)
         {
+            var process = Process.GetProcessesByName("AppleMusic").FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero);
+            if (process == null) return false;
+            var handle = process.MainWindowHandle;
+            var before = GetForegroundWindow();
+            if (Peek(handle))
+            {
+                slider = null;
+                Thread.Sleep(250);          // the page is laid out again after restoring
+            }
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 try
                 {
                     if (slider == null)
                     {
-                        var process = Process.GetProcessesByName("AppleMusic").FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero);
-                        if (process == null) return false;
-                        window = AutomationElement.FromHandle(process.MainWindowHandle);
+                        window = AutomationElement.FromHandle(handle);
                         slider = ById(window, "VolumeSlider");
                         if (slider == null)
                         {
@@ -312,13 +341,15 @@ namespace RetroDeck
                                 Thread.Sleep(30);
                                 slider = ById(window, "VolumeSlider");
                             }
-                            if (slider == null) return false;
+                            if (slider == null) continue;     // the press closed an open flyout: press again
                         }
+                        Settle(slider);
                     }
                     var range = (RangeValuePattern)slider.GetCurrentPattern(RangeValuePattern.Pattern);
                     float value = (float)Math.Max(0, Math.Min(1, range.Current.Value + change));
                     if (change != 0) range.SetValue(value);
                     Level = value;
+                    KeepFocus(before);
                     return true;
                 }
                 catch (Exception) { slider = null; }    // flyout closed or app restarted: look again

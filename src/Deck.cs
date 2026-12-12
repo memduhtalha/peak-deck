@@ -107,7 +107,6 @@ namespace RetroDeck
         bool updating, restartWanted;
         string installed;
         int playerChanges;
-        float playerStep;
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly Canvas deck = new Canvas { Width = DeckW, Height = DeckH };
         readonly SolidColorBrush light = new SolidColorBrush();
@@ -516,7 +515,6 @@ namespace RetroDeck
                 turnUntil = clock.Elapsed.TotalSeconds + 1.0;
                 knobTurn.Angle = gripTurn.Angle = -135 + 270 * turnShown;
                 Say(track.Source + "  " + (int)Math.Round(turnShown * 100), turnShown);
-                playerStep = change;
                 player.Add(track.AppId, change);
                 return;
             }
@@ -992,7 +990,9 @@ namespace RetroDeck
                     if (!Turning) Say(playing.Source + "  " + (int)Math.Round(player.Level * 100), player.Level);
                     ShowKnob();
                 }
-                else TurnWindows(playerStep);   // app not reachable: use the Windows volume
+                // Never turn the Windows volume instead: the knob would control something else from
+                // one moment to the next.
+                else if (playing != null) { turnUntil = 0; Say(playing.Source + " ANTWORTET NICHT"); ShowKnob(); }
             }
 
             // the list belongs to the player shown on the display (SRC switches)
