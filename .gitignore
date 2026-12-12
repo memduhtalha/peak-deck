@@ -13,3 +13,5 @@ settings.ini
 docs/design/
 docs/logos/*
 !docs/logos/peak-silver-1.png
+# your radio stations
+stations.txt

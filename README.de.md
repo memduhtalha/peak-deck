@@ -64,7 +64,7 @@ C#-Compiler, der in Windows steckt.
 | `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
 | `←`, `→` oder die Skip-Tasten halten | Zurück- und vorspulen (wird schneller) |
 | `↑`, `↓`, Mausrad | Lautstärke |
-| `M`, `S` | Musik stumm, Player wechseln |
+| `M`, `S` | Musik stumm, Player oder Radio wechseln |
 | `L`, `P` | Warteliste, Suche und zuletzt gespielt |
 | `D`, `C` | Anzeigemodus, Farbe |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
@@ -75,7 +75,19 @@ Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VI
 Visualisierung, gehalten wechselt es den Stil. `EQ` hat noch keine Funktion.
 
 Alle Einstellungen findest du per Rechtsklick auf das Radio oder mit `MENU`.
-Das Radio startet auf Englisch, Deutsch stellst du unter *Language / Sprache* ein.
+Das Radio startet auf Deutsch, Englisch stellst du unter *Language / Sprache* ein.
+
+## Internetradio
+
+`SRC` drücken, bis im Display RADIO steht, oder im Menü *Radio* wählen. Deine Musik pausiert solange.
+
+- `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
+  `kral`, `jazz`, `türkei rock`.
+- `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten schalten sie durch.
+- Im Menü gibt es Sender nach Land und Musikrichtung.
+
+Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). PeakDeck
+schickt dorthin deinen Suchtext und den gewählten Sender und verbindet sich direkt mit dem Sender, den du hörst.
 
 ## Updates
 

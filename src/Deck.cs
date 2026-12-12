@@ -25,7 +25,8 @@ namespace RetroDeck
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
-        public bool Auto, Top, Glow = true, Click = true, German;
+        public bool Auto, Top, Glow = true, Click = true, German = true, Radio;
+        public int RadioVolume = 50;
         public int Titles;          // 0 = briefly after a new song, 1 = always, 2 = never
 
         static string File
@@ -48,7 +49,9 @@ namespace RetroDeck
                     if (p[0] == "size" && s.Scale == 0) s.Scale = v == 0 ? 750 : v == 2 ? 1250 : v == 3 ? 1500 : 1000;      // up to 1.0.0
                     if (p[0] == "scale") s.Scale = v;
                     if (p[0] == "opacity") s.Opacity = Math.Max(30, Math.Min(100, v));
-                    if (p[0] == "german") s.German = v != 0;
+                    if (p[0] == "english") s.German = v == 0;
+                    if (p[0] == "radio") s.Radio = v != 0;
+                    if (p[0] == "radiovolume") s.RadioVolume = Math.Max(0, Math.Min(100, v));
                     if (p[0] == "click") s.Click = v != 0;
                     if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 8);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
@@ -81,7 +84,7 @@ namespace RetroDeck
             try
             {
                 System.IO.File.WriteAllLines(File, new[] {
-                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "german=" + (German ? 1 : 0), "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
+                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, "style=" + Style, "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
@@ -114,6 +117,98 @@ namespace RetroDeck
         double selectedSince, clearAsked = -10;
         View viewBeforeList = View.Info;
         readonly PlayerVolume player = new PlayerVolume();
+        readonly Radio radio = new Radio(AppDomain.CurrentDomain.BaseDirectory);
+        Track radioTrack;
+
+        // The song on the display: from the music app, or from our own radio.
+        Track Source_ { get { return radio.On ? radioTrack ?? (radioTrack = radio.Track()) : media.Current; } }
+
+        void Send(string command) { if (!radio.On) media.Send(command); }
+
+        void Find(string text) { if (radio.On) radio.Search(text); else library.Search(text); }
+
+        // ---------- internet radio ----------
+        void SwitchSource()
+        {
+            if (radio.On) { RadioOff(); media.Send("first"); Say("SOURCE"); }
+            else if (media.AtEnd) RadioOn(true);
+            else { media.Send("source"); Say("SOURCE"); }
+        }
+
+        void RadioOn(bool play)
+        {
+            if (radio.On) return;
+            CloseList();
+            radio.On = settings.Radio = true;
+            radioTrack = null;
+            radio.Search(null);
+            Say("RADIO");
+            if (radio.Station == null) ToggleLibrary();         // nothing to play yet: show the stations
+            else if (play) Tune(radio.Station);
+        }
+
+        void RadioOff()
+        {
+            if (!radio.On) return;
+            CloseList();
+            radio.On = settings.Radio = false;
+            radio.Stop();
+        }
+
+        void CloseList() { if (InLib()) ToggleLibrary(); else if (InList()) ToggleList(); }
+
+        void Tune(Station station)
+        {
+            if (station == null) { Say(T("NO STATIONS|KEINE SENDER")); return; }
+            if (!radio.On) RadioOn(false);
+            if (!radio.Playing) media.Send("hush");             // two players at once are noise
+            radio.Play(station);
+            radio.Save();
+            radioTrack = null;
+        }
+
+        // The station marked in the list, otherwise the one on air.
+        void ToggleFavorite()
+        {
+            if (!radio.On) { Say(T("ONLY FOR RADIO|NUR BEIM RADIO")); return; }
+            var entry = InLib() && selected < radio.List.Entries.Count ? radio.List.Entries[selected] as StationEntry : null;
+            var station = entry != null ? entry.Station : radio.Station;
+            if (station == null) return;
+            Say(radio.ToggleFavorite(station) ? T("FAVORITE ADDED|SENDER GEMERKT") : T("FAVORITE REMOVED|SENDER ENTFERNT"));
+        }
+
+        void Preset(int number)
+        {
+            if (number < radio.Favorites.Count) Tune(radio.Favorites[number]);
+            else Say(T("NO FAVORITE |KEIN FAVORIT ") + (number + 1));
+        }
+
+        MenuItem RadioMenu()
+        {
+            var menu = Item("Radio", radio.On, null);
+            menu.Items.Add(Item("Listen to the radio|Radio hören", radio.On, () => { if (radio.On) { RadioOff(); media.Send("wake"); } else RadioOn(true); }));
+            menu.Items.Add(Item("Keep or remove this station (F)|Sender merken oder entfernen (F)", radio.On && radio.IsFavorite(radio.Station), ToggleFavorite));
+            menu.Items.Add(new Separator());
+            for (int i = 0; i < Math.Min(12, radio.Favorites.Count); i++)
+            {
+                var s = radio.Favorites[i];
+                menu.Items.Add(Item(s.Name.Replace('|', ' ') + (i < 9 ? T("  (Ctrl+|  (Strg+") + (i + 1) + ")" : ""), radio.On && radio.Station != null && radio.Station.Url == s.Url, () => Tune(s)));
+            }
+            if (radio.Favorites.Count > 0) menu.Items.Add(new Separator());
+            Action<string, string, MenuItem> add = (place, name, to) => to.Items.Add(Item(name, radio.Place == place, () => {
+                if (!radio.On) RadioOn(false);
+                radio.Choose(place);
+                radio.Save();
+                if (!InLib()) ToggleLibrary();
+            }));
+            var lands = Item("Stations by country|Sender nach Land", false, null);
+            foreach (var code in Radio.Places) add(code, Radio.PlaceName(code), lands);
+            var kinds = Item("Stations by genre|Sender nach Musikrichtung", false, null);
+            foreach (var genre in Radio.Genres) add("tag:" + genre, genre == "classical" ? "Classical|Klassik" : genre == "news" ? "News|Nachrichten" : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(genre), kinds);
+            menu.Items.Add(lands);
+            menu.Items.Add(kinds);
+            return menu;
+        }
         readonly Updater updater = new Updater(AppDomain.CurrentDomain.BaseDirectory, Updater.Embedded(), Updater.Repository);
         bool updating, restartWanted;
         string installed;
@@ -238,6 +333,7 @@ namespace RetroDeck
 
         KeyCap playKey, prevKey, nextKey, pinKey;
         KeyCap visKey, knobKey;
+        bool kept;                  // the LIST key was held: it kept the station instead
         bool styled;                // the VIS key was held: it changed the style instead
         Ellipse knobRing;
 
@@ -259,10 +355,10 @@ namespace RetroDeck
             int notch = (int)Math.Round(gripTurn.Angle / 9);
             if (notch != knobNotch) { knobNotch = notch; if (Turning) Clicks.Tick(); }
 
-            var track = media.Current;
+            var track = Source_;
             bool playing = track != null && track.Playing;
             playKey.Rest = playing ? 0.55 + 0.4 * analyzer.Bass : 0.30 + 0.25 * Math.Sin(t * 2.6);
-            bool silent = mutedApp != null || (muted && !UsePlayer);
+            bool silent = (radio.On && UsePlayer ? radio.Mute : mutedApp != null) || (muted && !UsePlayer);
             knobRing.Opacity = silent ? 0.15 + 0.15 * Math.Sin(t * 4) : 1;        // muted: the ring breathes faintly
             pinKey.Rest = settings.Top ? 0.95 : 0;
             double blur = settings.Glow ? Math.Round(12 + 16 * (playing ? analyzer.Bass : 0.2)) : 12;
@@ -307,7 +403,7 @@ namespace RetroDeck
         {
             if (seconds < 0.42) return;
             double t = clock.Elapsed.TotalSeconds;
-            var track = media.Current;
+            var track = Source_;
             if (!wound)
             {
                 wound = true;
@@ -328,7 +424,7 @@ namespace RetroDeck
             bool holding = arrowKey != 0 || prevKey.Pressed || nextKey.Pressed;
             if (windDir != 0)
             {
-                var track = media.Current;
+                var track = Source_;
                 if (track == null || track.Length <= 0 || trackKey != windTrack) windDir = 0;      // another song began
                 else
                 {
@@ -338,15 +434,15 @@ namespace RetroDeck
                     if (done || (t - windSent > 0.45 && media.Idle))
                     {
                         windSent = t;
-                        media.Send("seekto:" + windPos.ToString("0.0", CultureInfo.InvariantCulture));
+                        Send("seekto:" + windPos.ToString("0.0", CultureInfo.InvariantCulture));
                     }
                     if (done) { windDir = 0; windShownUntil = t + 1.2; }
                 }
             }
             // until the player reports the new position, show ours
-            if ((windDir != 0 || t < windShownUntil) && media.Current != null && trackKey == windTrack)
+            if ((windDir != 0 || t < windShownUntil) && Source_ != null && trackKey == windTrack)
             {
-                var track = media.Current;
+                var track = Source_;
                 if (windDir == 0 && track.Playing) windPos += dt;
                 track.Position = windPos;
                 track.Stamp = Stopwatch.GetTimestamp();
@@ -423,11 +519,11 @@ namespace RetroDeck
             screen.MouseLeftButtonDown += (s, e) => {
                 // a click on the progress bar jumps to that spot in the song
                 var pos = e.GetPosition(screen);
-                var playing = media.Current;
+                var playing = Source_;
                 if (settings.View == View.Info && playing != null && playing.Length > 0 && pos.Y / Dot >= 53 && oel.BarTo > oel.BarFrom)
                 {
                     double fraction = Math.Max(0, Math.Min(1, (pos.X / Dot - oel.BarFrom) / (oel.BarTo - oel.BarFrom)));
-                    media.Send("seekto:" + (fraction * playing.Length).ToString("0.0", CultureInfo.InvariantCulture));
+                    Send("seekto:" + (fraction * playing.Length).ToString("0.0", CultureInfo.InvariantCulture));
                     Say(T("SEEK|SPULEN"));
                     e.Handled = true;
                     return;
@@ -449,7 +545,7 @@ namespace RetroDeck
             PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
 
             BuildKnob(166, 184);
-            Key_("Switch source: Apple Music, Spotify ... (S)|Quelle wechseln: Apple Music, Spotify ... (S)", 136, 337, 26, 26, false, () => { media.Send("source"); Say("SOURCE"); });
+            Key_("Switch source: Apple Music, Spotify, radio (S)|Quelle wechseln: Apple Music, Spotify, Radio (S)", 136, 337, 26, 26, false, SwitchSource);
             Key_("All settings (right-click)|Alle Einstellungen (Rechtsklick)", 212, 367, 26, 26, false, OpenMenu);
 
             prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
@@ -461,7 +557,8 @@ namespace RetroDeck
             visKey.Held = seconds => { if (seconds > 0.5 && !styled) { styled = true; NextStyle(); } };
             Key_("Display: info / movie / clock (D)|Ansicht: Info / Film / Uhr (D)", 717, 365, 44, 20, false, NextView);
             Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 822, 365, 44, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
-            Key_("Queue of Apple Music or Spotify (L)|Warteliste von Apple Music oder Spotify (L)", 927, 365, 44, 20, false, ToggleList);
+            var listKey = Key_("Queue, or the stations of the radio (L). Hold = keep the station (F)|Warteliste, beim Radio die Sender (L). Halten = Sender merken (F)", 927, 365, 44, 20, false, () => { if (!kept) ToggleList(); kept = false; });
+            listKey.Held = seconds => { if (radio.On && seconds > 0.5 && !kept) { kept = true; ToggleFavorite(); } };
             Key_("Equalizer (comes with local music)|Equalizer (kommt mit der lokalen Musik)", 1032, 365, 44, 20, false, () => Notice(T("EQ COMING SOON|EQ KOMMT NOCH")));
 
             Key_("Minimize|Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
@@ -618,6 +715,7 @@ namespace RetroDeck
         public Deck(bool demoMode)
         {
             demo = demoMode;
+            radio.Volume = settings.RadioVolume / 100.0;
             Lang.German = settings.German;
             Thread.CurrentThread.CurrentUICulture = Lang.Culture;
             introStyle = settings.Intro > 0 ? settings.Intro : dice.Next(1, Oel.IntroNames.Length + 1);
@@ -648,7 +746,7 @@ namespace RetroDeck
             KeyDown += OnKey;
             TextInput += OnText;
             Closed += (s, e) => {
-                beating = false; capture.Stop(); queue.Stop(); library.Stop(); player.PutBack();
+                beating = false; capture.Stop(); queue.Stop(); library.Stop(); player.PutBack(); settings.RadioVolume = (int)Math.Round(radio.Volume * 100); radio.Close();
                 Unmute();
                 if (!demo) settings.Save();
             };
@@ -661,6 +759,8 @@ namespace RetroDeck
                 library.Start();
                 player.Start();
                 media.Start();
+                radio.Start();
+                if (settings.Radio) RadioOn(false);
                 ReadVolume();
                 StartBeat();
                 updater.CleanUp();
@@ -672,7 +772,7 @@ namespace RetroDeck
         {
             return string.Format("audio samples: {0}; loudest: {5:0.000}; listening to: {6}; audio error: {1}; media error: {2}; song found: {3}; volume read: {4}; callbacks: {7}; draw ms per frame: {8:0.00}",
                 capture.Samples, capture.Error ?? "none", media.Error ?? "none", media.Current != null, level >= 0,
-                capture.Loudest, media.Current == null ? "-" : media.Current.Source, callbacks,
+                capture.Loudest, Source_ == null ? "-" : Source_.Source, callbacks,
                 TotalFrames == 0 ? 0 : stepTicks * 1000.0 / Stopwatch.Frequency / TotalFrames);
         }
 
@@ -738,11 +838,11 @@ namespace RetroDeck
         double turnUntil;
         bool Turning { get { return clock.Elapsed.TotalSeconds < turnUntil; } }
 
-        bool UsePlayer { get { return settings.KnobPlayer && media.Current != null; } }
+        bool UsePlayer { get { return settings.KnobPlayer && Source_ != null; } }
 
         void ShowKnob()
         {
-            float shown = UsePlayer && player.Level >= 0 ? player.Level : level;
+            float shown = UsePlayer && radio.On ? (float)radio.Volume : UsePlayer && player.Level >= 0 ? player.Level : level;
             // while the knob is being turned, show our own value: the player answers late
             if (Turning) shown = turnShown;
             PointKnob(shown);
@@ -751,10 +851,20 @@ namespace RetroDeck
         // The knob turns the music app's own volume; without a player it turns Windows.
         void Turn(float change)
         {
-            var track = media.Current;
+            var track = Source_;
             if (settings.KnobPlayer && track != null)
             {
                 if (change > 0) Unmute();
+                if (radio.On)
+                {
+                    radio.Volume += change;
+                    if (change > 0) radio.Mute = false;
+                    turnShown = (float)radio.Volume;
+                    turnUntil = clock.Elapsed.TotalSeconds + 1.0;
+                    PointKnob(turnShown);
+                    Say("RADIO  " + (int)Math.Round(turnShown * 100), turnShown);
+                    return;
+                }
                 // show the new value at once; the player catches up in the background
                 float from = Turning ? turnShown : (player.Level >= 0 ? player.Level : level);
                 turnShown = Math.Max(0, Math.Min(1, from + change));
@@ -787,10 +897,11 @@ namespace RetroDeck
         // MUTE silences the music, not the whole PC; only without a player it is Windows.
         void ToggleMute()
         {
-            var track = media.Current;
+            var track = Source_;
             if (settings.KnobPlayer && track != null)
             {
                 bool now;
+                if (radio.On) { radio.Mute = !radio.Mute; Say(radio.Mute ? "MUTE ON" : "MUTE OFF"); return; }
                 if (!PlayerVolume.Mute(track.AppId, true, false, out now)) { Say(track.Source + T(" NOT FOUND| NICHT ERREICHBAR")); return; }
                 mutedApp = now ? track.AppId : null;
                 Say(now ? "MUTE ON" : "MUTE OFF");
@@ -854,8 +965,8 @@ namespace RetroDeck
         bool SearchKey(KeyEventArgs e)
         {
             if (!searching) return false;
-            if (e.Key == Key.Escape) { searching = false; search = ""; if (InLib()) library.Search(null); SearchChanged(); }
-            else if (e.Key == Key.Enter && InLib()) { searching = false; library.Search(search); SearchChanged(); }
+            if (e.Key == Key.Escape) { searching = false; search = ""; if (InLib()) Find(null); SearchChanged(); }
+            else if (e.Key == Key.Enter && InLib()) { searching = false; Find(search); SearchChanged(); }
             else if (e.Key == Key.Enter) { if (Shown().Entries.Count > 0) PlaySelected(); else searching = false; }
             else if (e.Key == Key.Back) { if (search.Length > 0) { search = search.Substring(0, search.Length - 1); SearchChanged(); } }
             else if (e.Key == Key.Up) Select(-1);
@@ -876,7 +987,7 @@ namespace RetroDeck
 
         void ToggleLibrary()
         {
-            if (InLib()) { settings.View = viewBeforeList; searching = false; search = ""; library.Search(null); }
+            if (InLib()) { settings.View = viewBeforeList; searching = false; search = ""; Find(null); }
             else
             {
                 if (settings.View != View.List) viewBeforeList = settings.View;
@@ -890,7 +1001,8 @@ namespace RetroDeck
 
         void ToggleList()
         {
-            if (InList()) { settings.View = viewBeforeList; searching = false; search = ""; if (InLib()) library.Search(null); }
+            if (radio.On) { ToggleLibrary(); return; }
+            if (InList()) { settings.View = viewBeforeList; searching = false; search = ""; if (InLib()) Find(null); }
             else
             {
                 viewBeforeList = settings.View;
@@ -903,16 +1015,17 @@ namespace RetroDeck
 
         void Seek(int seconds)
         {
-            var t = media.Current;
+            var t = Source_;
             if (t == null || t.Length <= 0) { Say(T("CANNOT WIND|KEIN SPULEN MÖGLICH")); return; }
-            media.Send("seek:" + seconds);
+            Send("seek:" + seconds);
             Say(seconds > 0 ? "+" + seconds + " S" : seconds + " S");
         }
 
         void Skip(string command)
         {
-            var t = media.Current;
-            media.Send(command);
+            if (radio.On) { Tune(radio.Neighbour(command == "next" ? 1 : -1)); Pop(command); return; }
+            var t = Source_;
+            Send(command);
             if (t == null) return;
             bool enabled = command == "next" ? t.NextEnabled : t.PrevEnabled || (t.Length > 0 && t.Now() > 3);
             if (!enabled) Say(command == "next" ? T("NO NEXT TRACK|KEIN NÄCHSTER TITEL") : T("NO PREVIOUS TRACK|KEIN VORIGER TITEL"));
@@ -927,8 +1040,16 @@ namespace RetroDeck
 
         void TogglePlay()
         {
-            var t = media.Current;
-            media.Send("toggle");
+            if (radio.On)
+            {
+                if (radio.Station == null) { if (!InLib()) ToggleLibrary(); return; }
+                if (radio.Playing) radio.Stop(); else Tune(radio.Station);
+                radioTrack = null;
+                Pop(radio.Playing ? "play" : "pause");
+                return;
+            }
+            var t = Source_;
+            Send("toggle");
             if (t == null) return;
             guessPlaying = !t.Playing;
             Pop(guessPlaying ? "play" : "pause");
@@ -954,13 +1075,20 @@ namespace RetroDeck
             selectedSince = clock.Elapsed.TotalSeconds;
         }
 
+        string ListQuery { get { return radio.On ? radio.Query : library.Query; } }
+
         bool InLib() { return settings.View == View.Library; }
         bool InList() { return settings.View == View.List || settings.View == View.Library; }
-        QueueState ActiveList() { return InLib() ? library.Current : Shown(); }
+        QueueState ActiveList() { return radio.On ? radio.List : InLib() ? library.Current : Shown(); }
 
         // Starts the chosen entry of the search / recently-played list in the player.
         void PlayLib(bool shuffle)
         {
+            if (radio.On)
+            {
+                if (selected < radio.List.Entries.Count) { Tune(((StationEntry)radio.List.Entries[selected]).Station); ToggleLibrary(); }
+                return;
+            }
             var list = library.Current;
             if (selected >= list.Entries.Count) return;
             var entry = list.Entries[selected] as LibraryEntry;
@@ -976,7 +1104,7 @@ namespace RetroDeck
             if (selected >= shown.Entries.Count) return;
             int original = map != null ? map[selected] : selected;
             if (shown.Spotify) queue.Play(shown.Entries[selected]);
-            else media.Send("jump:" + original);
+            else Send("jump:" + original);
             Say(T("JUMP TO |SPRINGE ZU ") + (original + 1));
             selected = firstRow = 0;
             searching = false; search = "";
@@ -985,6 +1113,7 @@ namespace RetroDeck
         // Emptying the queue cannot be undone, so Del has to be pressed twice.
         void ClearQueue()
         {
+            if (radio.On && InLib()) { if (selected < radio.List.Entries.Count && radio.List.Entries[selected].Star) ToggleFavorite(); return; }
             if (settings.View != View.List || queue.Current.Entries.Count == 0) return;
             if (queue.Current.Spotify) { Say(T("ONLY IN SPOTIFY|NUR IN SPOTIFY")); return; }
             if (queue.Current.Own == 0) { Say(T("AUTOPLAY STAYS|AUTOPLAY BLEIBT")); return; }
@@ -1152,8 +1281,9 @@ namespace RetroDeck
             originals.Items.Add(speed);
             originals.Items.Add(Item("Smooth transitions (60 fps)|Weiche Übergänge (60 fps)", settings.Smooth, () => settings.Smooth = !settings.Smooth));
             originals.Items.Add(Item("Original colors|Originalfarben", settings.OwnColors, () => settings.OwnColors = !settings.OwnColors));
-            menu.Items.Add(originals);
+            menu.Items.Add(RadioMenu());
             menu.Items.Add(scenes);
+            menu.Items.Add(originals);
             menu.Items.Add(colors);
             menu.Items.Add(sizes);
             menu.Items.Add(new Separator());
@@ -1220,7 +1350,8 @@ namespace RetroDeck
             if (searching) { if (SearchKey(e)) e.Handled = true; return; }
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { StartSearch(); e.Handled = true; return; }
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
-            if (e.Key >= Key.D1 && e.Key <= Key.D8) PickScene((Scene)(e.Key - Key.D1));
+            if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
+            else if (e.Key >= Key.D1 && e.Key <= Key.D8) PickScene((Scene)(e.Key - Key.D1));
             else if (e.Key >= Key.NumPad1 && e.Key <= Key.NumPad8) PickScene((Scene)(e.Key - Key.NumPad1));
             else if (e.Key == Key.L) ToggleList();
             else if (e.Key == Key.Enter && InLib()) PlayLib(Keyboard.Modifiers == ModifierKeys.Shift);
@@ -1238,17 +1369,18 @@ namespace RetroDeck
             else if (e.Key == Key.Down) Turn(-0.02f);
             else if (e.Key == Key.M) ToggleMute();
             else if (e.Key == Key.V) NextStyle();
-            else if (e.Key == Key.S) { media.Send("source"); Say("SOURCE"); }
+            else if (e.Key == Key.S) SwitchSource();
             else if (e.Key == Key.D) NextView();
             else if (e.Key == Key.C) SetColor((settings.Color + 1) % Oel.Themes.Length, true);
             else if (e.Key == Key.A) ToggleAuto();
             else if (e.Key == Key.G) ToggleGlow();
             else if (e.Key == Key.I) NextTitles();
             else if (e.Key == Key.T) ToggleTop();
+            else if (e.Key == Key.F && radio.On) ToggleFavorite();
             else if (e.Key == Key.F) showFps = !showFps;
             else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetScale(settings.Scale / 1000.0 + 0.05, true);
             else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) SetScale(settings.Scale / 1000.0 - 0.05, true);
-            else if (e.Key == Key.Escape && InLib() && library.Query != null) { library.Search(null); search = ""; SearchChanged(); }
+            else if (e.Key == Key.Escape && InLib() && ListQuery != null) { Find(null); search = ""; SearchChanged(); }
             else if (e.Key == Key.Escape)
             {
                 // once is easy to hit by accident
@@ -1283,9 +1415,20 @@ namespace RetroDeck
         {
             double dt = Math.Min(0.1, t - last);
             last = t;
+            if (radio.On) radioTrack = radio.Track();
+            var news = radio.Message;
+            if (news != null) { radio.Message = null; Notice(T(news)); }
+            var pressed = radio.Command;            // media keys of the keyboard
+            if (pressed != null) { radio.Command = null; if (radio.On) { if (pressed == "toggle") TogglePlay(); else Skip(pressed); } }
             capture.Everything = settings.AllSound;
-            capture.App = media.Current == null ? null : media.Current.AppId;
+            capture.App = Source_ == null ? null : Source_.AppId;
             capture.Copy(analyzer.Left, analyzer.Right);
+            if (radio.On && !settings.AllSound && radio.Volume > 0.02)
+            {
+                // we hear our own radio behind its volume; the display should dance when it is quiet, too
+                float gain = (float)(0.6 / (radio.Volume * radio.Volume));
+                for (int i = 0; i < analyzer.Left.Length; i++) { analyzer.Left[i] *= gain; analyzer.Right[i] *= gain; }
+            }
             analyzer.Update(capture.Rate, dt);
 
             FollowKnob();
@@ -1294,8 +1437,9 @@ namespace RetroDeck
             if (player.Changes != playerChanges)
             {
                 playerChanges = player.Changes;
-                var playing = media.Current;
-                if (player.Found && playing != null)
+                var playing = Source_;
+                if (radio.On) { }
+                else if (player.Found && playing != null)
                 {
                     if (!Turning) Say(playing.Source + "  " + (int)Math.Round(player.Level * 100), player.Level);
                     ShowKnob();
@@ -1309,20 +1453,20 @@ namespace RetroDeck
             var source = media.Current;
             if (source != null && source.AppId.IndexOf("Spotify", StringComparison.OrdinalIgnoreCase) >= 0) queue.WantSpotify = true;
             else if (source != null && PlayerVolume.IsApple(source.AppId)) queue.WantSpotify = false;
-            queue.Active = settings.View == View.List;
-            library.Active = InLib();
+            queue.Active = settings.View == View.List && !radio.On;
+            library.Active = InLib() && !radio.On;
             library.WantSpotify = queue.WantSpotify;
             var libMessage = library.Message;
             if (libMessage != null) { library.Message = null; Say(libMessage); }
             int count = ActiveList().Entries.Count;
             if (selected >= count) { selected = Math.Max(0, count - 1); firstRow = Math.Max(0, selected - 3); }
-            var track = media.Current;
+            var track = Source_;
             if (track != null && t < guessUntil) ApplyGuess(track);
             string key = track == null ? "" : track.Title + "|" + track.Artist;
             if (key != trackKey) { trackKey = key; trackSince = t; }
             Animate(t, dt);
             FollowWind(t, dt);
-            track = media.Current;
+            track = Source_;
             if (track != null) oel.SetCover(track.Cover, track.CoverId);
             else oel.SetCover(null, 0);
 
@@ -1344,7 +1488,7 @@ namespace RetroDeck
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir, WindSpeed = windDir == 0 ? 0 : WindSpeed(t),
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
-                Queue = ActiveList(), Header = InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : library.Query) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince });
+                Queue = ActiveList(), Header = radio.On ? "STATIONS|SENDER" : InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : ListQuery) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince });
 
             frames++;
             TotalFrames++;

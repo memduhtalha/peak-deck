@@ -123,7 +123,25 @@ namespace RetroDeck
                 if (s != null) return s;
                 chosen = null;
             }
-            return m.GetCurrentSession();
+            // our own internet radio is also a session: it is not a source here
+            var current = m.GetCurrentSession();
+            return current == null || !Own(current) ? current : Sessions(m).FirstOrDefault();
+        }
+
+        static bool Own(GlobalSystemMediaTransportControlsSession s) { return s.SourceAppUserModelId.Equals(Radio.Own, StringComparison.OrdinalIgnoreCase); }
+
+        static System.Collections.Generic.List<GlobalSystemMediaTransportControlsSession> Sessions(GlobalSystemMediaTransportControlsSessionManager m)
+        {
+            return m.GetSessions().Where(s => !Own(s)).ToList();
+        }
+
+        // Is the shown player the last one? Then the next source is the radio.
+        public volatile bool AtEnd = true;
+        volatile string hushed;         // the player we paused for the radio
+
+        static bool Plays(GlobalSystemMediaTransportControlsSession s)
+        {
+            return s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
         }
 
         void Execute(GlobalSystemMediaTransportControlsSessionManager m, string command)
@@ -147,9 +165,23 @@ namespace RetroDeck
                 guard.Finish(600);
                 return;
             }
+            if (command == "hush")
+            {
+                if (s != null && Plays(s)) { hushed = s.SourceAppUserModelId; Wait(s.TryPauseAsync()); }
+                return;
+            }
+            if (command == "first" || command == "wake")
+            {
+                var all = Sessions(m);
+                if (command == "first") chosen = all.Count == 0 ? null : all[0].SourceAppUserModelId;
+                var paused = all.FirstOrDefault(x => x.SourceAppUserModelId == hushed);
+                hushed = null;
+                if (paused != null && !Plays(paused)) { chosen = paused.SourceAppUserModelId; Wait(paused.TryPlayAsync()); }
+                return;
+            }
             if (command == "source")
             {
-                var all = m.GetSessions().ToList();
+                var all = Sessions(m);
                 if (all.Count == 0) return;
                 int i = s == null ? -1 : all.FindIndex(x => x.SourceAppUserModelId == s.SourceAppUserModelId);
                 chosen = all[(i + 1) % all.Count].SourceAppUserModelId;
@@ -199,6 +231,8 @@ namespace RetroDeck
         void Poll(GlobalSystemMediaTransportControlsSessionManager m)
         {
             var s = Session(m);
+            var order = Sessions(m);
+            AtEnd = s == null || order.Count == 0 || order[order.Count - 1].SourceAppUserModelId == s.SourceAppUserModelId;
             if (s == null) { Current = null; return; }
             var props = Wait(s.TryGetMediaPropertiesAsync());
             var line = s.GetTimelineProperties();

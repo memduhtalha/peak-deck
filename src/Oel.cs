@@ -438,7 +438,7 @@ namespace RetroDeck
             ink = Glow;
             if (f.Search != null) Print(f.Search + (f.SearchBlink && f.Blink ? "_" : ""), 10, false, end + 8, -2, 0.95f);
             bool auto = q != null && f.Selected < q.Entries.Count && q.Entries[f.Selected].Auto;
-            string app = q != null && q.Spotify ? "SPOTIFY" : "APPLE MUSIC";
+            string app = q != null && q.App != null ? q.App : q != null && q.Spotify ? "SPOTIFY" : "APPLE MUSIC";
             if (f.Search == null) Label(auto ? app + "  AUTOPLAY" : app, end + 10, 1, 0.55f);
             Rect(0, 10, W, 1, 0.4f);
             if (q == null || q.Entries.Count == 0)
@@ -461,6 +461,7 @@ namespace RetroDeck
                 if (title.Length == 0) title = Lang.T("(emoji name)|(Emoji-Name)");
                 string line = artist.Length > 0 ? title + "  -  " + artist : title;
                 int y = ListTop + row * ListRow;
+                int edge = e.Star ? right - 14 : right;     // room for the star of a favorite
                 string number = (i + 1).ToString();
                 if (i == f.Selected)
                 {
@@ -469,9 +470,10 @@ namespace RetroDeck
                     for (int j = 0; j < ListRow; j++) { int s = Inset(j, ListRow, 5); Rect(s, y + j, right - 2 * s, 1, j < 6 ? 0.95f - j * 0.055f : 0.48f + (j - 6) * 0.05f); }
                     Cut(Pixel(number), 5, y + 3, 5, 24);
                     var text = Text(line, 10, true);
-                    int width = right - 30, loop = text.W + 40;
+                    int width = edge - 30, loop = text.W + 40;
                     int offset = text.W <= width ? 0 : (int)(Math.Max(0, f.SelectedAge - 1.2) * 30) % loop;
                     Cut(text, 24 - offset, y - 1, 24, 24 + width);
+                    if (e.Star) Star(right - 15, y + 3, 0f);
                     if (offset > 0) Cut(text, 24 - offset + loop, y - 1, 24, 24 + width);
                 }
                 else
@@ -480,9 +482,10 @@ namespace RetroDeck
                     Label(number, 5, y + 3, 0.5f);
                     ink = Silver;
                     var text = Text(title, 10, false);
-                    Blit(text, 24, y - 1, 0.72f, 24, right - 4);
+                    Blit(text, 24, y - 1, 0.72f, 24, edge - 4);
+                    if (e.Star) Star(right - 15, y + 3, 0.9f);
                     ink = Glow;
-                    if (artist.Length > 0) Blit(Text(artist, 10, false), 24 + text.W + 8, y - 1, 0.75f, 24, right - 4);
+                    if (artist.Length > 0) Blit(Text(artist, 10, false), 24 + text.W + 8, y - 1, 0.75f, 24, edge - 4);
                 }
             }
             if (more)
@@ -494,6 +497,13 @@ namespace RetroDeck
                 Pill(W - 3, ListTop + Math.Min(track - size, at), 3, size, 1, 0.85f);
             }
             ink = Glow;
+        }
+
+        static readonly int[] StarRows = { 8, 8, 127, 62, 28, 54, 34 };
+
+        void Star(int x, int y, float v)
+        {
+            for (int j = 0; j < 7; j++) for (int i = 0; i < 7; i++) if ((StarRows[j] >> i & 1) != 0) Set(x + i, y + j, v);
         }
 
         void Cut(Mask m, int x, int y, int left, int right)

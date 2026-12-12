@@ -5,7 +5,7 @@ namespace RetroDeck
 {
     static class Lang
     {
-        public static bool German;
+        public static bool German = true;
 
         // A text without the bar is the same in both languages.
         public static string T(string pair)

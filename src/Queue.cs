@@ -9,7 +9,7 @@ using System.Windows.Automation;
 
 namespace RetroDeck
 {
-    public class QueueEntry { public string Title = "", Artist = ""; public bool Auto; public AutomationElement PlayButton; }
+    public class QueueEntry { public string Title = "", Artist = ""; public bool Auto, Star; public AutomationElement PlayButton; }
 
     public class QueueState
     {
@@ -17,6 +17,7 @@ namespace RetroDeck
         public string Status;       // shown when there are no entries
         public int Own;             // entries queued by the user (only these can be cleared)
         public bool Spotify;
+        public string App;          // name beside the header when it is not one of the two music apps
     }
 
     public class MusicQueue

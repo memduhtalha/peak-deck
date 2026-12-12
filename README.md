@@ -63,7 +63,7 @@ compiler that comes with Windows.
 | `Space`, `←`, `→` | Play / pause, previous, next |
 | Hold `←`, `→` or the skip buttons | Rewind, fast forward (gets faster) |
 | `↑`, `↓`, mouse wheel | Volume |
-| `M`, `S` | Mute the music, switch player |
+| `M`, `S` | Mute the music, switch player or radio |
 | `L`, `P` | Queue, search and recently played |
 | `D`, `C` | Display mode, color |
 | `+`, `-`, drag the lower right corner | Window size |
@@ -73,14 +73,26 @@ compiler that comes with Windows.
 On the radio itself: turn the knob for volume and press it to mute. `VIS` shows the next visualizer,
 hold it for another style. `EQ` has no function yet.
 
-Right-click the radio or press `MENU` for all settings. The interface is in English;
-switch it to German under *Language / Sprache*.
+Right-click the radio or press `MENU` for all settings. The interface starts in
+German; switch it to English under *Language / Sprache*.
+
+## Internet radio
+
+Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your music pauses meanwhile.
+
+- `LIST` shows the stations, favorites first. `SEARCH` finds stations by name, genre or country:
+  `kral`, `jazz`, `turkey rock`.
+- `F` keeps a station (or hold `LIST`), `Ctrl`+`1`-`9` tunes to a favorite, the skip buttons step through them.
+- The menu lists stations by country and genre.
+
+The stations come from the free directory [radio-browser.info](https://www.radio-browser.info). PeakDeck
+sends it your search text and the chosen station, and connects directly to the station you listen to.
 
 ## Updates
 
 At every start PeakDeck asks GitHub for the latest release. If it is newer, it is downloaded, built
 and installed in the background; your settings and clips stay. If anything fails, the old version
-stays as it was. The new version runs from the next start (or use *Restart* in the menu).
+stays as it was. The new version runs from the next start (or use *Restart with ...* in the menu).
 
 Turn this off with *Install updates automatically* in the menu, or check by hand with *Check
 for updates*. In a `git clone` PeakDeck only tells you about a new version; use `git pull`.
