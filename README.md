@@ -23,7 +23,9 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Visualizers that hear only the player: ten spectrum styles, VU meters, oscilloscope, films
 - Silver or smoked chrome housing (menu: *Housing*), the dark one lights its keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
-- Internet radio with search and favorites, reconnects by itself
+- Internet radio with search and favorites; a lost connection is joined again without a gap
+- Turkish song titles with their proper letters, even when the station sends them without
+- Shuffle and repeat keys for your own music, and for players that allow it
 - Song recognition for stations that do not tell what they play (needs your own AudD key)
 - Ten band equalizer with presets for your own music and the radio
 - Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
@@ -99,7 +101,8 @@ compiler that comes with Windows.
 | `↑`, `↓`, mouse wheel | Volume |
 | `M`, `S` | Mute the music, switch player, own music or radio |
 | `L`, `P` | Queue, search and recently played |
-| `O`, `X`, `R` | Own music: open a folder, shuffle, repeat |
+| `O` | Own music: open a folder |
+| `X`, `R` | Shuffle, repeat (also the two small keys beside the transport keys) |
 | `E` | Equalizer |
 | `Z`, `W` | Sleep timer, set the alarm |
 | `A` | Automatic show: changes the visualizer by itself and always shows the song |
@@ -123,7 +126,8 @@ Drag songs, folders or playlists onto the radio, or press `O` and choose a folde
 
 - Plays MP3, M4A, FLAC, WAV, WMA, OGG and Opus, with titles and covers from the files.
 - `LIST` shows the songs, `SEARCH` finds one, `Del` takes it out of the list (the file stays).
-- Hold `LIST` or press `X` for shuffle, `R` for repeat.
+- The small keys left and right of the transport keys (or `X` and `R`) are shuffle and repeat.
+  They glow while they are on; repeat goes from all songs to this song to off.
 - Dropped songs join the list while your music plays. *My music > Playlists* saves the list (`.m3u8`).
 - PeakDeck remembers the list, the song and the position.
 
@@ -159,8 +163,9 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
 - `F` keeps a station (or hold `LIST`), `Ctrl`+`1`-`9` tunes to a favorite, the skip buttons step through the list you chose the station from.
 - The menu lists stations by country and genre.
 
-Stations that send in small pieces (HLS) get up to half a minute of program in reserve.
-If the connection breaks, PeakDeck reconnects by itself and keeps trying until the station is back.
+PeakDeck fetches the stations itself and keeps a few seconds of program in reserve, up to half a
+minute where the station allows it. If the connection breaks, it connects again at once and goes on
+exactly where the sound stopped. If that takes longer than the reserve lasts, PeakDeck reconnects by itself and keeps trying until the station is back.
 
 **Which song is this?** PeakDeck shows the title when the station sends it. For KRAL FM and KRAL POP it
 asks the station's website. For all others there is song recognition, which is off until you set it up:
@@ -168,6 +173,9 @@ press `H`, get an access key (API token) from [AudD](https://audd.io/) and paste
 recognizes songs by itself, about one request per song, or whenever you press `H`. The first 300
 requests are free, after that AudD charges for them. Each request sends 11 seconds of the radio
 program to AudD, never your microphone. The key is stored encrypted on your PC.
+
+Many Turkish stations send their titles without Turkish letters. PeakDeck then looks up the right
+spelling (and the cover) in Apple's public music search; only artist and title are sent.
 
 The stations come from the free directory [radio-browser.info](https://www.radio-browser.info). PeakDeck
 sends it your search text and the chosen station, and connects directly to the station you listen to.

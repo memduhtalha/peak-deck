@@ -179,10 +179,13 @@ namespace RetroDeck
             return t;
         }
 
-        // For the small dot letters, which know no Turkish ones.
+        static readonly char[] Turkish = { 'İ', 'ı', 'Ş', 'ş', 'Ğ', 'ğ' };
+
+        // For the small dot letters.
         public static string Short(string name)
         {
-            name = name.Trim().ToUpperInvariant().Replace('İ', 'I').Replace('ı', 'I').Replace('Ş', 'S').Replace('Ğ', 'G').Replace('Ç', 'C').Replace('Â', 'A').Replace('É', 'E');
+            name = name.Trim();
+            name = name.IndexOfAny(Turkish) >= 0 ? name.ToUpper(CultureInfo.GetCultureInfo("tr-TR")) : name.ToUpperInvariant();
             return name.Length > 17 ? name.Substring(0, 17).Trim() : name;
         }
 
@@ -412,7 +415,7 @@ namespace RetroDeck
             return request;
         }
 
-        static byte[] Fetch(string url, int limit, int wait)
+        internal static byte[] Fetch(string url, int limit, int wait)
         {
             var request = Request(url, wait);
             request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;

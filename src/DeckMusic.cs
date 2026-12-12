@@ -101,16 +101,44 @@ namespace RetroDeck
             });
         }
 
+        // The two keys beside play: for our own music, and for the player if it lets us.
         void ToggleShuffle()
         {
+            if (radio.On) { Say(T("NOT FOR RADIO|NICHT BEIM RADIO")); return; }
+            if (music.On) { ShuffleMusic(); return; }
+            var t = Source_;
+            if (t == null) return;
+            if (!t.CanShuffle) { Say(T("PLAYER CANNOT DO THAT|KANN DER PLAYER NICHT")); return; }
+            media.Send(t.Shuffle ? "shuffle:0" : "shuffle:1");
+            Say(t.Shuffle ? T("SHUFFLE OFF|ZUFALL AUS") : T("SHUFFLE ON|ZUFALL AN"));
+        }
+
+        void NextRepeat()
+        {
+            if (radio.On) { Say(T("NOT FOR RADIO|NICHT BEIM RADIO")); return; }
+            if (music.On) { SetRepeat((music.Repeat + 1) % 3); return; }
+            var t = Source_;
+            if (t == null) return;
+            if (!t.CanRepeat) { Say(T("PLAYER CANNOT DO THAT|KANN DER PLAYER NICHT")); return; }
+            int mode = (t.Repeat + 1) % 3;
+            media.Send("repeat:" + mode);
+            Say(T(RepeatNames[mode]));
+        }
+
+        static readonly string[] RepeatNames = { "REPEAT OFF|WIEDERHOLEN AUS", "REPEAT ALL|ALLE WIEDERHOLEN", "REPEAT ONE|EINEN WIEDERHOLEN" };
+
+        void ShuffleMusic()
+        {
             music.SetShuffle(!music.Shuffle);
+            musicTrack = null;
             Say(music.Shuffle ? T("SHUFFLE ON|ZUFALL AN") : T("SHUFFLE OFF|ZUFALL AUS"));
         }
 
         void SetRepeat(int mode)
         {
             music.SetRepeat(mode);
-            Say(T(new[] { "REPEAT OFF|WIEDERHOLEN AUS", "REPEAT ALL|ALLE WIEDERHOLEN", "REPEAT ONE|EINEN WIEDERHOLEN" }[mode]));
+            musicTrack = null;
+            Say(T(RepeatNames[mode]));
         }
 
         void ShowSongs()
@@ -135,7 +163,7 @@ namespace RetroDeck
             menu.Items.Add(lists);
             menu.Items.Add(Item(T("Show the songs (L)|Songs anzeigen (L)") + "  " + music.Count, false, ShowSongs));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Shuffle (X)|Zufällige Reihenfolge (X)", music.Shuffle, ToggleShuffle));
+            menu.Items.Add(Item("Shuffle (X)|Zufällige Reihenfolge (X)", music.Shuffle, ShuffleMusic));
             var repeat = Item("Repeat (R)|Wiederholen (R)", music.Repeat > 0, null);
             string[] modes = { "Off|Aus", "All songs|Alle Songs", "This song|Diesen Song" };
             for (int i = 0; i < 3; i++) { int n = i; repeat.Items.Add(Item(modes[i], music.Repeat == i, () => SetRepeat(n))); }

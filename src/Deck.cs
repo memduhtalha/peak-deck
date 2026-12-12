@@ -256,8 +256,7 @@ namespace RetroDeck
         TextBlock fpsText;
         BitmapSource faceDown;
         System.Windows.Controls.Image facePicture, letters, gripPicture;
-        readonly List<Tuple<System.Windows.Controls.Image, Int32Rect>> downPictures = new List<Tuple<System.Windows.Controls.Image, Int32Rect>>();
-        byte[] letterShape;         // how strongly every dot of the lettering shines
+        readonly List<DownKey> downPictures = new List<DownKey>();
         RotateTransform knobTurn, gripTurn;
 
         double last, nextFrame, sceneSince, messageUntil, volumeChecked, trackSince, closingAt = -1;
@@ -334,7 +333,7 @@ namespace RetroDeck
             var cutOut = new CroppedBitmap(faceDown, part);
             double x = (int)((cx - w - 2) * 2) / 2.0, y = (int)((cy - h - 2) * 2) / 2.0;
             var down = PutPicture(cutOut, x, y, cutOut.PixelWidth / 2.0, cutOut.PixelHeight / 2.0);
-            downPictures.Add(Tuple.Create(down, part));
+            downPictures.Add(new DownKey { Picture = down, Part = part, Shape = new Rect(cx - w, cy - h, w * 2, h * 2) });
             down.Clip = new RectangleGeometry(new Rect(cx - w - x, cy - h - y, w * 2, h * 2), h, h);
             double line = halfH < 14 ? 1.4 : 2.2;
             var shine = Put(new Rectangle { Width = w * 2 - 1, Height = h * 2 - 1, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w + 0.5, cy - h + 0.5);
@@ -367,7 +366,7 @@ namespace RetroDeck
             Say(german ? "DEUTSCH" : "ENGLISH");
         }
 
-        KeyCap playKey, prevKey, nextKey, pinKey;
+        KeyCap playKey, prevKey, nextKey, pinKey, shuffleKey, repeatKey;
         KeyCap visKey, knobKey;
         bool kept;                  // the LIST key was held: it kept the station instead
         bool styled;                // the VIS key was held: it changed the style instead
@@ -397,6 +396,9 @@ namespace RetroDeck
             bool silent = (Own && UsePlayer ? sound.Mute : mutedApp != null) || (muted && !UsePlayer);
             knobRing.Opacity = silent ? 0.15 + 0.15 * Math.Sin(t * 4) : 1;        // muted: the ring breathes faintly
             pinKey.Rest = settings.Top ? 0.95 : 0;
+            var modes = radio.On ? null : track;
+            shuffleKey.Rest = modes != null && modes.Shuffle ? 0.95 : 0;
+            repeatKey.Rest = modes != null && modes.Repeat > 0 ? 0.95 : 0;
             double blur = settings.Glow ? Math.Round(12 + 16 * (playing ? analyzer.Bass : 0.2)) : 12;
             if (blur != knobGlow.BlurRadius) knobGlow.BlurRadius = blur;
 
@@ -568,6 +570,7 @@ namespace RetroDeck
                     e.Handled = true;
                     return;
                 }
+                if (settings.View == View.Info && playing != null && !radio.On && pos.Y / Dot < 9 && pos.X / Dot > 174 && pos.X / Dot < 212) { e.Handled = true; if (pos.X / Dot < 191) ToggleShuffle(); else NextRepeat(); return; }
                 if (InAlarm()) { e.Handled = true; AlarmMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InEq()) { e.Handled = true; screen.CaptureMouse(); EqMouse(pos.X / Dot, pos.Y / Dot, true); return; }
                 if (!InList()) return;
@@ -601,7 +604,7 @@ namespace RetroDeck
             };
             // the glow lies on top so it bleeds into the gaps like a real panel
             Put(glow, 306, 79.5);
-            PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
+            glassPicture = PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
 
             BuildKnob(166, 184);
             Key_("Switch source: Apple Music, Spotify, my music, radio (S)|Quelle wechseln: Apple Music, Spotify, eigene Musik, Radio (S)", 136, 337, 26, 26, false, SwitchSource);
@@ -610,18 +613,20 @@ namespace RetroDeck
             prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
             playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
             nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", 497, 367, 34, 19, false, () => { if (!wound) Skip("next"); });
+            shuffleKey = Key_("Shuffle (X)|Zufällige Reihenfolge (X)", 272, 367, 17, 17, false, ToggleShuffle);
+            repeatKey = Key_("Repeat: all, this song, off (R)|Wiederholen: alle, diesen Song, aus (R)", 564, 367, 17, 17, false, NextRepeat);
             prevKey.Held = seconds => Wind(-1, seconds);
             nextKey.Held = seconds => Wind(1, seconds);
-            visKey = Key_("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", 612, 365, 44, 20, false, () => { if (!styled) NextScene(); styled = false; });
+            visKey = Key_("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", 641, 365, 41, 20, false, () => { if (!styled) NextScene(); styled = false; });
             visKey.Held = seconds => { if (seconds > 0.5 && !styled) { styled = true; NextStyle(); } };
             bool toAlarm = false;
-            var viewKey = Key_("Display: info / movie / clock (D). Hold = alarm clock (W)|Ansicht: Info / Film / Uhr (D). Halten = Wecker (W)", 717, 365, 44, 20, false, () => { if (!toAlarm) NextView(); toAlarm = false; });
+            var viewKey = Key_("Display: info / movie / clock (D). Hold = alarm clock (W)|Ansicht: Info / Film / Uhr (D). Halten = Wecker (W)", 738, 365, 41, 20, false, () => { if (!toAlarm) NextView(); toAlarm = false; });
             viewKey.Held = seconds => { if (seconds > 0.5 && !toAlarm) { toAlarm = true; ToggleAlarmScreen(); } };
-            Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 822, 365, 44, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
-            var listKey = Key_("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", 927, 365, 44, 20, false, () => { if (!kept) ToggleList(); kept = false; });
+            Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 835, 365, 41, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
+            var listKey = Key_("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", 932, 365, 41, 20, false, () => { if (!kept) ToggleList(); kept = false; });
             listKey.Held = seconds => { if (Own && seconds > 0.5 && !kept) { kept = true; if (radio.On) ToggleFavorite(); else ToggleShuffle(); } };
             bool nextPreset = false;
-            var eqKey = Key_("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", 1032, 365, 44, 20, false, () => { if (!nextPreset) ToggleEq(); nextPreset = false; });
+            var eqKey = Key_("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", 1029, 365, 41, 20, false, () => { if (!nextPreset) ToggleEq(); nextPreset = false; });
             eqKey.Held = seconds => { if (seconds > 0.5 && !nextPreset) { nextPreset = true; PickPreset(settings.EqPreset + 1); } };
 
             Key_("Minimize|Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
@@ -797,7 +802,8 @@ namespace RetroDeck
             Background = Brushes.Transparent;
             BuildFaceplate();
             clips.Open(settings.Clip);
-            Content = new Viewbox { Child = deck };
+            Content = new Viewbox { Child = deck, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+            SourceInitialized += (s, e) => Sharpen();
             SetFinish(settings.Dark, false);
             SetColor(settings.Color, false);
             SetScale(settings.Scale / 1000.0, false);
@@ -1301,37 +1307,13 @@ namespace RetroDeck
         void SetFinish(bool dark, bool announce)
         {
             settings.Dark = dark;
-            facePicture.Source = Picture(dark ? "dark.png" : "face.png");
-            faceDown = Picture(dark ? "dark-down.png" : "face-down.png");
-            foreach (var d in downPictures) d.Item1.Source = new CroppedBitmap(faceDown, d.Item2);
             gripPicture.Opacity = dark ? 0.4 : 1;
             cornerLip.Opacity = dark ? 0.15 : 1;
             cornerRest = Solid(dark ? "#8A919E" : "#50555F");
             cornerLines.Stroke = cornerRest;
-            PaintLetters();
+            if (!dark) letters.Visibility = Visibility.Hidden;
+            Sharpen();
             if (announce) Say(dark ? T("SMOKED CHROME|RAUCHCHROM") : T("SILVER|SILBER"));
-        }
-
-        void PaintLetters()
-        {
-            letters.Visibility = settings.Dark ? Visibility.Visible : Visibility.Hidden;
-            if (!settings.Dark) return;
-            int w = (int)DeckW * 2, h = (int)DeckH * 2;
-            if (letterShape == null)
-            {
-                letterShape = new byte[w * h];
-                new FormatConvertedBitmap(Picture("letters.png"), PixelFormats.Gray8, null, 0).CopyPixels(letterShape, w, 0);
-            }
-            var pixels = new int[w * h];
-            var c = light.Color;
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                int a = letterShape[i];
-                if (a != 0) pixels[i] = a << 24 | c.R * a / 255 << 16 | c.G * a / 255 << 8 | c.B * a / 255;
-            }
-            var picture = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, pixels, w * 4);
-            picture.Freeze();
-            letters.Source = picture;
         }
 
         void SetColor(int index, bool announce)
@@ -1350,9 +1332,11 @@ namespace RetroDeck
             double max = Math.Min((SystemParameters.WorkArea.Width - 10) / DeckW, SystemParameters.WorkArea.Height / DeckH);
             k = Math.Max(0.35, Math.Min(max, k));
             settings.Scale = (int)Math.Round(k * 1000);
+            k = settings.Scale / 1000.0;
             var box = (Viewbox)Content;
             box.Width = DeckW * k;
             box.Height = DeckH * k;
+            SharpenSoon();
             if (announce) Say(T("SIZE  |GRÖSSE  ") + (int)Math.Round(k * 100) + " %");
         }
 
@@ -1541,8 +1525,8 @@ namespace RetroDeck
             else if (e.Key == Key.Home) GoHome();
             else if (e.Key == Key.W) ToggleAlarmScreen();
             else if (e.Key == Key.Z) NextSleep();
-            else if (e.Key == Key.X && music.On) ToggleShuffle();
-            else if (e.Key == Key.R && music.On) SetRepeat((music.Repeat + 1) % 3);
+            else if (e.Key == Key.X) ToggleShuffle();
+            else if (e.Key == Key.R) NextRepeat();
             else if (e.Key == Key.Delete) ClearQueue();
             else if (e.Key == Key.Up && InList()) Select(-1);
             else if (e.Key == Key.Down && InList()) Select(1);
@@ -1702,8 +1686,12 @@ namespace RetroDeck
         public void SaveSnapshots(string folder)
         {
             Directory.CreateDirectory(folder);
+            double size_ = double.Parse(Environment.GetEnvironmentVariable("DECK_SCALE") ?? "1", CultureInfo.InvariantCulture);
+            string finish = Environment.GetEnvironmentVariable("DECK_DARK");
+            SetScale(size_, false);
+            SetFinish(finish == "1", false);
             var track = new Track { Title = "Night Cruising (Long Highway Mix)", Artist = "Demo Artist", Source = "DEMO",
-                Playing = false, Position = 83, Length = 241 };
+                Playing = false, Position = 83, Length = 241, Shuffle = true, CanShuffle = true, CanRepeat = true, Repeat = 2 };
             var shots = new List<Tuple<string, Scene, View, double, int>>();
             shots.Add(Tuple.Create("0-hello", Scene.Spectrum, View.Info, 2.0, 0));
             shots.Add(Tuple.Create("1-info", Scene.Spectrum, View.Info, 10.0, 0));
@@ -1768,13 +1756,13 @@ namespace RetroDeck
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });
                 }
                 var root = (FrameworkElement)Content;
-                var size = new Size(DeckW, DeckH);
+                var size = new Size(Math.Ceiling(DeckW * size_), Math.Ceiling(DeckH * size_));
                 var box = (Viewbox)Content;
-                box.Width = DeckW; box.Height = DeckH;
+                box.Width = DeckW * size_; box.Height = DeckH * size_;
                 root.Measure(size);
                 root.Arrange(new Rect(size));
                 root.UpdateLayout();
-                var target = new RenderTargetBitmap((int)DeckW, (int)DeckH, 96, 96, PixelFormats.Pbgra32);
+                var target = new RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
                 target.Render(root);
                 var png = new PngBitmapEncoder();
                 png.Frames.Add(BitmapFrame.Create(target));

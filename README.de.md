@@ -25,6 +25,9 @@ und einem Lautstärkeregler.
 - Gehäuse in Silber oder Rauchchrom (Menü: *Gehäuse*), beim dunklen leuchten die Tasten in der Displayfarbe
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
+- Reißt die Verbindung ab, spielt das Radio ohne Lücke weiter
+- Türkische Songtitel mit den richtigen Buchstaben, auch wenn der Sender sie ohne schickt
+- Tasten für Zufall und Wiederholen: für eigene Musik und für Player, die es erlauben
 - Songerkennung für Sender, die keinen Titel anzeigen (braucht einen eigenen AudD-Schlüssel)
 - Sechs Start- und sechs End-Animationen rund um den Gipfel
 - Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
@@ -101,7 +104,8 @@ C#-Compiler, der in Windows steckt.
 | `↑`, `↓`, Mausrad | Lautstärke |
 | `M`, `S` | Musik stumm, Player, eigene Musik oder Radio wechseln |
 | `L`, `P` | Warteliste, Suche und zuletzt gespielt |
-| `O`, `X`, `R` | Eigene Musik: Ordner öffnen, Zufall, Wiederholen |
+| `O` | Eigene Musik: Ordner öffnen |
+| `X`, `R` | Zufall, Wiederholen (auch die zwei kleinen Tasten neben Zurück und Weiter) |
 | `E` | Equalizer |
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
@@ -125,7 +129,8 @@ Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle eine
 
 - Spielt MP3, M4A, FLAC, WAV, WMA, OGG und Opus, mit Titel und Cover aus den Dateien.
 - `LIST` zeigt die Songs, `SEARCH` findet einen, `Entf` nimmt ihn aus der Liste (die Datei bleibt).
-- `LIST` halten oder `X` schaltet den Zufall an, `R` das Wiederholen.
+- Die kleinen Tasten links und rechts neben Zurück und Weiter (oder `X` und `R`) sind Zufall und
+  Wiederholen. Sie leuchten, solange sie an sind; Wiederholen wechselt von allen Songs zu diesem Song zu aus.
 - Läuft deine Musik schon, kommen abgelegte Songs ans Ende der Liste. *Eigene Musik > Playlists* speichert die Liste (`.m3u8`).
 - PeakDeck merkt sich Liste, Song und Stelle.
 
@@ -161,8 +166,9 @@ Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, K
 - `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast.
 - Im Menü gibt es Sender nach Land und Musikrichtung.
 
-Sender, die in kleinen Stücken senden (HLS), bekommen bis zu einer halben Minute Programm als Reserve.
-Bricht die Verbindung ab, verbindet sich PeakDeck von selbst neu und versucht es, bis der Sender wieder da ist.
+PeakDeck holt die Sender selbst und hält einige Sekunden Programm als Reserve, bis zu einer halben
+Minute, wenn der Sender es hergibt. Bricht die Verbindung ab, verbindet es sofort neu und spielt genau
+an der Stelle weiter. Dauert das länger, als die Reserve reicht, verbindet sich PeakDeck von selbst neu und versucht es, bis der Sender wieder da ist.
 
 **Welcher Song ist das?** PeakDeck zeigt den Titel, wenn der Sender ihn mitschickt. Bei KRAL FM und
 KRAL POP fragt es die Webseite des Senders. Für alle anderen gibt es die Songerkennung. Sie ist aus, bis du
@@ -170,6 +176,9 @@ sie einrichtest: `H` drücken, bei [AudD](https://audd.io/) einen Zugangsschlüs
 einfügen. Danach erkennt PeakDeck die Songs von selbst, mit etwa einer Abfrage pro Song, oder wenn du `H`
 drückst. Die ersten 300 Abfragen sind kostenlos, danach verlangt AudD Geld dafür. Pro Abfrage gehen
 11 Sekunden vom Radioprogramm an AudD, nie dein Mikrofon. Der Schlüssel liegt verschlüsselt auf deinem PC.
+
+Viele türkische Sender schicken ihre Titel ohne türkische Buchstaben. PeakDeck holt dann die richtige
+Schreibweise (und das Cover) aus der öffentlichen Musiksuche von Apple; gesendet werden nur Interpret und Titel.
 
 Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). PeakDeck
 schickt dorthin deinen Suchtext und den gewählten Sender und verbindet sich direkt mit dem Sender, den du hörst.

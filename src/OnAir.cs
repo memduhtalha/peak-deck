@@ -35,8 +35,13 @@ namespace RetroDeck
             nextTry = DateTime.MinValue;
             Action lost = () => { if (mine == turn) broken = true; };       // a station never ends by itself
             string address = detour ?? Station.Url;
-            if (feed != null) { if (feed.Unfit) plain = true; feed.Close(); feed = null; }
-            if (!plain && Feed.IsPlaylist(address)) try { feed = new Feed(address); address = feed.Address; } catch (System.Net.Sockets.SocketException) { }
+            if (feed != null && feed.Unfit || !heard && attempts == 2) plain = true;        // perhaps Windows can do it alone
+            if (feed != null && !plain && feed.Source == address && feed.Waiting < 20) { feed.Again(sound.Silence); address = feed.Address; }      // only the player had trouble
+            else
+            {
+                if (feed != null) { feed.Close(); feed = null; }
+                if (!plain) try { feed = new Feed(address); address = feed.Address; } catch (System.Net.Sockets.SocketException) { }
+            }
             sound.Open(address, true, 0, true, lost, lost);
         }
 
@@ -48,15 +53,18 @@ namespace RetroDeck
             bool open = sound.Sounding && !broken;
             double silence = sound.Silence;
             quiet = !open || silence > 3;
-            if (open && silence < 5)
+            var fed = feed;
+            if (open && silence < (fed != null && !fed.Unfit ? 2.5 : 5))
             {
                 if (silence < 1) heard = true;
                 if ((now - opened).TotalSeconds > 20 && silence < 1) attempts = 0;
                 return;
             }
+            // the reserve is used up and the station sends nothing: the feed is already asking again
+            if (fed != null && !fed.Unfit && heard && fed.Waiting > 1 && fed.Waiting < 25 && fed.Reserve(silence) < 1.5) return;
             if (!open && !broken && (now - opened).TotalSeconds < 15) return;        // still connecting
             if (!heard && attempts >= 3) { Fail(); return; }
-            if (nextTry == DateTime.MinValue) nextTry = now.AddSeconds(Pauses[Math.Min(attempts, Pauses.Length - 1)]);
+            if (nextTry == DateTime.MinValue) nextTry = now.AddSeconds(fed != null && !fed.Unfit && heard && attempts < 6 && fed.Reserve(silence) > 1.5 ? 0 : Pauses[Math.Min(attempts, Pauses.Length - 1)]);
             if (now < nextTry) return;
             attempts++;
             Reconnects++;
@@ -81,13 +89,14 @@ namespace RetroDeck
         public readonly Recognizer Ear;
         volatile byte[] picture;                // the cover of the song
         volatile string songFrom = "";          // "station" or "ear"
+        string told = "";                       // the song as the station spelled it
         volatile bool askNow;                   // the user wants to know
         DateTime askAt, blankSince;
         int misses;
 
         void NewStation()
         {
-            song = ""; songFrom = ""; picture = null;
+            song = ""; songFrom = ""; told = ""; picture = null;
             askNow = false; misses = 0;
             blankSince = DateTime.MinValue;
             askAt = DateTime.UtcNow.AddSeconds(14);
@@ -121,12 +130,19 @@ namespace RetroDeck
                         if (title == null) silent = s.Url;
                         else if (IsName(title, s.Name)) title = "";
                     }
-                    catch (Exception) { title = song.Length > 0 && songFrom == "station" ? song : ""; }      // the network hiccups: keep it
+                    catch (Exception) { title = song.Length > 0 && songFrom == "station" ? told : ""; }      // the network hiccups: keep it
                 if (s != Station) continue;
                 if (!string.IsNullOrEmpty(title))
                 {
                     blankSince = DateTime.MinValue;
-                    if (title != song) { NewSong(title, "station"); LoadPicture(cover, s); }
+                    if (title != told || songFrom != "station" || song.Length == 0)
+                    {
+                        string shown = s.Code == "TR" ? Spelling.Turkish(title, ref cover) : title;
+                        if (s != Station) continue;
+                        told = title;
+                        NewSong(shown, "station");
+                        LoadPicture(cover, s);
+                    }
                     if (!askNow) continue;
                 }
                 else

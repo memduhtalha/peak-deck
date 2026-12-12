@@ -412,6 +412,7 @@ namespace RetroDeck
         {
             var s = current;
             var t = new Track { Source = Lang.T("MY MUSIC|EIGENE MUSIK"), AppId = Radio.Own, Cover = cover, CoverId = coverId };
+            t.CanShuffle = t.CanRepeat = true; t.Shuffle = Shuffle; t.Repeat = Repeat;
             if (s == null)
             {
                 t.Title = Lang.T("Drag music onto the radio|Zieh Musik auf das Radio");

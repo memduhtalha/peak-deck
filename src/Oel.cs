@@ -329,6 +329,9 @@ namespace RetroDeck
 
         static bool IsMeter(Scene s) { return s == Scene.Spectrum || s == Scene.Meters || s == Scene.Scope; }
 
+        static readonly string[] ShuffleSign = { "000000010", "110001111", "001010010", "000100000", "001010010", "110001111", "000000010" };
+        static readonly string[] RepeatSign = { "000001000", "011111100", "100001001", "100000001", "100100001", "001111110", "000100000" };
+
         void Info(Frame f)
         {
             var tr = f.Track;
@@ -337,6 +340,9 @@ namespace RetroDeck
             // play / pause symbol in the middle of the top line
             if (tr.Playing) for (int i = 0; i < 4; i++) Rect(125 + i, i, 1, 7 - i * 2, 0.95f);
             else { Rect(124, 0, 2, 7, 0.95f); Rect(128, 0, 2, 7, 0.95f); }
+            if (tr.CanShuffle) { ink = tr.Shuffle ? Silver : Glow; Sign(ShuffleSign, 178, 0, tr.Shuffle ? 1f : 0.22f); }
+            if (tr.CanRepeat) { ink = tr.Repeat > 0 ? Silver : Glow; Sign(RepeatSign, 194, 0, tr.Repeat > 0 ? 1f : 0.22f); if (tr.Repeat == 2) Tiny("1", 205, 1, 1f); }
+            ink = Silver;
             string now = DateTime.Now.ToString("HH:mm");
             Number(f.Blink ? now : now.Replace(':', ' '), 254 - DigitWidth(now), 0, 0.8f);
 

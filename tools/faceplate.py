@@ -20,10 +20,10 @@ Y = (Y + 0.5) / K
 BODY = (22, 16, 1218, 432)
 BEZEL = (274, 38, 1126, 314)
 KNOB = (166, 184)
-ROUND = [('SRC', 136, 337, 26), ('MENU', 212, 367, 26), ('play', 418, 367, 33),
+ROUND = [('SRC', 136, 337, 26), ('MENU', 212, 367, 26), ('play', 418, 367, 33), ('shuffle', 272, 367, 17), ('repeat', 564, 367, 17),
          ('min', 1127, 61, 9), ('close', 1151, 79, 9), ('pin', 1169, 103, 9)]
 PILLS = [('prev', 305, 348, 373, 386), ('next', 463, 348, 531, 386)]
-PILLS += [(n, 568 + i * 105, 345, 656 + i * 105, 385) for i, n in enumerate(['VIS', 'DISP', 'SEARCH', 'LIST', 'EQ'])]
+PILLS += [(n, 600 + i * 97, 345, 682 + i * 97, 385) for i, n in enumerate(['VIS', 'DISP', 'SEARCH', 'LIST', 'EQ'])]
 
 
 def smooth(a, b, x):
@@ -145,6 +145,16 @@ def symbol(kind, x, y, k):
         elif kind in ('up', 'down'):
             s = -1 if kind == 'up' else 1
             poly(x - 8 * k, y - 4 * k * s, x + 8 * k, y - 4 * k * s, x, y + 6 * k * s)
+        elif kind == 'shuffle':
+            def way(v, width=1.9): d.line([c * K for c in v], fill=255, width=int(round(width * K)), joint='curve')
+            for s in (1, -1):
+                way([x - 7, y - 3.8 * s, x - 4, y - 3.8 * s, x + 1.5, y + 3.8 * s, x + 4, y + 3.8 * s])
+                poly(x + 3.6, y + 3.8 * s - 3.1, x + 8.2, y + 3.8 * s, x + 3.6, y + 3.8 * s + 3.1)
+        elif kind == 'repeat':
+            def way(v, width=1.9): d.line([c * K for c in v], fill=255, width=int(round(width * K)), joint='curve')
+            for s in (1, -1):
+                way([x - 6.6 * s, y + 0.8 * s, x - 6.6 * s, y - 2.2 * s, x - 5 * s, y - 3.8 * s, x + 2.6 * s, y - 3.8 * s])
+                poly(x + 2 * s, y - 3.8 * s - 3.1, x + 6.6 * s, y - 3.8 * s, x + 2 * s, y - 3.8 * s + 3.1)
         elif kind == 'min':
             bar(x - 4, y - 0.8, x + 4, y + 0.8)
         elif kind == 'pin':
@@ -256,10 +266,10 @@ def key(p, d, cx, cy, half, name, down):
     if DARK: tone = 0.025 + np.clip(tone, 0, 1.3) ** 2.2 * 0.11
     p.put(np.clip(tone, 0, 1.04), cover(c))
     move = 1 if down else 0
-    if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin'):
+    if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin', 'shuffle', 'repeat'):
         m = symbol(name, cx, cy + move, {'play': 1.35, 'prev': 1.05, 'next': 1.05}.get(name, 0.95))
     else:
-        m = letters(name, cx, cy + move, 11, 0.6)
+        m = letters(name, cx, cy + move, 11.8 if name == 'MENU' else 13, 0.5)
     engrave(p, m)
 
 
@@ -330,6 +340,6 @@ if __name__ == '__main__':
     face(True).save('dark-down.png')
     LIT[:] = 0                     # only the keys at rest
     face(False).save('dark.png')
-    glow = np.clip(gaussian_filter(LIT, 4.5 * K / 2) * 1.5, 0, 1) * 0.8
+    glow = np.clip(gaussian_filter(LIT, 4.5 * K / 2) * 1.2, 0, 1) * 0.42         # more glow makes small letters soft
     Image.fromarray((np.clip(LIT + (1 - LIT) * glow, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(ASSETS, 'letters.png'), optimize=True)
     print('ok')

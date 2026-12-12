@@ -13,7 +13,8 @@ namespace RetroDeck
     public class Track
     {
         public string Title = "", Artist = "", Source = "", AppId = "";
-        public bool Playing, PrevEnabled = true, NextEnabled = true;
+        public bool Playing, PrevEnabled = true, NextEnabled = true, Shuffle, CanShuffle, CanRepeat;
+        public int Repeat;          // 0 = off, 1 = all, 2 = this song
         public double Position, Length;
         public long Stamp = Stopwatch.GetTimestamp();
         public byte[] Cover;
@@ -192,6 +193,9 @@ namespace RetroDeck
                 var controls = s.GetPlaybackInfo().Controls;
                 var shown = Current;
                 if (command == "toggle") ok = Wait(s.TryTogglePlayPauseAsync());
+                else if (command.StartsWith("shuffle:")) ok = Wait(s.TryChangeShuffleActiveAsync(command == "shuffle:1"));
+                else if (command.StartsWith("repeat:"))
+                    ok = Wait(s.TryChangeAutoRepeatModeAsync(command == "repeat:1" ? Windows.Media.MediaPlaybackAutoRepeatMode.List : command == "repeat:2" ? Windows.Media.MediaPlaybackAutoRepeatMode.Track : Windows.Media.MediaPlaybackAutoRepeatMode.None));
                 else if (command == "next") ok = Wait(s.TrySkipNextAsync());
                 else if (command == "prev")
                 {
@@ -245,6 +249,11 @@ namespace RetroDeck
             t.Playing = info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             t.PrevEnabled = info.Controls.IsPreviousEnabled;
             t.NextEnabled = info.Controls.IsNextEnabled;
+            t.CanShuffle = info.Controls.IsShuffleEnabled;
+            t.CanRepeat = info.Controls.IsRepeatEnabled;
+            t.Shuffle = info.IsShuffleActive == true;
+            var again = info.AutoRepeatMode;
+            t.Repeat = again == Windows.Media.MediaPlaybackAutoRepeatMode.List ? 1 : again == Windows.Media.MediaPlaybackAutoRepeatMode.Track ? 2 : 0;
             t.Length = Math.Max(0, line.EndTime.TotalSeconds);
             t.Position = line.Position.TotalSeconds;
             if (t.Playing && t.Length > 0)
