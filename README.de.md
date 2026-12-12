@@ -10,12 +10,16 @@ und einem Lautstärkeregler.
 
 ![Aktueller Titel](docs/screenshot-info.png)
 
+![Gehäuse in Rauchchrom](docs/screenshot-dark.png)
+
 ## Funktionen
 
 - Titel, Interpret, Cover und Fortschritt von allem, was Windows als Wiedergabe meldet
 - Warteliste, Suche und zuletzt gespielt für Apple Music und Spotify
 - Drehknopf für die Lautstärke des Players
 - Visualisierungen, die nur den Player hören: neun Spektrum-Stile, VU-Meter, Oszilloskop, Filme
+- Gehäuse in Silber oder Rauchchrom (Menü: *Gehäuse*), beim dunklen leuchten die Tasten in der Displayfarbe
+- Internetradio mit Suche und Favoriten
 - Acht Farben, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
 - Aktualisiert sich selbst über GitHub-Releases
 

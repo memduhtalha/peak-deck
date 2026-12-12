@@ -25,7 +25,7 @@ namespace RetroDeck
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
-        public bool Auto, Top, Glow = true, Click = true, German = true, Radio;
+        public bool Auto, Top, Glow = true, Click = true, German = true, Radio, Dark;
         public int RadioVolume = 50;
         public int Titles;          // 0 = briefly after a new song, 1 = always, 2 = never
 
@@ -49,6 +49,7 @@ namespace RetroDeck
                     if (p[0] == "size" && s.Scale == 0) s.Scale = v == 0 ? 750 : v == 2 ? 1250 : v == 3 ? 1500 : 1000;      // up to 1.0.0
                     if (p[0] == "scale") s.Scale = v;
                     if (p[0] == "opacity") s.Opacity = Math.Max(30, Math.Min(100, v));
+                    if (p[0] == "dark") s.Dark = v != 0;
                     if (p[0] == "english") s.German = v == 0;
                     if (p[0] == "radio") s.Radio = v != 0;
                     if (p[0] == "radiovolume") s.RadioVolume = Math.Max(0, Math.Min(100, v));
@@ -84,7 +85,7 @@ namespace RetroDeck
             try
             {
                 System.IO.File.WriteAllLines(File, new[] {
-                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
+                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "dark=" + (Dark ? 1 : 0), "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, "style=" + Style, "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
@@ -224,6 +225,9 @@ namespace RetroDeck
         System.Windows.Controls.Image glow;
         TextBlock fpsText;
         BitmapSource faceDown;
+        System.Windows.Controls.Image facePicture, letters, gripPicture;
+        readonly List<Tuple<System.Windows.Controls.Image, Int32Rect>> downPictures = new List<Tuple<System.Windows.Controls.Image, Int32Rect>>();
+        byte[] letterShape;         // how strongly every dot of the lettering shines
         RotateTransform knobTurn, gripTurn;
 
         double last, nextFrame, sceneSince, messageUntil, volumeChecked, trackSince, closingAt = -1;
@@ -296,9 +300,11 @@ namespace RetroDeck
         KeyCap Key_(string tip, double cx, double cy, double halfW, double halfH, bool lit, Action action)
         {
             double gap = halfH < 14 ? 1.6 : 3.2, w = halfW + gap, h = halfH + gap;
-            var cutOut = new CroppedBitmap(faceDown, new Int32Rect((int)((cx - w - 2) * 2), (int)((cy - h - 2) * 2), (int)((w + 2) * 4), (int)((h + 2) * 4)));
+            var part = new Int32Rect((int)((cx - w - 2) * 2), (int)((cy - h - 2) * 2), (int)((w + 2) * 4), (int)((h + 2) * 4));
+            var cutOut = new CroppedBitmap(faceDown, part);
             double x = (int)((cx - w - 2) * 2) / 2.0, y = (int)((cy - h - 2) * 2) / 2.0;
             var down = PutPicture(cutOut, x, y, cutOut.PixelWidth / 2.0, cutOut.PixelHeight / 2.0);
+            downPictures.Add(Tuple.Create(down, part));
             down.Clip = new RectangleGeometry(new Rect(cx - w - x, cy - h - y, w * 2, h * 2), h, h);
             double line = halfH < 14 ? 1.4 : 2.2;
             var shine = Put(new Rectangle { Width = w * 2 - 1, Height = h * 2 - 1, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w + 0.5, cy - h + 0.5);
@@ -460,20 +466,22 @@ namespace RetroDeck
 
         // ---------- size: pull at the lower right corner ----------
         bool resizing;
+        Path_ cornerLines, cornerLip;
+        Brush cornerRest = Solid("#50555F");
         ScreenPoint pullFrom;
         double pullScale;
 
         void BuildCorner()
         {
-            var lines = new Path_ { Stroke = Solid("#50555F"), StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false,
+            var lines = cornerLines = new Path_ { Stroke = cornerRest, StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false,
                 Data = Geometry.Parse("M1163,362 L1147,380 M1165,371 L1156,381 M1159,354 L1138,378") };
-            var lip = new Path_ { Stroke = Solid("#C8FFFFFF"), StrokeThickness = 1.2, IsHitTestVisible = false, Data = lines.Data };
+            var lip = cornerLip = new Path_ { Stroke = Solid("#C8FFFFFF"), StrokeThickness = 1.2, IsHitTestVisible = false, Data = lines.Data };
             Put(lip, 1, 1.4);
             Put(lines, 0, 0);
             var hand = Put(new Ellipse { Width = 76, Height = 60, Fill = Brushes.Transparent, Cursor = Cursors.SizeNWSE }, 1122, 352);
             Tip(hand, "Drag to resize (double-click = 100 %)|Größe ziehen (Doppelklick = 100 %)");
             hand.MouseEnter += (s, e) => lines.Stroke = light;
-            hand.MouseLeave += (s, e) => { if (!resizing) lines.Stroke = Solid("#50555F"); };
+            hand.MouseLeave += (s, e) => { if (!resizing) lines.Stroke = cornerRest; };
             hand.MouseLeftButtonDown += (s, e) => {
                 e.Handled = true;
                 if (e.ClickCount == 2) { resizing = false; SetScale(1, true); return; }
@@ -496,7 +504,7 @@ namespace RetroDeck
                 if (Math.Abs(k - 1) < 0.012) k = 1;             // a light catch at the original size
                 if (Math.Abs(k * 1000 - settings.Scale) >= 1) SetScale(k, true);
             }
-            else resizing = false;
+            else { resizing = false; cornerLines.Stroke = cornerRest; }
         }
 
         Ellipse Circle(double cx, double cy, double r, Brush fill)
@@ -506,7 +514,7 @@ namespace RetroDeck
 
         void BuildFaceplate()
         {
-            PutPicture(Picture("face.png"), 0, 0, DeckW, DeckH);
+            facePicture = PutPicture(Picture("face.png"), 0, 0, DeckW, DeckH);
             faceDown = Picture("face-down.png");
             fpsText = Label("", 900, 62, 11, Solid("#8C919C"), 140, false);
 
@@ -565,6 +573,7 @@ namespace RetroDeck
             Key_("Power off (Esc)|Ausschalten (Esc)", 1151, 79, 9, 9, false, PowerOff);
             pinKey = Key_("Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", 1169, 103, 9, 9, false, ToggleTop);
             BuildCorner();
+            letters = PutPicture(null, 0, 0, DeckW, DeckH);
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
@@ -656,7 +665,7 @@ namespace RetroDeck
         void BuildKnob(double cx, double cy)
         {
             // the ribs and the mark turn, the reflections stay where the light is
-            var grip = PutPicture(Picture("grip.png"), cx - 100, cy - 100, 200, 200);
+            var grip = gripPicture = PutPicture(Picture("grip.png"), cx - 100, cy - 100, 200, 200);
             gripTurn = new RotateTransform(0, 100, 100);
             grip.RenderTransform = gripTurn;
             var ring = knobRing = Circle(cx, cy, 70, null);
@@ -729,6 +738,7 @@ namespace RetroDeck
             BuildFaceplate();
             clips.Open(settings.Clip);
             Content = new Viewbox { Child = deck };
+            SetFinish(settings.Dark, false);
             SetColor(settings.Color, false);
             SetScale(settings.Scale / 1000.0, false);
             Opacity = settings.Opacity / 100.0;
@@ -1194,12 +1204,50 @@ namespace RetroDeck
             Say(settings.Auto ? "AUTO ON" : "AUTO OFF");
         }
 
+        // Two housings: polished silver, or smoked chrome whose keys shine in the colour of the display.
+        void SetFinish(bool dark, bool announce)
+        {
+            settings.Dark = dark;
+            facePicture.Source = Picture(dark ? "dark.png" : "face.png");
+            faceDown = Picture(dark ? "dark-down.png" : "face-down.png");
+            foreach (var d in downPictures) d.Item1.Source = new CroppedBitmap(faceDown, d.Item2);
+            gripPicture.Opacity = dark ? 0.4 : 1;
+            cornerLip.Opacity = dark ? 0.15 : 1;
+            cornerRest = Solid(dark ? "#8A919E" : "#50555F");
+            cornerLines.Stroke = cornerRest;
+            PaintLetters();
+            if (announce) Say(dark ? T("SMOKED CHROME|RAUCHCHROM") : T("SILVER|SILBER"));
+        }
+
+        void PaintLetters()
+        {
+            letters.Visibility = settings.Dark ? Visibility.Visible : Visibility.Hidden;
+            if (!settings.Dark) return;
+            int w = (int)DeckW * 2, h = (int)DeckH * 2;
+            if (letterShape == null)
+            {
+                letterShape = new byte[w * h];
+                new FormatConvertedBitmap(Picture("letters.png"), PixelFormats.Gray8, null, 0).CopyPixels(letterShape, w, 0);
+            }
+            var pixels = new int[w * h];
+            var c = light.Color;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                int a = letterShape[i];
+                if (a != 0) pixels[i] = a << 24 | c.R * a / 255 << 16 | c.G * a / 255 << 8 | c.B * a / 255;
+            }
+            var picture = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, pixels, w * 4);
+            picture.Freeze();
+            letters.Source = picture;
+        }
+
         void SetColor(int index, bool announce)
         {
             settings.Color = Math.Abs(index) % Oel.Themes.Length;
             var theme = Oel.Themes[settings.Color];
             oel.SetTheme(theme);
             light.Color = knobGlow.Color = Rgb(theme.R, theme.G, theme.B);
+            PaintLetters();
             if (announce) Say(T(Oel.Themes[settings.Color].Name).ToUpperInvariant());
         }
 
@@ -1285,6 +1333,10 @@ namespace RetroDeck
             menu.Items.Add(scenes);
             menu.Items.Add(originals);
             menu.Items.Add(colors);
+            var finish = Item("Housing|Gehäuse", false, null);
+            finish.Items.Add(Item("Silver|Silber", !settings.Dark, () => SetFinish(false, true)));
+            finish.Items.Add(Item("Smoked chrome|Rauchchrom", settings.Dark, () => SetFinish(true, true)));
+            menu.Items.Add(finish);
             menu.Items.Add(sizes);
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", settings.Top, ToggleTop));

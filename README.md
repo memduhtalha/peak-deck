@@ -9,12 +9,16 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 
 ![Now playing](docs/screenshot-info.png)
 
+![Smoked chrome housing](docs/screenshot-dark.png)
+
 ## Features
 
 - Title, artist, cover and progress of whatever Windows says is playing
 - Queue, search and recently played for Apple Music and Spotify
 - Volume knob for the player's own volume
 - Visualizers that hear only the player: nine spectrum styles, VU meters, oscilloscope, films
+- Silver or smoked chrome housing (menu: *Housing*), the dark one lights its keys in the display color
+- Internet radio with search and favorites
 - Eight color themes, start and end animations, smooth up to 180+ fps
 - Updates itself from GitHub releases
 

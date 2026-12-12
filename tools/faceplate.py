@@ -1,6 +1,8 @@
 # Renders the chrome faceplate: python tools/faceplate.py   (needs numpy, scipy, pillow)
 # Every part is a height field; its slope decides what it mirrors (bright sky, dark horizon, floor).
-# Writes assets/face.png, face-down.png (all keys pressed), glass.png and grip.png at twice the size.
+# Writes assets/face.png, face-down.png (all keys pressed), glass.png and grip.png at twice the size,
+# and the same in smoked chrome: dark.png, dark-down.png, and letters.png with the lit lettering
+# (only its strength; the program gives it the colour of the display).
 # The positions below must match BuildFaceplate() in src/Deck.cs.
 import os
 import numpy as np
@@ -9,6 +11,8 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
 W, H, K = 1240, 476, 2
+DARK = False
+LIT = np.zeros((H * K, W * K), np.float32)
 Y, X = np.mgrid[0:H * K, 0:W * K].astype(np.float32)
 X = (X + 0.5) / K
 Y = (Y + 0.5) / K
@@ -61,7 +65,8 @@ SKY = [(-1, 0.50), (-0.8, 0.86), (-0.55, 1.04), (-0.28, 0.94), (-0.08, 0.72), (0
 
 
 def chrome(nx, ny):
-    return ramp(np.clip(ny + 0.42 * nx, -1, 1), SKY)
+    v = ramp(np.clip(ny + 0.42 * nx, -1, 1), SKY)
+    return 0.03 + v ** 1.7 * 0.42 if DARK else v
 
 
 def tube(d, width):                # a round bar following the edge
@@ -152,6 +157,10 @@ def symbol(kind, x, y, k):
 
 
 def engrave(p, m, depth=0.10):     # dark letters with a bright lower lip
+    if DARK:                       # a window in the key, lit from behind
+        p.put(np.full_like(m, 0.10), m)
+        np.maximum(LIT, m, out=LIT)
+        return
     p.light(np.roll(m, K, 0) * 0.45)
     p.put(np.full_like(m, depth), m)
 
@@ -182,6 +191,7 @@ def plate(p):
     edge = np.exp(-np.maximum(inner, 0) / 5)
     nx, ny, _ = slope(gaussian_filter(np.minimum(inner, 12), 2))
     tone = tone + edge * (0.45 * ny + 0.10)
+    if DARK: tone = 0.03 + np.clip(tone, 0, 1.2) ** 2.0 * 0.15
     p.put(np.clip(tone, 0, 1.05), cover(inner))
 
 
@@ -243,6 +253,7 @@ def key(p, d, cx, cy, half, name, down):
         tone = ramp(arch, [(-1, 1.0), (-0.45, 0.93), (0.02, 0.83), (0.10, 0.69), (0.55, 0.76), (1.1, 0.95)])
         tone = tone + 0.20 * np.exp(-((t + 0.80) / 0.13) ** 2) * np.exp(-((X - cx) / (half * 0.62)) ** 2)
     tone = tone - 0.30 * np.exp(-np.maximum(c, 0) / 1.3)
+    if DARK: tone = 0.025 + np.clip(tone, 0, 1.3) ** 2.2 * 0.11
     p.put(np.clip(tone, 0, 1.04), cover(c))
     move = 1 if down else 0
     if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin'):
@@ -277,6 +288,7 @@ def knob(p):
     rings = np.interp(r * 4, np.arange(400), np.random.default_rng(2).normal(0, 1, 400)).astype(np.float32)
     tone = fan + rings * 0.016
     tone = tone - 0.28 * np.exp(-np.maximum(c, 0) / 1.5)
+    if DARK: tone = 0.03 + np.clip(tone, 0, 1.2) ** 1.8 * 0.22
     p.put(np.clip(tone, 0, 1.05), cover(c))
     engrave(p, letters('VOL', cx, cy, 13, 1))
 
@@ -314,4 +326,10 @@ if __name__ == '__main__':
     face(True).save('face-down.png')
     g = Picture(); glass(g); g.save('glass.png')
     grip()
+    DARK = True
+    face(True).save('dark-down.png')
+    LIT[:] = 0                     # only the keys at rest
+    face(False).save('dark.png')
+    glow = np.clip(gaussian_filter(LIT, 4.5 * K / 2) * 1.5, 0, 1) * 0.8
+    Image.fromarray((np.clip(LIT + (1 - LIT) * glow, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(ASSETS, 'letters.png'), optimize=True)
     print('ok')
