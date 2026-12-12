@@ -52,7 +52,7 @@ und einem Lautstärkeregler.
 Du brauchst Windows 10 (ab 2004) oder Windows 11. Sonst nichts: Gebaut wird das Programm mit dem
 C#-Compiler, der in Windows steckt.
 
-1. Beim neuesten Release den Quellcode (ZIP) herunterladen und entpacken.
+1. Beim [neuesten Release](https://github.com/memduhtalha/peak-deck/releases/latest) den Quellcode (ZIP) herunterladen und entpacken.
 2. `Start.bat` doppelklicken. Beim ersten Start wird `PeakDeck.exe` gebaut.
 
 ## Bedienung

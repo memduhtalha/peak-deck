@@ -51,7 +51,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 You need Windows 10 (2004 or newer) or Windows 11. Nothing else: the program is built by the C#
 compiler that comes with Windows.
 
-1. Download the source code (ZIP) from the latest release and unpack it.
+1. Download the source code (ZIP) from the [latest release](https://github.com/memduhtalha/peak-deck/releases/latest) and unpack it.
 2. Double-click `Start.bat`. The first start builds `PeakDeck.exe`.
 
 ## Use

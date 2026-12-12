@@ -16,7 +16,7 @@ namespace RetroDeck
     class Updater
     {
         // "account/repository" on GitHub. Empty: the player never goes online for updates.
-        public const string Repository = "";
+        public const string Repository = "memduhtalha/peak-deck";
         const int Limit = 40 * 1024 * 1024;
 
         readonly string folder, repository;
