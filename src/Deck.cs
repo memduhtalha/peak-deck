@@ -20,7 +20,9 @@ namespace RetroDeck
 {
     class Settings
     {
-        public int Color, Scale, Opacity = 100, Clip, ClipFps = 16, Fps, Intro, Outro, Style;
+        public int Color, Scale, Opacity = 100, Clip, ClipFps = 16, Fps, Intro, Outro;
+        public readonly int[] Styles = new int[8];          // every animation remembers its own
+        public int Style { get { return Styles[(int)Scene]; } set { Styles[(int)Scene] = value; } }
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
         public Scene Scene = Scene.Spectrum;
@@ -61,7 +63,8 @@ namespace RetroDeck
                     if (p[0] == "glow") s.Glow = v != 0;
                     if (p[0] == "titles") s.Titles = Math.Max(0, Math.Min(2, v));
                     if (p[0] == "fps") s.Fps = v;
-                    if (p[0] == "style") s.Style = Math.Max(0, v);
+                    if (p[0] == "style") s.Styles[0] = s.Styles[2] = s.Styles[3] = Math.Max(0, v);       // up to 1.0.0
+                    for (int i = 0; i < 8; i++) if (p[0] == "style" + i) s.Styles[i] = Math.Max(0, v);
                     if (p[0] == "intro") s.Intro = Math.Max(0, Math.Min(Oel.IntroNames.Length, v));
                     if (p[0] == "outro") s.Outro = Math.Max(0, Math.Min(Oel.OutroNames.Length, v));
                     if (p[0] == "clip") s.Clip = v;
@@ -86,7 +89,7 @@ namespace RetroDeck
             {
                 System.IO.File.WriteAllLines(File, new[] {
                     "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "dark=" + (Dark ? 1 : 0), "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
-                    "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, "style=" + Style, "intro=" + Intro, "outro=" + Outro,
+                    "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
             catch (IOException) { }
@@ -1160,7 +1163,8 @@ namespace RetroDeck
 
         static int StyleCount(Scene scene)
         {
-            return scene == Scene.Spectrum ? Oel.SpectrumStyles.Length : scene == Scene.Scope ? Oel.ScopeStyles.Length : scene == Scene.Highway ? Oel.RoadStyles.Length : 1;
+            return scene == Scene.Spectrum ? Oel.SpectrumStyles.Length : scene == Scene.Scope ? Oel.ScopeStyles.Length : scene == Scene.Highway ? Oel.RoadStyles.Length
+                : scene == Scene.Dolphins ? Oel.SeaStyles.Length : scene == Scene.Warp ? Oel.WarpStyles.Length : scene == Scene.Cover ? Oel.CoverStyles.Length : 1;
         }
 
         void NextStyle()
@@ -1180,7 +1184,8 @@ namespace RetroDeck
 
         string[] StyleNames()
         {
-            return settings.Scene == Scene.Scope ? Oel.ScopeStyles : settings.Scene == Scene.Highway ? Oel.RoadStyles : Oel.SpectrumStyles;
+            return settings.Scene == Scene.Scope ? Oel.ScopeStyles : settings.Scene == Scene.Highway ? Oel.RoadStyles
+                : settings.Scene == Scene.Dolphins ? Oel.SeaStyles : settings.Scene == Scene.Warp ? Oel.WarpStyles : settings.Scene == Scene.Cover ? Oel.CoverStyles : Oel.SpectrumStyles;
         }
 
         void NextTitles()
@@ -1526,7 +1531,12 @@ namespace RetroDeck
             {
                 sceneSince = t;
                 if (settings.Scene == Scene.Clips) { clips.Open(clips.Index + 1); settings.Clip = clips.Index; }
-                else settings.Scene = (Scene)(((int)settings.Scene + 1) % 7);
+                else
+                {
+                    settings.Scene = (Scene)(((int)settings.Scene + 1) % 7);
+                    // each round shows another drive, sea, flight or disc
+                    if (settings.Scene >= Scene.Highway) settings.Style = (settings.Style + 1) % StyleCount(settings.Scene);
+                }
                 oel.Wipe();
             }
 
@@ -1535,7 +1545,7 @@ namespace RetroDeck
             Draw(new Frame {
                 Track = track, Audio = analyzer, Scene = settings.Scene, View = settings.View, Time = t,
                 Delta = (float)dt, TrackAge = t - trackSince, Boot = t - bootAt, Blink = (t % 1.0) < 0.6,
-                Closing = closingAt >= 0 ? t - closingAt : (previewAt >= 0 && t - previewAt < Oel.OutroLength ? t - previewAt : -1), Intro = introStyle, Outro = outroStyle, Style = settings.Style, Titles = settings.Titles,
+                Closing = closingAt >= 0 ? t - closingAt : (previewAt >= 0 && t - previewAt < Oel.OutroLength ? t - previewAt : -1), Intro = introStyle, Outro = outroStyle, Style = settings.Style, MeterStyle = settings.Styles[0], Titles = settings.Titles,
                 Message = t < messageUntil ? message : null, Bar = bar, MessageAge = t - messageSince, MessageLeft = messageUntil - t,
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir, WindSpeed = windDir == 0 ? 0 : WindSpeed(t),
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
@@ -1587,6 +1597,7 @@ namespace RetroDeck
                 for (int i = 0; i < Oel.SpectrumStyles.Length; i++) { shots.Add(Tuple.Create("s" + i + "-small", Scene.Spectrum, View.Info, 10.0, i)); shots.Add(Tuple.Create("s" + i + "-big", Scene.Spectrum, View.Movie, 10.0, i)); }
                 for (int i = 0; i < Oel.ScopeStyles.Length; i++) shots.Add(Tuple.Create("c" + i + "-big", Scene.Scope, View.Movie, 10.0, i));
                 shots.Add(Tuple.Create("v-big", Scene.Meters, View.Movie, 10.0, 0)); shots.Add(Tuple.Create("v-small", Scene.Meters, View.Info, 10.0, 0));
+                for (int i = 0; i < 4; i++) { shots.Add(Tuple.Create("rd" + i, Scene.Dolphins, View.Movie, 10.0, i)); if (i < 3) shots.Add(Tuple.Create("rw" + i, Scene.Warp, View.Movie, 10.0, i)); shots.Add(Tuple.Create("rx" + i, Scene.Cover, View.Movie, 10.0, i)); }
                 for (int i = 0; i < Oel.RoadStyles.Length; i++) shots.Add(Tuple.Create("r" + i + "-big", Scene.Highway, View.Movie, 10.0, i));
             }
             if (Environment.GetEnvironmentVariable("DECK_ANIM") == "1")

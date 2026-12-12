@@ -322,9 +322,9 @@ namespace RetroDeck
             else if (scene == Scene.Meters) Meters(a, x, y, w, h, dt);
             else if (scene == Scene.Scope) Scope(a, x, y, w, h);
             else if (scene == Scene.Highway) Highway(a, t, dt);
-            else if (scene == Scene.Dolphins) Dolphins(a, t);
-            else if (scene == Scene.Warp) Warp(a, dt);
-            else CoverScene(a, t);
+            else if (scene == Scene.Dolphins) Sea(a, t, dt);
+            else if (scene == Scene.Warp) Space(a, t, dt);
+            else Sleeve(a, t, dt);
         }
 
         static bool IsMeter(Scene s) { return s == Scene.Spectrum || s == Scene.Meters || s == Scene.Scope; }
@@ -351,6 +351,7 @@ namespace RetroDeck
             ink = Glow;
             Marquee(tr.Artist, 11, false, inX2, 23, W - 2 - inX2, (float)(0.85 * (1 - later)), f.TrackAge);
 
+            if (!IsMeter(f.Scene)) style = f.MeterStyle;       // the small spectrum keeps its own style
             Draw(IsMeter(f.Scene) ? f.Scene : Scene.Spectrum, f.Audio, f.Time, f.Delta, 2, 41, 252, 12);
             ink = Silver;
 
@@ -633,6 +634,7 @@ namespace RetroDeck
             Array.Clear(tone, 0, tone.Length);
             ink = Glow;
             style = f.Style;
+            frame = f;
             now = f.Time;
             if (f.Boot < IntroLength) Intro(f.Intro, f.Boot);
             else if (f.Closing >= 0) Outro(f.Outro, f.Closing);
@@ -725,7 +727,7 @@ namespace RetroDeck
         public Scene Scene;
         public View View;
         public double Time, TrackAge, Boot, Closing = -1;
-        public int Intro = 1, Outro = 1, Style, Titles;
+        public int Intro = 1, Outro = 1, Style, MeterStyle, Titles;
         public float Delta;
         public bool Blink;
         public string Message;

@@ -41,6 +41,22 @@ und einem Lautstärkeregler.
 |---|---|
 | ![Tunnel](docs/screens/tunnel.png) | ![Delfine](docs/screens/dolphins.png) |
 
+| Wale | Quallen |
+|---|---|
+| ![Wale](docs/screens/whales.png) | ![Quallen](docs/screens/jellyfish.png) |
+
+| Fischschwarm | Hyperraum |
+|---|---|
+| ![Fischschwarm](docs/screens/fish.png) | ![Hyperraum](docs/screens/hyperspace.png) |
+
+| Neon-Gitter | Schallplatte |
+|---|---|
+| ![Neon-Gitter](docs/screens/neongrid.png) | ![Schallplatte](docs/screens/vinyl.png) |
+
+| Kassette | CD |
+|---|---|
+| ![Kassette](docs/screens/cassette.png) | ![CD](docs/screens/cd.png) |
+
 | Cover | Uhr |
 |---|---|
 | ![Cover](docs/screens/cover.png) | ![Uhr](docs/screens/clock.png) |
@@ -76,7 +92,7 @@ C#-Compiler, der in Windows steckt.
 | `Esc` zweimal | Ausschalten |
 
 Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VIS` zeigt die nächste
-Visualisierung, gehalten wechselt es den Stil. `EQ` hat noch keine Funktion.
+Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` hat noch keine Funktion.
 
 Alle Einstellungen findest du per Rechtsklick auf das Radio oder mit `MENU`.
 Das Radio startet auf Deutsch, Englisch stellst du unter *Language / Sprache* ein.

@@ -40,6 +40,22 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 |---|---|
 | ![Tunnel](docs/screens/tunnel.png) | ![Dolphins](docs/screens/dolphins.png) |
 
+| Whales | Jellyfish |
+|---|---|
+| ![Whales](docs/screens/whales.png) | ![Jellyfish](docs/screens/jellyfish.png) |
+
+| School of fish | Hyperspace |
+|---|---|
+| ![School of fish](docs/screens/fish.png) | ![Hyperspace](docs/screens/hyperspace.png) |
+
+| Neon grid | Vinyl |
+|---|---|
+| ![Neon grid](docs/screens/neongrid.png) | ![Vinyl](docs/screens/vinyl.png) |
+
+| Cassette | CD |
+|---|---|
+| ![Cassette](docs/screens/cassette.png) | ![CD](docs/screens/cd.png) |
+
 | Cover | Clock |
 |---|---|
 | ![Cover](docs/screens/cover.png) | ![Clock](docs/screens/clock.png) |
@@ -75,7 +91,7 @@ compiler that comes with Windows.
 | `Esc` twice | Power off |
 
 On the radio itself: turn the knob for volume and press it to mute. `VIS` shows the next visualizer,
-hold it for another style. `EQ` has no function yet.
+hold it for another style of the same one (for example whales instead of dolphins). `EQ` has no function yet.
 
 Right-click the radio or press `MENU` for all settings. The interface starts in
 German; switch it to English under *Language / Sprache*.
