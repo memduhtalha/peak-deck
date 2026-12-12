@@ -304,6 +304,12 @@ namespace RetroDeck
         readonly double[] re = new double[LoopbackCapture.Size];
         readonly double[] im = new double[LoopbackCapture.Size];
         public float VuL, VuR, Bass, Energy;
+        // the beat: 1 when it hits, then fading; how many so far; a pendulum that swings with it
+        public float Beat;
+        public int Beats;
+        public double Sway, Dance;
+        readonly double[] calm = new double[Bands];
+        double usual, sinceBeat = 9, lastRise;
         double gain = 0.05;
 
         public void Update(int rate, double dt)
@@ -332,10 +338,13 @@ namespace RetroDeck
             // Automatic gain, so quiet and loud songs both fill the display.
             gain = Math.Max(Math.Max(max, gain * Math.Pow(0.75, dt)), 0.02);
             float sum = 0;
+            double rise = 0;
             for (int b = 0; b < Bands; b++)
             {
                 double v = raw[b] <= 0 ? 0 : 1 + 20 * Math.Log10(raw[b] / gain) / 36.0;
                 float t = (float)Math.Max(0, Math.Min(1, v));
+                rise += Math.Max(0, t - calm[b]) * (b < 5 ? 1 : 0.25);       // what suddenly gets louder, mostly the drum
+                calm[b] += (t - calm[b]) * (1 - Math.Exp(-dt * 7));
                 Level[b] = t > Level[b] ? Level[b] + (t - Level[b]) * (float)Math.Min(1, dt * 35)
                                         : Math.Max(t, Level[b] - (float)(dt * 1.8));
                 if (Level[b] >= Peak[b]) { Peak[b] = Level[b]; hold[b] = 0.45f; }
@@ -346,6 +355,18 @@ namespace RetroDeck
             Bass = (Level[0] + Level[1] + Level[2] + Level[3] + Level[4]) / 5;
             VuL = Vu(VuL, Left, dt);
             VuR = Vu(VuR, Right, dt);
+            FindBeat(rise / 11.75, dt);
+        }
+
+        void FindBeat(double rise, double dt)
+        {
+            sinceBeat += dt;
+            Beat *= (float)Math.Exp(-dt * 6.5);
+            if (rise > usual * 1.7 + 0.035 && rise >= lastRise && sinceBeat > 0.26) { Beats++; Beat = 1; sinceBeat = 0; }
+            usual += (rise - usual) * (1 - Math.Exp(-dt * 0.8));
+            lastRise = rise;
+            Sway += ((sinceBeat > 1.3 ? 0 : Beats % 2 == 0 ? 1 : -1) - Sway) * (1 - Math.Exp(-dt * 7));
+            Dance += dt * (0.5 + Energy * 1.6);
         }
 
         static float Vu(float old, float[] s, double dt)

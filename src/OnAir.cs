@@ -93,6 +93,7 @@ namespace RetroDeck
         volatile bool askNow;                   // the user wants to know
         DateTime askAt, blankSince;
         int misses;
+        readonly HashSet<string> hinted = new HashSet<string>();
 
         void NewStation()
         {
@@ -132,6 +133,8 @@ namespace RetroDeck
                     }
                     catch (Exception) { title = song.Length > 0 && songFrom == "station" ? told : ""; }      // the network hiccups: keep it
                 if (s != Station) continue;
+                // tell once that listening could help
+                if (title == null && !Ear.Ready && !quiet && (DateTime.UtcNow - opened).TotalSeconds > 15 && hinted.Add(s.Url)) Message = "WHICH SONG? KEY H|WELCHER SONG? TASTE H";
                 if (!string.IsNullOrEmpty(title))
                 {
                     blankSince = DateTime.MinValue;

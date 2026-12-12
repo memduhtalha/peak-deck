@@ -32,7 +32,9 @@ und einem Lautstärkeregler.
 - Sechs Start- und sechs End-Animationen rund um den Gipfel
 - Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
 - Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
-- Acht Farben, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
+- Alles bewegt sich im Takt: Palmen, Laternen, Leuchtturm, Fische und Sterne
+- Der Songtitel kommt in den Animationen immer wieder ins Bild, jedes Mal mit einer anderen Bewegung
+- 16 Farben, drei davon in Bewegung (Polarlicht, Regenbogen, Tanzfläche), Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
 - Aktualisiert sich selbst über GitHub-Releases
 
 ## Bilder
@@ -111,6 +113,7 @@ C#-Compiler, der in Windows steckt.
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
 | `H` | Welcher Song läuft im Radio? |
 | `D`, `C` | Anzeigemodus, Farbe |
+| `I` | Songtitel in den Animationen: alle 20, 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
 | `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PeakDeck) |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |

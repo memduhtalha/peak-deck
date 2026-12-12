@@ -24,16 +24,16 @@ namespace RetroDeck
             ink = Silver;
             for (int i = 0; i <= (int)tall; i++)
             {
-                double k = i / tall; tx = x + lean * k * k * tall * 0.22; ty = ground - i;
+                double k = i / tall; tx = x + (lean + Sway * 0.35) * k * k * tall * 0.22; ty = ground - i;
                 Set((int)tx, (int)ty, v * (i % 3 == 0 ? 0.85f : 0.45f)); if (tall > 22) Set((int)tx + 1, (int)ty, v * 0.3f);
             }
             double r = tall * 0.42;
             for (int n = 0; n < 7; n++)
             {
-                double an = -Math.PI * (0.02 + n * 0.16), wind = Math.Sin(t * 1.7 + n) * 0.06, lx = tx, ly = ty;
+                double an = -Math.PI * (0.02 + n * 0.16), wind = Math.Sin(t * 1.7 + n) * 0.06 + Sway * 0.10, lx = tx, ly = ty;
                 for (int s = 1; s <= 5; s++)
                 {
-                    double q = s / 5.0, px = tx + Math.Cos(an + wind) * r * q, py = ty + Math.Sin(an + wind) * r * q * 0.75 + q * q * r * 0.62;
+                    double q = s / 5.0, px = tx + Math.Cos(an + wind) * r * q, py = ty + Math.Sin(an + wind) * r * q * 0.75 + q * q * r * (0.66 - 0.26 * Kick);
                     ink = n % 2 == 0 ? Silver : Glow;
                     Line(lx, ly, px, py, v * (1 - (float)q * 0.25f)); ink = Glow; if (tall > 12) Line(lx, ly + 1, px, py + 1, v * 0.5f);
                     lx = px; ly = py;
@@ -58,7 +58,7 @@ namespace RetroDeck
                 for (int side = -1; side <= 1; side += 2) Rect((int)(128 + side * half), (int)top, 1 + (int)(k * 3), (int)tall, (float)(0.3 + z * 0.5));
                 Rect((int)(128 - half), (int)top, (int)(half * 2) + 1, 1 + (int)(k * 2), (float)(0.35 + z * 0.5));
                 int w = (int)(half * 0.95), h = Math.Max(2, (int)(tall * 0.42));
-                ink = Glow; Pill(128 - w / 2, (int)top - h / 3, w, h, Math.Min(3, h / 2), 0.30f);
+                ink = Glow; Pill(128 - w / 2, (int)top - h / 3, w, h, Math.Min(3, h / 2), 0.20f + 0.35f * Kick);
                 ink = Silver; RoundFrame(128 - w / 2, (int)top - h / 3, w, h, 3, (float)(0.5 + z * 0.4));
                 if (w > 60 && h > 10) { LabelCenter("PEAK 12", (int)top - h / 3 + (h - 7) / 2, 1f); } else if (w > 19 && h > 6) Tiny("PEAK", 128 - 8, (int)top - h / 3 + (h - 5) / 2, 0.95f);
             }
@@ -72,7 +72,7 @@ namespace RetroDeck
             ink = Silver;
             Rect((int)x, y, 9, 1, 0.75f); Set((int)x + 8, y - 1, 0.75f); Set((int)x + 4, y + 1, 0.6f); Set((int)x + 5, y + 1, 0.6f);
             for (int i = 0; i < 26; i++) Dot((int)x + 11 + i, y, 0.22f * (1 - i / 26f));
-            if (t % 1.2 < 0.12) { ink = Hot; Set((int)x + 4, y + 1, 1f); Glare(x + 4, y + 1, 3, 0.6f); }
+            if (Kick > 0.55f || t % 1.2 < 0.06) { ink = Hot; Set((int)x + 4, y + 1, 1f); Glare(x + 4, y + 1, 3, 0.6f); }
             ink = Glow;
         }
 
@@ -81,9 +81,9 @@ namespace RetroDeck
             for (double x = 280 - way % 92; x > -40; x -= 92)
             {
                 ink = Silver;
-                Rect((int)x, 17, 1, (int)ground - 17, 0.4f); Line(x, 17, x + 9, 15, 0.45f); Rect((int)x + 8, 15, 5, 2, 1f);
+                Rect((int)x, 17, 1, (int)ground - 17, 0.4f); Line(x, 17, x + 9, 15, 0.45f); Rect((int)x + 8, 15, 5, 2, 0.65f + 0.35f * Kick);
                 ink = Silver;
-                for (int j = 1; j < ground - 16; j++) { double half = 1.5 + j * 0.30; for (int i = (int)-half; i <= half; i++) if (((i + j + (int)x) & 1) == 0 && (j & 1) == 0) Dot((int)x + 10 + i, 16 + j, (float)(0.17 * (1 - j / 40.0))); }
+                for (int j = 1; j < ground - 16; j++) { double half = 1.5 + j * 0.30; for (int i = (int)-half; i <= half; i++) if (((i + j + (int)x) & 1) == 0 && (j & 1) == 0) Dot((int)x + 10 + i, 16 + j, (float)((0.13 + 0.20 * Kick) * (1 - j / 40.0))); }
             }
             ink = Glow;
         }
@@ -106,7 +106,7 @@ namespace RetroDeck
             for (int i = 0; i < 4; i++)
             {
                 double q = Fraction(road * 0.8 + i / 4.0), k = q * q * q; int s = 1 + (int)(k * 7);
-                ink = Hot; Arrow(vx + 9 + k * 118, (int)(vy - 2 + k * 2), s, 1, (float)(0.25 + q * 0.75));
+                ink = Hot; Arrow(vx + 9 + k * 118, (int)(vy - 2 + k * 2), s, 1, (float)(0.2 + q * 0.55 + (i == Count % 4 ? 0.5 * Kick : 0)));
             }
             ink = Glow;
         }
@@ -117,11 +117,11 @@ namespace RetroDeck
             ink = Glow;
             for (int n = 0; n < 2; n++)
             {
-                double an = -Math.PI / 2 + Math.Sin(t * (0.5 + n * 0.17) + n * 2) * 0.75, x0 = n == 0 ? 52 : 178;
+                double an = -Math.PI / 2 + Math.Sin(t * (0.5 + n * 0.17) + n * 2) * 0.75 + Sway * (n == 0 ? 0.16 : -0.16), x0 = n == 0 ? 52 : 178;
                 for (int r = 4; r < 80; r++)
                 {
                     int wide = 1 + r / 11;
-                    for (int w = -wide; w <= wide; w++) { int x = (int)(x0 + Math.Cos(an) * r + w), y = (int)(horizon + Math.Sin(an) * r); if (y >= 0 && ((x + y) & 1) == 0) Dot(x, y, 0.34f * (1 - r / 84f)); }
+                    for (int w = -wide; w <= wide; w++) { int x = (int)(x0 + Math.Cos(an) * r + w), y = (int)(horizon + Math.Sin(an) * r); if (y >= 0 && ((x + y) & 1) == 0) Dot(x, y, (0.24f + 0.26f * Kick) * (1 - r / 84f)); }
                 }
             }
         }
@@ -134,7 +134,7 @@ namespace RetroDeck
                 int half = (int)(21 * Math.Sqrt(1 - j * j / 30.0));
                 ink = j < -2 ? Silver : Glow; Rect((int)x - half, y + j, half * 2, 1, j < -2 ? 0.8f : 0.34f);
             }
-            ink = Silver; Tiny("PEAK", (int)x - 8, y - 2, 1f);
+            ink = Silver; Tiny("PEAK", (int)x - 8, y - 2, 0.55f + 0.45f * Kick);
             Rect((int)x - 5, y + 6, 10, 2, 0.55f); Line(x - 21, y, x - 27, y - 5, 0.8f); Line(x - 21, y, x - 27, y + 5, 0.8f); Line(x - 27, y - 5, x - 27, y + 5, 0.5f);
             if (t % 1 < 0.15) { ink = Hot; Set((int)x + 21, y, 1f); Set((int)x, y + 8, 1f); }
             ink = Glow;
@@ -145,7 +145,7 @@ namespace RetroDeck
             double x = 300 - t * 5 % 380; int y = water + 5;
             ink = Silver;
             Rect((int)x, y, 24, 1, 0.9f); Rect((int)x + 1, y + 1, 22, 1, 0.5f); Rect((int)x + 3, y + 2, 18, 1, 0.3f); Rect((int)x + 5, y - 3, 14, 3, 0.25f);
-            for (int i = 0; i < 6; i++) Set((int)x + 6 + i * 2, y - 2, 1f);
+            for (int i = 0; i < 6; i++) Set((int)x + 6 + i * 2, y - 2, frame == null ? 1f : 0.3f + 0.7f * frame.Audio.Level[2 + i * 5]);
             Rect((int)x + 14, y - 5, 2, 2, 0.8f); ink = Hot; Set((int)x + 1, y - 1, 1f);
             ink = Glow; for (int i = 0; i < 16; i++) Dot((int)x + 25 + i, y + 2 + (i / 3 & 1), 0.5f * (1 - i / 16f));
         }
@@ -159,7 +159,8 @@ namespace RetroDeck
             ink = Silver;
             int side = c >= 0 ? 1 : -1;
             double reach = Math.Abs(c) * 230;
-            for (int i = 3; i < reach; i++) { double half = 0.6 + i * 0.07; for (int j = (int)-half; j <= half; j++) if (((i + j) & 1) == 0) Dot(x + 1 + side * i, 20 + j, (float)(0.55 * (1 - i / 232.0) * (0.35 + 0.65 * Math.Abs(c)))); }
+            for (int i = 3; i < reach; i++) { double half = 0.6 + i * 0.07; for (int j = (int)-half; j <= half; j++) if (((i + j) & 1) == 0) Dot(x + 1 + side * i, 20 + j, (float)((0.42 + 0.35 * Kick) * (1 - i / 232.0) * (0.35 + 0.65 * Math.Abs(c)))); }
+            Glare(x + 1, 20, 2 + Kick * 5, 0.7f * Kick);
             if (s > 0.8) Glare(x + 1, 20, 5 + (s - 0.8) * 45, 0.9f);
             for (int y = 23; y < sea - 4; y++) { int half = 2 + (y - 23) / 9; ink = (y - 23) / 4 % 2 == 0 ? Hot : Silver; Rect(x - half + 1, y, half * 2, 1, 0.75f); ink = Glow; Set(x + half, y, 0.2f); }
             ink = Silver; Rect(x - 2, 22, 6, 1, 0.9f); Rect(x - 1, 18, 4, 4, 0.12f); Rect(x, 19, 2, 2, 1f); Rect(x - 1, 17, 4, 1, 0.8f); Set(x, 16, 0.8f); Set(x + 1, 16, 0.8f);
@@ -169,7 +170,7 @@ namespace RetroDeck
 
         void SailBoat(double t, int sea)
         {
-            double x = 70 + t * 2.2 % 240, roll = Math.Sin(t * 1.1) * 0.10; int y = sea + (int)Math.Round(Math.Sin(t * 0.9));
+            double x = 70 + t * 2.2 % 240, roll = Math.Sin(t * 1.1) * 0.08 + Sway * 0.09; int y = sea + (int)Math.Round(Math.Sin(t * 0.9));
             ink = Silver;
             Polygon(new[] { x - 8, x + 9, x + 6, x - 6 }, new double[] { y - 3, y - 3, y + 1, y + 1 }, 0.6f);
             double mx = x + roll * 22, my = y - 21;
@@ -181,7 +182,7 @@ namespace RetroDeck
         // ---------- under water ----------
         void Diver(double t)
         {
-            double x = 196 + Math.Sin(t * 0.23) * 34, y = 45 + Math.Sin(t * 0.5) * 5, kick = Math.Sin(t * 5);
+            double x = 196 + Math.Sin(t * 0.23) * 34, y = 45 + Math.Sin(t * 0.5) * 5, kick = Math.Sin(Dance * 5);
             int d = Math.Cos(t * 0.23) >= 0 ? 1 : -1;
             ink = Silver;
             for (int i = 4; i < 34; i++) { double half = 0.5 + i * 0.16; for (int j = (int)-half; j <= half; j++) if (((i + j) & 1) == 0) Dot((int)(x + d * (4 + i)), (int)(y + j + i * 0.12), (float)(0.55 * (1 - i / 34.0))); }
@@ -189,14 +190,14 @@ namespace RetroDeck
             Line(x - d * 6, y + 1, x + d * 2, y, 0.9f); Line(x - d * 5, y + 2, x + d, y + 1, 0.6f);
             ink = Hot; Line(x - d * 4, y - 1, x, y - 1, 1f); ink = Silver;                    // bottle
             Line(x - d * 6, y + 1, x - d * 11, y + 1 + kick * 2, 0.8f); Line(x - d * 6, y + 2, x - d * 11, y + 2 - kick * 2, 0.5f);
-            for (int i = 0; i < 6; i++) { double p = Fraction(t * 0.5 + i / 6.0); Dot((int)(x + d * 3 + Math.Sin(p * 9 + i) * 2), (int)(y - 3 - p * 30), (float)(0.9 * (1 - p))); }
+            for (int i = 0; i < 6; i++) { double p = Fraction(Dance * 0.5 + i / 6.0); Dot((int)(x + d * 3 + Math.Sin(p * 9 + i) * 2), (int)(y - 3 - p * 30), (float)(0.9 * (1 - p))); }
             ink = Glow;
         }
 
         // Deep down somebody carries a lantern.
         void Angler(double t)
         {
-            double x = 300 - t * 6 % 350, y = 54 + Math.Sin(t * 0.6) * 3, bite = Math.Max(0, Math.Sin(t * 0.9));
+            double x = 300 - t * 6 % 350, y = 54 + Math.Sin(t * 0.6) * 3, bite = Math.Max(Kick, Math.Sin(t * 0.9));
             ink = Glow;
             for (int j = -5; j <= 5; j++) for (int i = -8; i <= 9; i++) { double r = i * i / 72.0 + j * j / 25.0; if (r > 1 || (i < -2 && Math.Abs(j - 1) < (-i - 2) * 0.5 * bite)) continue; Set((int)x + i, (int)y + j, r > 0.75 ? 0.55f : ((i + j) & 1) == 0 ? 0.16f : 0.04f); }
             Polygon(new[] { x + 8, x + 15, x + 15 }, new[] { y, y - 4 + Math.Sin(t * 6), y + 4 + Math.Sin(t * 6) }, 0.4f);
@@ -204,7 +205,7 @@ namespace RetroDeck
             Set((int)x - 3, (int)y - 2, 1f);
             double lx = x - 11 + Math.Sin(t * 2) * 1.5, ly = y - 8 + Math.Cos(t * 2);
             ink = Glow; Line(x - 2, y - 5, lx + 3, ly - 3, 0.6f); Line(lx + 3, ly - 3, lx, ly, 0.6f);
-            ink = Silver; Glare(lx, ly, 6, 0.75f); Rect((int)lx, (int)ly, 2, 2, 1f);
+            ink = Silver; Glare(lx, ly, 4.5 + Kick * 5, 0.75f); Rect((int)lx, (int)ly, 2, 2, 1f);
             ink = Glow;
         }
 
@@ -218,9 +219,9 @@ namespace RetroDeck
             ink = Glow; for (int i = 0; i < 3; i++) Line(182 + i * 2, 53 + i * 3, 234 - i, 55 + i * 3, 0.28f);
             ink = Silver; Line(204, 51, 197, 26, 0.65f); Line(193, 33, 206, 30, 0.5f); Line(218, 52, 215, 36, 0.5f);
             ink = Glow; for (int i = 0; i < 5; i++) Line(197 + i * 3, 31 - i, 196 + i * 4, 31 + i * 4 + Math.Sin(t + i), 0.22f);          // torn rigging
-            for (int i = 0; i < 4; i++) { int x = 194 + i * 10; ink = Silver; RoundFrame(x - 1, 56, 4, 4, 2, 0.55f); }
+            for (int i = 0; i < 4; i++) { int x = 194 + i * 10; ink = Silver; RoundFrame(x - 1, 56, 4, 4, 2, 0.55f); ink = Glow; if (i == Count % 4) Rect(x, 57, 2, 2, Kick); }
             // a crab that likes the bass
-            double cx = 150 + Math.Sin(t * 0.31) * 18; int up = frame != null && frame.Audio.Bass > 0.55f ? 2 : 0;
+            double cx = 150 + Math.Sin(t * 0.31) * 18; int up = frame != null && Kick > 0.4f ? 2 : 0;
             ink = Hot; Rect((int)cx - 2, 60, 6, 2, 0.9f); Set((int)cx - 4, 59 - up, 1f); Set((int)cx - 3, 60 - up / 2, 0.8f); Set((int)cx + 5, 59 - up, 1f); Set((int)cx + 4, 60 - up / 2, 0.8f);
             for (int i = 0; i < 3; i++) { Set((int)cx - 3 + i * 3, 62 + ((int)(t * 8) + i) % 2, 0.7f); }
             ink = Glow;
@@ -231,7 +232,7 @@ namespace RetroDeck
         {
             double z = t % 15 / 9.0; int turn = (int)(t / 15);
             if (z >= 1) return;
-            double k = z * z * z, an = Hash(turn * 7 + 3) % 628 / 100.0, r = 0.6 + k * 30, x = 128 + Math.Cos(an) * (6 + k * 170), y = 32 + Math.Sin(an) * (3 + k * 62);
+            double k = z * z * z, an = Hash(turn * 7 + 3) % 628 / 100.0, r = 0.6 + k * 30 * (1 + Kick * 0.07), x = 128 + Math.Cos(an) * (6 + k * 170), y = 32 + Math.Sin(an) * (3 + k * 62);
             bool ringed = turn % 2 == 0;
             if (ringed) PlanetRing(x, y, r, t, false);
             for (int j = (int)(y - r); j <= y + r; j++)

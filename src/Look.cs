@@ -10,7 +10,7 @@ namespace RetroDeck
     public class Theme
     {
         public string Name;
-        public int Top, Bottom, Hot;
+        public int Top, Bottom, Hot, Flow;         // Flow: 1 northern lights, 2 rainbow, 3 with the beat
         public Theme(string name, int top, int bottom, int hot) { Name = name; Top = top; Bottom = bottom; Hot = hot; }
         static int Half(int a, int b, int shift) { return (((a >> shift) & 255) + ((b >> shift) & 255)) / 2; }
         public byte R { get { return (byte)Half(Top, Bottom, 16); } }
@@ -28,7 +28,16 @@ namespace RetroDeck
             new Theme("Violet|Violett", 0xD49BFF, 0x8A6CFF, 0xFF4FA0),
             new Theme("Chrome|Chrom", 0xDCE6F2, 0x8FA3BC, 0xFF4438),
             new Theme("Lagoon|Laguna", 0x5CF5E0, 0x1FA8D8, 0xFF5A48),
-            new Theme("Sunset", 0xFFD060, 0xFF3D86, 0xFF3030) };
+            new Theme("Sunset", 0xFFD060, 0xFF3D86, 0xFF3030),
+            new Theme("Neon pink|Neonpink", 0xFF8CE0, 0xFF1F9C, 0x4FE8FF),
+            new Theme("Toxic green|Giftgrün", 0xDCFF3C, 0x46E600, 0xFF4FD0),
+            new Theme("Gold", 0xFFEBA8, 0xE0A01C, 0xFF4438),
+            new Theme("Fire|Feuer", 0xFFE24A, 0xFF2A10, 0x4FB4FF),
+            new Theme("Vaporwave", 0x6FF2FF, 0xFF5FD2, 0xFFE45C),
+            new Theme("Northern lights|Polarlicht", 0x6CFFB4, 0x5C8CFF, 0xFF5AA8) { Flow = 1 },
+            new Theme("Rainbow|Regenbogen", 0xFF8C5C, 0xC8FF4A, 0x5C9CFF) { Flow = 2 },
+            new Theme("Dance floor (with the beat)|Tanzfläche (im Takt)", 0x6ED8FF, 0x5C6CFF, 0xFF9C4A) { Flow = 3 } };
+        static readonly double[] lift = Enumerable.Range(0, 256).Select(i => Math.Pow(i / 255.0, 0.65)).ToArray();
 
         // Every dot is written with one of three inks: the theme colour, silver like the faceplate, or hot.
         const byte Glow = 0, Silver = 1, Hot = 2;
@@ -47,7 +56,7 @@ namespace RetroDeck
                     double tr = Blend(theme.Top, theme.Bottom, 16, k), tg = Blend(theme.Top, theme.Bottom, 8, k), tb = Blend(theme.Top, theme.Bottom, 0, k);
                     for (int i = 0; i < 256; i++)
                     {
-                        double v = Math.Pow(i / 255.0, 0.65);
+                        double v = lift[i];
                         int at = (n * H + y) * 256 + i;
                         halo[at] = ((int)(v * 255) << 24) | ((int)(r * v) << 16) | ((int)(g * v) << 8) | (int)(b * v);
                         double hot = Math.Max(0, v - 0.75) / 0.25 * 0.28;          // the brightest dots turn a little white

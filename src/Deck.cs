@@ -33,7 +33,7 @@ namespace RetroDeck
         public int RadioVolume = 50;
         public int AlarmTime = 7 * 60, AlarmDays, AlarmWith, AlarmVolume = 55;      // minutes after midnight; with 0 = station, 1 = my music, 2 = tone
         public bool AlarmOn, AlarmWake = true, Ear = true;
-        public int Titles;          // 0 = briefly after a new song, 1 = always, 2 = never
+        public int Titles;          // 0, 3, 4 = every 45, 20, 90 seconds, 5 = only for a new song, 1 = always, 2 = never
 
         static string File
         {
@@ -76,7 +76,7 @@ namespace RetroDeck
                     if (p[0] == "auto") s.Auto = v != 0;
                     if (p[0] == "top") s.Top = v != 0;
                     if (p[0] == "glow") s.Glow = v != 0;
-                    if (p[0] == "titles") s.Titles = Math.Max(0, Math.Min(2, v));
+                    if (p[0] == "titles") s.Titles = Math.Max(0, Math.Min(5, v));
                     if (p[0] == "fps") s.Fps = v;
                     if (p[0] == "style") s.Styles[0] = s.Styles[2] = s.Styles[3] = Math.Max(0, v);       // up to 1.0.0
                     for (int i = 0; i < 8; i++) if (p[0] == "style" + i) s.Styles[i] = Math.Max(0, v);
@@ -1284,8 +1284,8 @@ namespace RetroDeck
 
         void NextTitles()
         {
-            settings.Titles = (settings.Titles + 1) % 3;
-            Say(new[] { T("TITLE BRIEFLY|TITEL KURZ"), T("TITLE ALWAYS|TITEL IMMER"), T("TITLE OFF|TITEL AUS") }[settings.Titles]);
+            settings.Titles = Oel.TitleOrder[(Array.IndexOf(Oel.TitleOrder, settings.Titles) + 1) % Oel.TitleOrder.Length];
+            Say(new[] { T("TITLE EVERY 45 S|TITEL ALLE 45 S"), T("TITLE ALWAYS|TITEL IMMER"), T("TITLE OFF|TITEL AUS"), T("TITLE EVERY 20 S|TITEL ALLE 20 S"), T("TITLE EVERY 90 S|TITEL ALLE 90 S"), T("TITLE: NEW SONG|TITEL: NEUER SONG") }[settings.Titles]);
         }
 
         void NextView()
@@ -1314,6 +1314,20 @@ namespace RetroDeck
             if (!dark) letters.Visibility = Visibility.Hidden;
             Sharpen();
             if (announce) Say(dark ? T("SMOKED CHROME|RAUCHCHROM") : T("SILVER|SILBER"));
+        }
+
+        double flowAt, flowLetters;
+
+        // Some colours move: the display follows at once, the lit lettering twice a second.
+        void FlowColor(double t)
+        {
+            var theme = Oel.Themes[settings.Color];
+            if (theme.Flow == 0 || t - flowAt < 0.07) return;
+            flowAt = t;
+            theme = oel.Moment(theme, t, analyzer);
+            oel.SetTheme(theme);
+            light.Color = knobGlow.Color = Rgb(theme.R, theme.G, theme.B);
+            if (settings.Dark && t - flowLetters > 0.5) { flowLetters = t; PaintLetters(); }
         }
 
         void SetColor(int index, bool announce)
@@ -1467,9 +1481,8 @@ namespace RetroDeck
             var styleNames = StyleNames();
             for (int i = 0; i < styleNames.Length; i++) { int n = i; styles.Items.Add(Item(styleNames[i], settings.Style % styleNames.Length == i, () => SetStyle(n))); }
             menu.Items.Add(styles);
-            var titles = Item("Song title over movies and clips|Titel in Filmen und Clips", false, null);
-            string[] titleNames = { "Briefly for a new song|Kurz bei neuem Lied", "Always|Immer anzeigen", "Never|Nie anzeigen" };
-            for (int i = 0; i < 3; i++) { int n = i; titles.Items.Add(Item(titleNames[i], settings.Titles == i, () => settings.Titles = n)); }
+            var titles = Item("Show the song title|Songtitel einblenden", false, null);
+            foreach (int i in Oel.TitleOrder) { int n = i; titles.Items.Add(Item(Oel.TitleNames[i], settings.Titles == i, () => settings.Titles = n)); }
             menu.Items.Add(titles);
             menu.Items.Add(Item("Switch visualizers automatically|Animationen automatisch wechseln", settings.Auto, ToggleAuto));
             menu.Items.Add(Item("Glow|Leuchteffekt (Glow)", settings.Glow, ToggleGlow));
@@ -1662,6 +1675,7 @@ namespace RetroDeck
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",
                 Queue = ActiveList(), Header = radio.On ? "STATIONS|SENDER" : music.On ? "MY MUSIC|EIGENE MUSIK" : InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : ListQuery) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince };
             FillNight(picture);
+            FlowColor(t);
             Draw(picture);
 
             frames++;
@@ -1691,7 +1705,7 @@ namespace RetroDeck
             SetScale(size_, false);
             SetFinish(finish == "1", false);
             var track = new Track { Title = "Night Cruising (Long Highway Mix)", Artist = "Demo Artist", Source = "DEMO",
-                Playing = false, Position = 83, Length = 241, Shuffle = true, CanShuffle = true, CanRepeat = true, Repeat = 2 };
+                Playing = Environment.GetEnvironmentVariable("DECK_TITLES") == "1", Position = 83, Length = 241, Shuffle = true, CanShuffle = true, CanRepeat = true, Repeat = 2 };
             var shots = new List<Tuple<string, Scene, View, double, int>>();
             shots.Add(Tuple.Create("0-hello", Scene.Spectrum, View.Info, 2.0, 0));
             shots.Add(Tuple.Create("1-info", Scene.Spectrum, View.Info, 10.0, 0));
@@ -1719,6 +1733,13 @@ namespace RetroDeck
                 shots.Add(Tuple.Create("v-big", Scene.Meters, View.Movie, 10.0, 0)); shots.Add(Tuple.Create("v-small", Scene.Meters, View.Info, 10.0, 0));
                 for (int i = 0; i < 4; i++) { shots.Add(Tuple.Create("rd" + i, Scene.Dolphins, View.Movie, 10.0, i)); if (i < 3) shots.Add(Tuple.Create("rw" + i, Scene.Warp, View.Movie, 10.0, i)); shots.Add(Tuple.Create("rx" + i, Scene.Cover, View.Movie, 10.0, i)); }
                 for (int i = 0; i < Oel.RoadStyles.Length; i++) shots.Add(Tuple.Create("r" + i + "-big", Scene.Highway, View.Movie, 10.0, i));
+            }
+            if (Environment.GetEnvironmentVariable("DECK_TITLES") == "1")
+            {
+                shots.Clear();
+                for (int i = 0; i < Oel.Themes.Length; i++) shots.Add(Tuple.Create("k" + i, Scene.Highway, View.Movie, 10.0, i));
+                foreach (double at in new[] { 0.3, 3.0, 6.7, 45.4, 48.0, 51.7, 90.3, 135.3, 180.3, 225.3 }) shots.Add(Tuple.Create("t" + at, (Scene)(3 + (int)at % 4), View.Movie, at, 0));
+                shots.Add(Tuple.Create("t47", Scene.Spectrum, View.Clock, 47.0, 0));
             }
             if (Environment.GetEnvironmentVariable("DECK_ANIM") == "1")
             {
@@ -1750,7 +1771,7 @@ namespace RetroDeck
                     }
                     analyzer.Update(48000, 1.0 / 60);
                     Draw(new Frame { Track = track, Audio = analyzer, Scene = shot.Item2, View = shot.Item3,
-                        Time = t, Delta = 1f / 60, TrackAge = shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, SleepLeft = shot.Item1 == "9-night" ? 1380 : -1, AlarmOn = shot.Item1[0] == '9', Ringing = shot.Item1 == "9-ring", AlarmText = "06:45", AlarmTime = 405, AlarmAt = 0, AlarmDays = Alarm.Days[1], AlarmWith = "Demo FM", AlarmNote = Remaining(TimeSpan.FromMinutes(452)),
+                        Time = t, Delta = 1f / 60, TrackAge = shot.Item1[0] == 't' ? shot.Item4 - (89 - n) / 60.0 : shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, SleepLeft = shot.Item1 == "9-night" ? 1380 : -1, AlarmOn = shot.Item1[0] == '9', Ringing = shot.Item1 == "9-ring", AlarmText = "06:45", AlarmTime = 405, AlarmAt = 0, AlarmDays = Alarm.Days[1], AlarmWith = "Demo FM", AlarmNote = Remaining(TimeSpan.FromMinutes(452)),
                         Eq = Equalizer.Presets[2], EqAt = 6, EqOn = true, EqName = Equalizer.Names[2], Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 3.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' ? shot.Item5 : 0,
                         Intro = shot.Item1[0] == 'i' ? shot.Item1[1] - '0' : 1, Outro = shot.Item1[0] == 'o' ? shot.Item1[1] - '0' : 1,
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });

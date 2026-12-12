@@ -109,12 +109,13 @@ namespace RetroDeck
                 }
         }
 
-        void Pine(int x, int ground, int tall, float rim)
+        void Pine(int root, int ground, int tall, float rim)
         {
             byte before = ink;
             for (int j = 0; j < tall; j++)
             {
                 int half = j < tall - 2 ? (j % 3) + j / 4 : 0, y = ground - tall + j;
+                int x = root + (int)Math.Round(Sway * 1.4 * Math.Max(0, 1 - j / (tall * 0.7)));         // the tips nod with the beat
                 ink = Glow;
                 for (int i = -half; i <= half; i++) Set(x + i, y, ((i + j) & 1) == 0 ? rim * 0.28f : 0.02f);
                 Set(x - half, y, rim); if (j % 3 == 0) { ink = Silver; Set(x - half, y, rim); }
@@ -203,7 +204,7 @@ namespace RetroDeck
             ink = Silver;
             for (int n = 0; n < 5; n++)
             {
-                int bx = (int)(x + t * 13 - n * 7), by = (int)(y + (n % 2 == 0 ? n : -n) * 1.2 + Math.Sin(t * 1.4 + n) * 1.2), flap = (int)Math.Round(Math.Sin(t * 11 + n * 1.7));
+                int bx = (int)(x + t * 13 - n * 7), by = (int)(y + (n % 2 == 0 ? n : -n) * 1.2 + Math.Sin(t * 1.4 + n) * 1.2 - Kick * 2), flap = (int)Math.Round(Math.Sin(Dance * 13 + n * 1.7));
                 Dot(bx, by, v); Dot(bx - 1, by - flap, v); Dot(bx + 1, by - flap, v); Dot(bx - 2, by - flap, v * 0.6f); Dot(bx + 2, by - flap, v * 0.6f);
             }
             ink = Glow;
@@ -265,7 +266,7 @@ namespace RetroDeck
             for (int x = 60; x < 150; x++) if (alpine[x] > alpine[best]) best = x;
             Beacon(best, ground - (int)alpine[best] - 1, 0.35 + a.Bass * 0.65);
             Forest(3, 59, 0.62f, 205, 232);
-            Hut(210, 60, 0.75 + 0.25 * a.Energy, t, 1);
+            Hut(210, 60, 0.6 + 0.4 * Kick, t, 1);
         }
     }
 }

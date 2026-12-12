@@ -29,7 +29,9 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Song recognition for stations that do not tell what they play (needs your own AudD key)
 - Ten band equalizer with presets for your own music and the radio
 - Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
-- Eight color themes, six start and six end animations about the summit, smooth up to 180+ fps
+- Everything moves with the beat: palms, street lamps, lighthouse, fish and stars
+- The song title comes back over the visualizers every now and then, each time with another movement
+- Sixteen color themes, three of them in motion (northern lights, rainbow, dance floor), six start and six end animations about the summit, smooth up to 180+ fps
 - Updates itself from GitHub releases
 
 ## Screenshots
@@ -108,6 +110,7 @@ compiler that comes with Windows.
 | `A` | Automatic show: changes the visualizer by itself and always shows the song |
 | `H` | Which song is on the radio? |
 | `D`, `C` | Display mode, color |
+| `I` | Song title over the visualizers: every 20, 45 or 90 seconds, for new songs only, always, never |
 | `Home` | Standard screen: the song with its spectrum (PeakDeck starts with it) |
 | `+`, `-`, drag the lower right corner | Window size |
 | `T` or the pin button | Overlay: stay on top of other windows |

@@ -71,7 +71,7 @@ namespace RetroDeck
             {
                 int h = Hash(i * 31 + 5);
                 double x = Fraction(h % 997 / 997.0 + t * (0.004 + h % 7 * 0.0012)) * W, y = 6 + Fraction(h / 7 % 613 / 613.0 - t * 0.012) * 56;
-                Dot((int)(x + Math.Sin(t * 0.8 + i) * 2), (int)y, (float)(0.18 + 0.16 * Math.Sin(t * 2 + i)));
+                Dot((int)(x + Math.Sin(t * 0.8 + i) * 2), (int)y, (float)(0.18 + 0.16 * Math.Sin(t * 2 + i) + (i % 4 == Count % 4 ? 0.55 * Kick : 0)));
             }
             ink = Glow;
         }
@@ -159,7 +159,7 @@ namespace RetroDeck
             ink = Silver;
             for (int i = 0; i < 9; i++)
             {
-                double p = Fraction(t * 0.45 + i / 9.0), by = y - 9 - p * 26;
+                double p = Fraction(Dance * 0.45 + i / 9.0), by = y - 9 - p * 26;
                 if (by > 3) Dot((int)(x - 26 - p * 12 + Math.Sin(p * 14 + i) * 2), (int)by, (float)(0.85 - p * 0.6));
             }
             Diver(t);
@@ -260,7 +260,7 @@ namespace RetroDeck
                 int h = Hash(i * 17 + 2), root = i * 12 + h % 7, tall = 5 + h % 5 + (int)(a.Level[(i * 3 + 2) % 32] * 17);
                 for (int j = 0; j < tall; j++)
                 {
-                    double sway = Math.Sin(t * 1.4 + i + j * 0.25) * j * 0.16;
+                    double sway = (Math.Sin(t * 1.4 + i + j * 0.25) * 0.12 + Sway * 0.11) * j;
                     ink = Glow;
                     Set((int)Math.Round(root + sway), H - 1 - j, 0.28f + 0.3f * j / tall);
                     if (j % 3 == 1) Set((int)Math.Round(root + sway) + ((j / 3 & 1) == 0 ? 1 : -1), H - 1 - j, 0.35f);
@@ -290,7 +290,7 @@ namespace RetroDeck
                 fishX[i] += fishVx[i] * step; fishY[i] = Math.Max(5, Math.Min(H - 5, fishY[i] + fishVy[i] * step));
                 double speed = Math.Sqrt(fishVx[i] * fishVx[i] + fishVy[i] * fishVy[i]) + 0.01, cx = fishVx[i] / speed, cy = fishVy[i] / speed;
                 // the flanks flash silver when a fish turns into the light
-                float flash = (float)Math.Pow(Math.Abs(Math.Sin(Math.Atan2(cy, cx) * 1.5 + t * 1.3 + i * 0.05)), 5);
+                float flash = (float)Math.Pow(Math.Abs(Math.Sin(Math.Atan2(cy, cx) * 1.5 + t * 1.3 + i * 0.05)), 5) + (i % 3 == Count % 3 ? 0.6f * Kick : 0);
                 int size = 3 + h % 3;
                 for (int k = 0; k < size; k++)
                 {
@@ -378,7 +378,7 @@ namespace RetroDeck
                 ink = Silver;
                 Line(vx + Math.Cos(ang) * k * 190, vy + Math.Sin(ang) * k * 95, vx + Math.Cos(ang) * k2 * 190, vy + Math.Sin(ang) * k2 * 95, (float)(z * 0.95));
             }
-            Glider(128 + Math.Sin(t * 0.7) * 26 + (vx - 128) * 0.3, 46 + Math.Sin(t * 1.1) * 4, 0.85, Math.Cos(t * 0.7) * 0.32, a.Bass);
+            Glider(128 + Math.Sin(t * 0.7) * 26 + (vx - 128) * 0.3, 46 + Math.Sin(t * 1.1) * 4, 0.85, Math.Cos(t * 0.7) * 0.32, Math.Max(a.Bass * 0.5f, Kick));
             ink = Glow;
         }
 
@@ -428,7 +428,7 @@ namespace RetroDeck
                 int count = GridColumns * 2 + 1;
                 var sx = new double[count];
                 var sy = new double[count];
-                float v = (float)Math.Min(1, 0.10 + 1.0 * Math.Pow(1 - z / (GridRows + 1.2), 2.6));
+                float v = (float)Math.Min(1, (0.10 + 1.0 * Math.Pow(1 - z / (GridRows + 1.2), 2.6)) * (0.8 + 0.4 * Kick));
                 for (int i = 0; i < count; i++)
                 {
                     int c = i - GridColumns;
@@ -455,7 +455,7 @@ namespace RetroDeck
                     }
                 lastX = sx; lastY = sy;
             }
-            Glider(128 + Math.Sin(t * 0.6) * 16, 48 + Math.Sin(t * 1.3) * 2.5, 0.75, Math.Cos(t * 0.6) * 0.28, a.Bass);
+            Glider(128 + Math.Sin(t * 0.6) * 16, 48 + Math.Sin(t * 1.3) * 2.5, 0.75, Math.Cos(t * 0.6) * 0.28, Math.Max(a.Bass * 0.5f, Kick));
             ink = Glow;
         }
 
@@ -545,7 +545,7 @@ namespace RetroDeck
                     if (r > radius) continue;
                     double ang = Math.Atan2(dy, dx);
                     ink = Silver;
-                    if (r > radius - 1.1) { Set(x, y, 0.8f); continue; }
+                    if (r > radius - 1.1) { Set(x, y, 0.6f + 0.4f * Kick); continue; }
                     if (r < 1.2) { Set(x, y, 1f); continue; }
                     if (r < label)
                     {
@@ -585,7 +585,7 @@ namespace RetroDeck
             const int x0 = 3, y0 = 1, w = 98, h = 62;
             ink = Silver;
             Pill(x0, y0, w, h, 5, 0.13f);
-            RoundFrame(x0, y0, w, h, 5, 0.85f);
+            RoundFrame(x0, y0, w, h, 5, 0.6f + 0.4f * Kick);
             foreach (int sx in new[] { x0 + 4, x0 + w - 6 }) foreach (int sy in new[] { y0 + 4, y0 + h - 6 }) { Rect(sx, sy, 2, 2, 0.75f); Set(sx + 1, sy, 0.2f); }
             // the paper label with two stripes in the colour of the display
             Pill(x0 + 9, y0 + 5, w - 18, 38, 3, 0.80f);
@@ -654,7 +654,7 @@ namespace RetroDeck
                     double ang = Math.Atan2(dy, dx);
                     if (r < 3.6) continue;                                          // the hole
                     ink = Silver;
-                    if (r > radius - 1 || r < 4.6 || Math.Abs(r - 9.5) < 0.5) { Set(x, y, 0.9f); continue; }
+                    if (r > radius - 1 || r < 4.6 || Math.Abs(r - 9.5) < 0.5) { Set(x, y, 0.65f + 0.35f * Kick); continue; }
                     if (r < 9.5) { Set(x, y, 0.16f + (float)Math.Pow(Math.Abs(Math.Cos(ang - 0.6)), 6) * 0.5f); continue; }
                     // the light splits into colours: three wedges next to each other, standing still
                     double spread = 0.10 + 0.04 * a.Bass, w0 = ang + 0.15 * Math.Sin(t * 0.6);

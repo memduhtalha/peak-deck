@@ -347,7 +347,7 @@ namespace RetroDeck
             Number(f.Blink ? now : now.Replace(':', ' '), 254 - DigitWidth(now), 0, 0.8f);
 
             const int x = 53;
-            if (cover != null) { DrawCover(3, 10, 43); ink = Silver; RoundFrame(2, 9, 45, 45, 2, 0.35f); ink = Glow; }
+            if (cover != null) { DrawCover(3, 10, 43); ink = Silver; RoundFrame(2, 9, 45, 45, 2, 0.3f + 0.6f * Kick); ink = Glow; }
             else Record(24.5, 31.5, 22, tr.Playing ? f.Time : 0, tr.Playing ? f.Audio.Bass : 0);
             // a new song slides in, the artist a moment later
             double late = 1 - Ease(f.TrackAge / 0.45), later = 1 - Ease((f.TrackAge - 0.12) / 0.45);
@@ -414,17 +414,7 @@ namespace RetroDeck
             if (f.Scene == Scene.Clips) PlayClip(f);
             else Draw(f.Scene, f.Audio, f.Time, f.Delta, 2, 2, 252, 60);
             ink = Glow;
-            // the title slides in for a few seconds after each new song
-            bool always = f.Titles == 1;
-            if (f.Track != null && f.Titles != 2 && (always || f.TrackAge < 7) && (f.Scene != Scene.Cover || (always && f.Style % CoverStyles.Length == 0)) && (always || !(f.Scene == Scene.Clips && f.Clip != null && f.Clip.Meter)))
-            {
-                double slide = always ? Math.Min(1, f.TrackAge * 3 + 1) : Math.Min(1, Math.Min(f.TrackAge * 3, (7 - f.TrackAge) * 3));
-                int y = (int)Math.Round(-16 + 16 * Ease(slide));
-                Rect(0, y, W, 15, 0f);
-                ink = Silver;
-                Rect(0, y + 14, W, 1, 0.45f);
-                Banner(f.Track, y - 1, f.TrackAge);
-            }
+            Titles(f, false);
         }
 
         // Queue: a header and four rows, the chosen one inverted.
@@ -550,6 +540,7 @@ namespace RetroDeck
                 Rect(9 + i * 4, 63 - tall, 3, tall, i == (int)(s * 60) ? 1f : on ? 0.7f : 0.1f);
             }
             ink = Glow;
+            if (!f.Ringing) Titles(f, true);
         }
 
         // ---------- changes of picture ----------

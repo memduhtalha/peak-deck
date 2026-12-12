@@ -499,7 +499,7 @@ namespace RetroDeck
             byte before = ink;
             ink = Silver;
             for (int i = 0; i < count; i++)
-                Dot(Hash(i * 3 + 1) % W, Hash(i * 5 + 2) % height, strength * (0.15f + 0.7f * (float)Math.Abs(Math.Sin(t * (0.8 + Hash(i) % 5 * 0.3) + i))));
+                Dot(Hash(i * 3 + 1) % W, Hash(i * 5 + 2) % height, strength * (0.15f + 0.7f * (float)Math.Abs(Math.Sin(t * (0.8 + Hash(i) % 5 * 0.3) + i)) + ((i + Count) % 3 == 0 ? 0.6f * Kick : 0)));
             ink = before;
         }
 
@@ -507,6 +507,7 @@ namespace RetroDeck
         {
             byte before = ink;
             ink = Silver;
+            Glare(cx, cy, r + 2 + Kick * 5, v * (0.16f + 0.4f * Kick));
             for (int y = -r; y <= r; y++)
                 for (int x = -r; x <= r; x++)
                     if (x * x + y * y <= r * r + r / 2 && (x - r / 2) * (x - r / 2) + (y + r / 3) * (y + r / 3) > r * r * 0.72)
@@ -529,7 +530,7 @@ namespace RetroDeck
             const int horizon = 33;
             for (int y = 2; y < horizon; y += 2) for (int x = (y / 2) % 2; x < W; x += 2) Set(x, y, 0.16f * (float)(y * y) / (horizon * horizon));
             Stars(t, 16, 34, 0.7f);
-            double sr = 25 + a.Bass * 3;
+            double sr = 24.5 + a.Bass * 2 + Kick * 2.5;
             for (int y = Math.Max(0, (int)(horizon + 3 - sr)); y < horizon; y++)
             {
                 int below = y - (horizon - 17);
@@ -584,7 +585,7 @@ namespace RetroDeck
             }
             RoadSide(t, horizon);
             // the car from behind
-            int cx = 128 + (int)Math.Round(Math.Sin(t * 0.8) * 12), cy = 42 + (a.Bass > 0.75f ? 1 : 0);
+            int cx = 128 + (int)Math.Round(Math.Sin(t * 0.8) * 12), cy = 42 + (Kick > 0.5f ? 1 : 0);
             ink = Silver;
             Polygon(new double[] { cx - 9, cx + 10, cx + 15, cx - 14 }, new double[] { cy, cy, cy + 7, cy + 7 }, 0.75f);
             Polygon(new double[] { cx - 7, cx + 8, cx + 11, cx - 10 }, new double[] { cy + 2, cy + 2, cy + 6, cy + 6 }, 0.03f);
@@ -634,7 +635,7 @@ namespace RetroDeck
                         for (int wx = 2; wx < bw - 2; wx += 3)
                         {
                             int wh = Hash(k * 613 + wx * 71 + (ground - wy) * 37 + layer);
-                            if (wh % 3 == 0 || (wh % 11 == 0 && Math.Sin(t * 2.5 + wh) > 0.5)) Rect(x + wx, wy, layer == 2 ? 2 : 1, 1, 0.14f + layer * 0.28f);
+                            if (wh % 3 == 0 || (wh % 11 == 0 && Math.Sin(t * 2.5 + wh) > 0.5) || wh % 7 == Count % 7) Rect(x + wx, wy, layer == 2 ? 2 : 1, 1, (wh % 3 == 0 ? 0.14f + layer * 0.28f : 0.08f) + (wh % 7 == Count % 7 ? 0.5f * Kick : 0));
                         }
                 }
             }
@@ -647,7 +648,7 @@ namespace RetroDeck
             StreetLamps(drive * 1.6, ground + 2);
             ink = Glow;
             // the car: a low chrome coupe, bouncing on the bass
-            int cx = 92, cy = 48 - (a.Bass > 0.7f ? 1 : 0);
+            int cx = 92, cy = 48 - (Kick > 0.45f ? 1 : 0);
             for (int i = 0; i < 64; i++)                           // headlight beam
                 for (int j = -i / 9 - 1; j <= i / 7 + 1; j++) if (((i + j) & 1) == 0) { ink = Silver; Dot(cx + 30 + i, cy + 4 + j, 0.42f * (1 - i / 64f)); }
             ink = Silver;
@@ -685,7 +686,7 @@ namespace RetroDeck
                 double z = (road + i / (double)rings) % 1.0, k = z * z * z;
                 double hw = 7 + k * 190, hh = 3.5 + k * 62;
                 double cx = 128 + (vx - 128) * (1 - k), cy = 32 + (vy - 32) * (1 - k);
-                float v = (float)(0.08 + 0.85 * z) * (0.45f + 0.55f * a.Level[(i * 3) % 32]);
+                float v = (float)(0.08 + 0.85 * z) * (0.40f + 0.50f * a.Level[(i * 3) % 32] + 0.35f * Kick);
                 double lx = 0, ly = 0;
                 int steps = 26 + (int)(hw * 0.6), thick = 1 + (int)(k * 3);
                 for (int d = 0; d < thick; d++)
@@ -701,7 +702,7 @@ namespace RetroDeck
                 ink = Silver;
                 double lamp = cy + hh * 0.55 - hh * 1.5;
                 int lw = 1 + (int)(k * 13);
-                Rect((int)(cx - lw), (int)lamp + 1, lw * 2 + 1, 1 + (int)(k * 2), (float)(0.35 + 0.65 * z));
+                Rect((int)(cx - lw), (int)lamp + 1, lw * 2 + 1, 1 + (int)(k * 2), (float)((0.35 + 0.65 * z) * (0.65 + 0.35 * Kick)));
                 ink = Glow;
             }
             // floor: silver edges, lane dashes
@@ -927,7 +928,7 @@ namespace RetroDeck
             {
                 DrawCover(97, 1, 62);
                 ink = Silver;
-                RoundFrame(95, 0, 66, 64, 4, 0.55f);
+                RoundFrame(95, 0, 66, 64, 4, 0.4f + 0.6f * Kick);
             }
             else Record(128, 32, 31, t, a.Bass);
             ink = Glow;
