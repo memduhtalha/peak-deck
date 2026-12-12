@@ -40,7 +40,9 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 |---|---|
 | ![Cover](docs/screens/cover.png) | ![Clock](docs/screens/clock.png) |
 
-![Queue](docs/screenshot-queue.png)
+| Spectrum | Queue |
+|---|---|
+| ![Spectrum](docs/screens/spectrum.png) | ![Queue](docs/screenshot-queue.png) |
 
 ![Start animation](docs/screens/start.png)
 

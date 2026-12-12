@@ -41,7 +41,9 @@ und einem Lautstärkeregler.
 |---|---|
 | ![Cover](docs/screens/cover.png) | ![Uhr](docs/screens/clock.png) |
 
-![Warteliste](docs/screenshot-queue.png)
+| Spektrum | Warteliste |
+|---|---|
+| ![Spektrum](docs/screens/spectrum.png) | ![Warteliste](docs/screenshot-queue.png) |
 
 ![Start-Animation](docs/screens/start.png)
 
