@@ -47,7 +47,7 @@ namespace RetroDeck
         }
 
         // Call when the scene or view changes: the new picture wipes in.
-        public void Wipe() { Array.Copy(shown, previous, shown.Length); Array.Copy(shownTone, previousTone, tone.Length); wipe = 0; wipeStyle = (wipeStyle + 1 + rnd.Next(5)) % 6; }
+        public void Wipe() { Array.Copy(shown, previous, shown.Length); Array.Copy(shownTone, previousTone, tone.Length); wipe = 0; wipeStyle = (wipeStyle + 1 + rnd.Next(6)) % 7; }
 
         // ---------- drawing tools ----------
         void Dot(int x, int y, float v)
@@ -340,9 +340,9 @@ namespace RetroDeck
             string now = DateTime.Now.ToString("HH:mm");
             Number(f.Blink ? now : now.Replace(':', ' '), 254 - DigitWidth(now), 0, 0.8f);
 
-            const int x = 36;
-            if (cover != null) DrawCover(2, 10, 29);
-            else Record(16.5, 24.5, 14.5, tr.Playing ? f.Time : 0, tr.Playing ? f.Audio.Bass : 0);
+            const int x = 53;
+            if (cover != null) { DrawCover(3, 10, 43); ink = Silver; RoundFrame(2, 9, 45, 45, 2, 0.35f); ink = Glow; }
+            else Record(24.5, 31.5, 22, tr.Playing ? f.Time : 0, tr.Playing ? f.Audio.Bass : 0);
             // a new song slides in, the artist a moment later
             double late = 1 - Ease(f.TrackAge / 0.45), later = 1 - Ease((f.TrackAge - 0.12) / 0.45);
             int inX = x + (int)(late * 70), inX2 = x + (int)(later * 70);
@@ -352,7 +352,7 @@ namespace RetroDeck
             Marquee(tr.Artist, 11, false, inX2, 23, W - 2 - inX2, (float)(0.85 * (1 - later)), f.TrackAge);
 
             if (!IsMeter(f.Scene)) style = f.MeterStyle;       // the small spectrum keeps its own style
-            Draw(IsMeter(f.Scene) ? f.Scene : Scene.Spectrum, f.Audio, f.Time, f.Delta, 2, 41, 252, 12);
+            Draw(IsMeter(f.Scene) ? f.Scene : Scene.Spectrum, f.Audio, f.Time, f.Delta, x, 38, 254 - x, 16);
             ink = Silver;
 
             double pos = tr.Now();
@@ -559,6 +559,7 @@ namespace RetroDeck
                 case 3: return W - 1 - Math.Abs(x * 2 - W + 1);                 // closes from the sides
                 case 4: return (x + y / 2) % 32 * 8;                            // slanted blinds
                 case 5: return Math.Min(255, (int)(Math.Sqrt((x - 128) * (x - 128) / 4.0 + (y - 32) * (y - 32)) * 3.5));    // circle
+                case 6: return Math.Max(0, Math.Min(255, (H - y) * 6 - (H - middle.Top[x]) * 3 + 40));     // a mountain rises
                 default: return x;
             }
         }

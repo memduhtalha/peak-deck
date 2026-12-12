@@ -6,7 +6,7 @@ namespace RetroDeck
 {
     public partial class Oel
     {
-        public static readonly string[] SpectrumStyles = { "Bars|Balken", "Mirror|Spiegel", "Waterfall|Wasserfall", "Curve|Kurve", "Rain|Regen", "Fan|Fächer", "Circle|Kreis", "Sparks|Funken", "Peaks|Gipfel" };
+        public static readonly string[] SpectrumStyles = { "Bars|Balken", "Mirror|Spiegel", "Waterfall|Wasserfall", "Curve|Kurve", "Rain|Regen", "Fan|Fächer", "Circle|Kreis", "Sparks|Funken", "Wire waves|Drahtwellen", "Alps|Alpen" };
         public static readonly string[] ScopeStyles = { "Wave|Welle", "Stereo", "XY figure|XY-Figur" };
         int style;
         class Spark { public float X, Y, Vx, Vy, Life; }
@@ -43,6 +43,7 @@ namespace RetroDeck
             else if (k == 6 && !small) Burst(a, dt);
             else if (k == 7) Sparks(a, x0, y, bar, h, dt);
             else if (k == 8) Ridges(a, dt);
+            else if (k == 9 && !small) Alps(a, now, dt);
             else Bars(a, x0, y, bar, h);
         }
 
@@ -396,6 +397,7 @@ namespace RetroDeck
             if (a.VuL > 0.9f) lampL = 0.5; if (a.VuR > 0.9f) lampR = 0.5;
             lampL -= dt; lampR -= dt;
             if (h < 30) { LedMeters(x, y, w); return; }
+            ScaleBulbs(a);
             string[] marks = { "-20", "-10", "-5", "0", "+3" };
             double[] at = { 0, 0.3, 0.55, 0.75, 1 };
             for (int ch = 0; ch < 2; ch++)
@@ -537,6 +539,8 @@ namespace RetroDeck
                 ink = Glow;
                 Rect(128 - half, y, half * 2, 1, 0.95f - 0.5f * (y - (horizon + 3 - (float)sr)) / (float)sr);
             }
+            Place(range, 0, 0, 0.75, 99, 1);
+            Birds(t % 34, 6, 12, 0.7f);
             // the skyline leaves the sun free; its roofs bob with the music
             for (int i = 0; i < 27; i++)
             {
@@ -578,6 +582,7 @@ namespace RetroDeck
                 double z = (road + i / 4.0) % 1.0, z2 = Math.Min(1, z + 0.09);
                 Line(128, horizon + z * z * (H - horizon), 128, horizon + z2 * z2 * (H - horizon), (float)(0.3 + z * 0.65));
             }
+            RoadSide(t, horizon);
             // the car from behind
             int cx = 128 + (int)Math.Round(Math.Sin(t * 0.8) * 12), cy = 42 + (a.Bass > 0.75f ? 1 : 0);
             ink = Silver;
@@ -603,6 +608,7 @@ namespace RetroDeck
             drive += dt * (14 + a.Energy * 46);
             Stars(t, 26, 44, 0.8f);
             Moon(214, 12, 9, 0.95f);
+            Plane(t, 8);
             for (int layer = 0; layer < 3; layer++)
             {
                 int cell = 22 - layer * 4;
@@ -638,6 +644,7 @@ namespace RetroDeck
             for (int x = -(int)(drive * 1.6 % 14); x < W; x += 14) Rect(x, ground + 2, 1, 4, 0.35f);
             Rect(0, ground + 2, W, 1, 0.3f);
             for (int x = -(int)(drive * 3.2 % 36); x < W; x += 36) Rect(x, 60, 18, 1, 0.7f);
+            StreetLamps(drive * 1.6, ground + 2);
             ink = Glow;
             // the car: a low chrome coupe, bouncing on the bass
             int cx = 92, cy = 48 - (a.Bass > 0.7f ? 1 : 0);
@@ -707,6 +714,7 @@ namespace RetroDeck
                 for (int d = 0; d <= (int)(k * 2); d++)
                     Line(vx + (128 - vx) * k + d, vy + 2 + (floor - vy - 2) * k, vx + (128 - vx) * k2 + d, vy + 2 + (floor - vy - 2) * k2, (float)(0.3 + 0.7 * z));
             }
+            TunnelLife(vx, vy, floor, t);
             // tail lights of the car ahead
             ink = Hot;
             double far = 0.10 + 0.05 * Math.Sin(t * 0.5);
@@ -722,6 +730,8 @@ namespace RetroDeck
             const int horizon = 44;
             Stars(t, 20, 34, 0.7f);
             Moon(226, 10, 7, 0.95f);
+            Searchlights(t, horizon);
+            Airship(t);
             for (int b = 0; b < 32; b++)
             {
                 int x = b * 8, height = 4 + Hash(b) % 5 + (int)(a.Level[b] * 32);
@@ -757,6 +767,7 @@ namespace RetroDeck
                 for (int i = -half; i <= half; i++) Dot(226 + i + (int)(Math.Sin(t * 2.4 + dy) * 1.5), horizon + dy, 0.5f);
             }
             Rect(0, horizon, W, 1, 0.65f);
+            Ferry(t, horizon);
             ink = Glow;
         }
 
@@ -796,6 +807,9 @@ namespace RetroDeck
             for (int y = 20; y < sea; y += 2) for (int x = (y / 2) % 2; x < W; x += 2) Set(x, y, 0.12f * (y - 20) / (sea - 20));
             Stars(t, 34, 46, 0.8f);
             Moon(214, 13, 10, 1f);
+            ShootingStar((t % 13) / 0.9, 190, 4);
+            Lighthouse(t, sea + 2);
+            SailBoat(t, sea + 1);
             for (int d = 0; d < 3; d++)
             {
                 double period = 4.4, phase = ((t + d * 1.47) % period) / period;
@@ -857,6 +871,7 @@ namespace RetroDeck
                 Line((bx + x * 3) / 4, (by + y * 3) / 4, x, y, v);
                 if (starZ[i] < 0.28f) Dot((int)x, (int)y + 1, v);
             }
+            PassingPlanet(now);
             // a soft glow in the distance that breathes with the bass
             double r0 = 4 + a.Bass * 10;
             for (int y = 18; y < 46; y++)

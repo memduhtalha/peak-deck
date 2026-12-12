@@ -225,7 +225,12 @@ namespace RetroDeck
 
         void WatchNight()
         {
-            if (closingAt >= 0) return;
+            if (closingAt >= 0)
+            {
+                // the sound says goodbye together with the picture
+                if (Own) sound.Fade = Math.Min(sound.Fade, Math.Max(0, 1 - (clock.Elapsed.TotalSeconds - closingAt) / (Oel.OutroLength - 0.4)));
+                return;
+            }
             if (radio.On) radio.Watch();
             double t = clock.Elapsed.TotalSeconds;
             if (sleepAt >= 0)
@@ -515,7 +520,7 @@ namespace RetroDeck
 
         void Sign(string[] rows, int x, int y, float v)
         {
-            for (int j = 0; j < rows.Length; j++) for (int i = 0; i < rows[j].Length; i++) if (rows[j][i] == '1') Set(x + i, y + j, v);
+            for (int j = 0; j < rows.Length; j++) for (int i = 0; i < rows[j].Length; i++) if (rows[j][i] == '1' || rows[j][i] == '#') Set(x + i, y + j, v);
         }
 
         // hours, minutes, days, what it plays

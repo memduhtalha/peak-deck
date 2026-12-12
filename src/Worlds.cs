@@ -162,6 +162,7 @@ namespace RetroDeck
                 double p = Fraction(t * 0.45 + i / 9.0), by = y - 9 - p * 26;
                 if (by > 3) Dot((int)(x - 26 - p * 12 + Math.Sin(p * 14 + i) * 2), (int)by, (float)(0.85 - p * 0.6));
             }
+            Diver(t);
             SeaFloor(a, t, 6);
         }
 
@@ -185,6 +186,7 @@ namespace RetroDeck
         void Jellyfish(Analyzer a, double t, float dt)
         {
             Water(a, t, 74);
+            Angler(t);
             double[] place = { 34, 222, 92, 170, 128, 62 }, size = { 0.42, 0.5, 0.62, 0.72, 1.0, 0.36 };
             foreach (int i in new[] { 5, 0, 1, 2, 3, 4 })
             {
@@ -252,6 +254,7 @@ namespace RetroDeck
         void School(Analyzer a, double t, float dt)
         {
             Water(a, t, 70);
+            Wreck(t);
             for (int i = 0; i < 22; i++)                   // seaweed, as tall as its band is loud
             {
                 int h = Hash(i * 17 + 2), root = i * 12 + h % 7, tall = 5 + h % 5 + (int)(a.Level[(i * 3 + 2) % 32] * 17);
@@ -375,6 +378,7 @@ namespace RetroDeck
                 ink = Silver;
                 Line(vx + Math.Cos(ang) * k * 190, vy + Math.Sin(ang) * k * 95, vx + Math.Cos(ang) * k2 * 190, vy + Math.Sin(ang) * k2 * 95, (float)(z * 0.95));
             }
+            Glider(128 + Math.Sin(t * 0.7) * 26 + (vx - 128) * 0.3, 46 + Math.Sin(t * 1.1) * 4, 0.85, Math.Cos(t * 0.7) * 0.32, a.Bass);
             ink = Glow;
         }
 
@@ -388,6 +392,7 @@ namespace RetroDeck
         {
             const int horizon = 27;
             Stars(t, 26, 40, 0.7f);
+            ShootingStar((t % 11) / 0.8, 246, 2);
             // a planet with a ring hangs over the horizon
             double px0 = 128 + Math.Sin(t * 0.07) * 20, py0 = 15, radius = 12 + a.Bass * 1.5;
             PlanetRing(px0, py0, radius, t, false);
@@ -450,6 +455,7 @@ namespace RetroDeck
                     }
                 lastX = sx; lastY = sy;
             }
+            Glider(128 + Math.Sin(t * 0.6) * 16, 48 + Math.Sin(t * 1.3) * 2.5, 0.75, Math.Cos(t * 0.6) * 0.28, a.Bass);
             ink = Glow;
         }
 

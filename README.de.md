@@ -21,11 +21,12 @@ und einem Lautstärkeregler.
 - Titel, Interpret, Cover und Fortschritt von allem, was Windows als Wiedergabe meldet
 - Warteliste, Suche und zuletzt gespielt für Apple Music und Spotify
 - Drehknopf für die Lautstärke des Players
-- Visualisierungen, die nur den Player hören: neun Spektrum-Stile, VU-Meter, Oszilloskop, Filme
+- Visualisierungen, die nur den Player hören: zehn Spektrum-Stile, VU-Meter, Oszilloskop, Filme
 - Gehäuse in Silber oder Rauchchrom (Menü: *Gehäuse*), beim dunklen leuchten die Tasten in der Displayfarbe
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
 - Songerkennung für Sender, die keinen Titel anzeigen (braucht einen eigenen AudD-Schlüssel)
+- Sechs Start- und sechs End-Animationen rund um den Gipfel
 - Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
 - Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
 - Acht Farben, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
@@ -73,7 +74,13 @@ und einem Lautstärkeregler.
 |---|---|
 | ![Spektrum](docs/screens/spectrum.png) | ![Warteliste](docs/screenshot-queue.png) |
 
-![Start-Animation](docs/screens/start.png)
+| Alpen | Einschalten: Zündung |
+|---|---|
+| ![Alpen](docs/screens/alps.png) | ![Zündung](docs/screens/ignition.png) |
+
+| Einschalten: Gipfel | Ausschalten: Sonnenuntergang an der Hütte |
+|---|---|
+| ![Gipfel](docs/screens/start.png) | ![Sonnenuntergang an der Hütte](docs/screens/sunset.png) |
 
 ## Installation
 
@@ -100,9 +107,10 @@ C#-Compiler, der in Windows steckt.
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
 | `H` | Welcher Song läuft im Radio? |
 | `D`, `C` | Anzeigemodus, Farbe |
+| `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PeakDeck) |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
-| `Esc` zweimal | Ausschalten |
+| `Esc` zweimal | Ausschalten (noch einmal: End-Animation überspringen) |
 
 Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VIS` zeigt die nächste
 Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` öffnet
@@ -153,6 +161,7 @@ Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, K
 - `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast.
 - Im Menü gibt es Sender nach Land und Musikrichtung.
 
+Sender, die in kleinen Stücken senden (HLS), bekommen bis zu einer halben Minute Programm als Reserve.
 Bricht die Verbindung ab, verbindet sich PeakDeck von selbst neu und versucht es, bis der Sender wieder da ist.
 
 **Welcher Song ist das?** PeakDeck zeigt den Titel, wenn der Sender ihn mitschickt. Bei KRAL FM und

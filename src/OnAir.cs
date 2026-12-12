@@ -24,6 +24,8 @@ namespace RetroDeck
         DateTime opened, nextTry;
         volatile string detour;                 // a newer address from the directory, when the old one is dead
         public int Reconnects;
+        Feed feed;                              // fetches stations that send in small pieces
+        bool plain;                             // ... but not this one: Windows has to play it
 
         void Connect()
         {
@@ -32,7 +34,10 @@ namespace RetroDeck
             opened = DateTime.UtcNow;
             nextTry = DateTime.MinValue;
             Action lost = () => { if (mine == turn) broken = true; };       // a station never ends by itself
-            sound.Open(detour ?? Station.Url, true, 0, true, lost, lost);
+            string address = detour ?? Station.Url;
+            if (feed != null) { if (feed.Unfit) plain = true; feed.Close(); feed = null; }
+            if (!plain && Feed.IsPlaylist(address)) try { feed = new Feed(address); address = feed.Address; } catch (System.Net.Sockets.SocketException) { }
+            sound.Open(address, true, 0, true, lost, lost);
         }
 
         // Called a few times per second, also while the display rests.
@@ -42,8 +47,8 @@ namespace RetroDeck
             var now = DateTime.UtcNow;
             bool open = sound.Sounding && !broken;
             double silence = sound.Silence;
-            quiet = !open || silence > 4;
-            if (open && silence < 7)
+            quiet = !open || silence > 3;
+            if (open && silence < 5)
             {
                 if (silence < 1) heard = true;
                 if ((now - opened).TotalSeconds > 20 && silence < 1) attempts = 0;

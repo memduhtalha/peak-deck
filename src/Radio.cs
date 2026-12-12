@@ -114,7 +114,7 @@ namespace RetroDeck
             if (station == null) return;
             bool other = Station == null || Station.Url != station.Url;
             Station = station;
-            playing = true; failed = false; quiet = true; heard = false; attempts = 0; detour = null;
+            playing = true; failed = false; quiet = true; heard = false; attempts = 0; detour = null; plain = false;
             if (other) { icon = null; iconId--; }
             NewStation();
             Connect();
@@ -136,6 +136,7 @@ namespace RetroDeck
             failed = true;
             playing = false;
             Message = "STATION IS SILENT|SENDER STUMM";
+            if (feed != null) { feed.Close(); feed = null; }
             sound.Stop();
             ShowOutside();
         }
@@ -145,6 +146,7 @@ namespace RetroDeck
         {
             playing = false;
             Interlocked.Increment(ref turn);
+            if (feed != null) { feed.Close(); feed = null; }
             sound.Stop();
             ShowOutside();
         }

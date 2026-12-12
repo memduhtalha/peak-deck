@@ -20,14 +20,14 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Title, artist, cover and progress of whatever Windows says is playing
 - Queue, search and recently played for Apple Music and Spotify
 - Volume knob for the player's own volume
-- Visualizers that hear only the player: nine spectrum styles, VU meters, oscilloscope, films
+- Visualizers that hear only the player: ten spectrum styles, VU meters, oscilloscope, films
 - Silver or smoked chrome housing (menu: *Housing*), the dark one lights its keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites, reconnects by itself
 - Song recognition for stations that do not tell what they play (needs your own AudD key)
 - Ten band equalizer with presets for your own music and the radio
 - Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
-- Eight color themes, start and end animations, smooth up to 180+ fps
+- Eight color themes, six start and six end animations about the summit, smooth up to 180+ fps
 - Updates itself from GitHub releases
 
 ## Screenshots
@@ -72,7 +72,13 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 |---|---|
 | ![Spectrum](docs/screens/spectrum.png) | ![Queue](docs/screenshot-queue.png) |
 
-![Start animation](docs/screens/start.png)
+| Alps | Switching on: ignition |
+|---|---|
+| ![Alps](docs/screens/alps.png) | ![Ignition](docs/screens/ignition.png) |
+
+| Switching on: summit | Switching off: sunset at the hut |
+|---|---|
+| ![Summit](docs/screens/start.png) | ![Sunset at the hut](docs/screens/sunset.png) |
 
 ## Install
 
@@ -99,9 +105,10 @@ compiler that comes with Windows.
 | `A` | Automatic show: changes the visualizer by itself and always shows the song |
 | `H` | Which song is on the radio? |
 | `D`, `C` | Display mode, color |
+| `Home` | Standard screen: the song with its spectrum (PeakDeck starts with it) |
 | `+`, `-`, drag the lower right corner | Window size |
 | `T` or the pin button | Overlay: stay on top of other windows |
-| `Esc` twice | Power off |
+| `Esc` twice | Power off (once more: skip the end animation) |
 
 On the radio itself: turn the knob for volume and press it to mute. `VIS` shows the next visualizer,
 hold it for another style of the same one (for example whales instead of dolphins). `EQ` opens the
@@ -152,6 +159,7 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
 - `F` keeps a station (or hold `LIST`), `Ctrl`+`1`-`9` tunes to a favorite, the skip buttons step through the list you chose the station from.
 - The menu lists stations by country and genre.
 
+Stations that send in small pieces (HLS) get up to half a minute of program in reserve.
 If the connection breaks, PeakDeck reconnects by itself and keeps trying until the station is back.
 
 **Which song is this?** PeakDeck shows the title when the station sends it. For KRAL FM and KRAL POP it
