@@ -110,7 +110,7 @@ compiler that comes with Windows.
 | `A` | Automatic show: changes the visualizer by itself and always shows the song |
 | `H` | Which song is on the radio? |
 | `D`, `C` | Display mode, color |
-| `I` | Song title over the visualizers: every 20, 45 or 90 seconds, for new songs only, always, never |
+| `I` | Song title over the visualizers: every 20 (standard), 45 or 90 seconds, for new songs only, always, never |
 | `Home` | Standard screen: the song with its spectrum (PeakDeck starts with it) |
 | `+`, `-`, drag the lower right corner | Window size |
 | `T` or the pin button | Overlay: stay on top of other windows |

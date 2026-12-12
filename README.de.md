@@ -113,7 +113,7 @@ C#-Compiler, der in Windows steckt.
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
 | `H` | Welcher Song läuft im Radio? |
 | `D`, `C` | Anzeigemodus, Farbe |
-| `I` | Songtitel in den Animationen: alle 20, 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
+| `I` | Songtitel in den Animationen: alle 20 (Standard), 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
 | `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PeakDeck) |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |

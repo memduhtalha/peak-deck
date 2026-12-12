@@ -13,9 +13,9 @@ namespace RetroDeck
         int Count { get { return frame == null ? 0 : frame.Audio.Beats; } }
 
         // ---------- when ----------
-        public static readonly string[] TitleNames = { "Every 45 seconds|Alle 45 Sekunden", "Always|Immer anzeigen", "Never|Nie anzeigen", "Every 20 seconds|Alle 20 Sekunden", "Every 90 seconds|Alle 90 Sekunden", "Only for a new song|Nur bei neuem Song" };
-        public static readonly int[] TitleOrder = { 3, 0, 4, 5, 1, 2 };
-        static readonly double[] TitleEvery = { 45, 0, 0, 20, 90, 0 };
+        public static readonly string[] TitleNames = { "Every 20 seconds|Alle 20 Sekunden", "Always|Immer anzeigen", "Never|Nie anzeigen", "Every 45 seconds|Alle 45 Sekunden", "Every 90 seconds|Alle 90 Sekunden", "Only for a new song|Nur bei neuem Song" };
+        public static readonly int[] TitleOrder = { 0, 3, 4, 5, 1, 2 };
+        static readonly double[] TitleEvery = { 20, 0, 0, 45, 90, 0 };
         const double CardTime = 7;
 
         // at = seconds into this showing, turn = the how many-th one for this song

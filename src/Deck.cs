@@ -33,7 +33,7 @@ namespace RetroDeck
         public int RadioVolume = 50;
         public int AlarmTime = 7 * 60, AlarmDays, AlarmWith, AlarmVolume = 55;      // minutes after midnight; with 0 = station, 1 = my music, 2 = tone
         public bool AlarmOn, AlarmWake = true, Ear = true;
-        public int Titles;          // 0, 3, 4 = every 45, 20, 90 seconds, 5 = only for a new song, 1 = always, 2 = never
+        public int Titles;          // 0, 3, 4 = every 20, 45, 90 seconds, 5 = only for a new song, 1 = always, 2 = never
 
         static string File
         {
@@ -1285,7 +1285,7 @@ namespace RetroDeck
         void NextTitles()
         {
             settings.Titles = Oel.TitleOrder[(Array.IndexOf(Oel.TitleOrder, settings.Titles) + 1) % Oel.TitleOrder.Length];
-            Say(new[] { T("TITLE EVERY 45 S|TITEL ALLE 45 S"), T("TITLE ALWAYS|TITEL IMMER"), T("TITLE OFF|TITEL AUS"), T("TITLE EVERY 20 S|TITEL ALLE 20 S"), T("TITLE EVERY 90 S|TITEL ALLE 90 S"), T("TITLE: NEW SONG|TITEL: NEUER SONG") }[settings.Titles]);
+            Say(new[] { T("TITLE EVERY 20 S|TITEL ALLE 20 S"), T("TITLE ALWAYS|TITEL IMMER"), T("TITLE OFF|TITEL AUS"), T("TITLE EVERY 45 S|TITEL ALLE 45 S"), T("TITLE EVERY 90 S|TITEL ALLE 90 S"), T("TITLE: NEW SONG|TITEL: NEUER SONG") }[settings.Titles]);
         }
 
         void NextView()
