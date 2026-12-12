@@ -1,0 +1,112 @@
+# PeakDeck
+
+[English](README.md) | **Deutsch**
+
+![peak](docs/logos/peak-silver-1.png)
+
+Ein Retro-Autoradio für den Windows-Desktop. Es zeigt auf einem leuchtenden Punktmatrix-Display,
+was Apple Music, Spotify oder ein anderer Player gerade spielt, mit lebendigen Visualisierungen
+und einem Lautstärkeregler.
+
+![Aktueller Titel](docs/screenshot-info.png)
+
+## Funktionen
+
+- Titel, Interpret, Cover und Fortschritt von allem, was Windows als Wiedergabe meldet
+- Warteliste, Suche und zuletzt gespielt für Apple Music und Spotify
+- Drehknopf für die Lautstärke des Players
+- Visualisierungen, die nur den Player hören: neun Spektrum-Stile, VU-Meter, Oszilloskop, Filme
+- Acht Farben, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
+- Aktualisiert sich selbst über GitHub-Releases
+
+## Bilder
+
+| VU-Meter | Oszilloskop |
+|---|---|
+| ![VU-Meter](docs/screens/vu.png) | ![Oszilloskop](docs/screens/scope.png) |
+
+| Gipfel | Kreis |
+|---|---|
+| ![Gipfel](docs/screens/peak.png) | ![Kreis](docs/screens/ring.png) |
+
+| Highway | Skyline-Fahrt |
+|---|---|
+| ![Highway](docs/screens/highway.png) | ![Skyline-Fahrt](docs/screens/skyline.png) |
+
+| Tunnel | Delfine |
+|---|---|
+| ![Tunnel](docs/screens/tunnel.png) | ![Delfine](docs/screens/dolphins.png) |
+
+| Cover | Uhr |
+|---|---|
+| ![Cover](docs/screens/cover.png) | ![Uhr](docs/screens/clock.png) |
+
+![Warteliste](docs/screenshot-queue.png)
+
+![Start-Animation](docs/screens/start.png)
+
+## Installation
+
+Du brauchst Windows 10 (ab 2004) oder Windows 11. Sonst nichts: Gebaut wird das Programm mit dem
+C#-Compiler, der in Windows steckt.
+
+1. Beim neuesten Release den Quellcode (ZIP) herunterladen und entpacken.
+2. `Start.bat` doppelklicken. Beim ersten Start wird `PeakDeck.exe` gebaut.
+
+## Bedienung
+
+| Taste | Funktion |
+|---|---|
+| `1`-`8` | Visualisierung (nochmal drücken: Vollbild) |
+| `V` | Nächster Stil |
+| `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
+| `↑`, `↓`, Mausrad | Lautstärke |
+| `M`, `S` | Stumm, Player wechseln |
+| `L`, `P` | Warteliste, Suche und zuletzt gespielt |
+| `D`, `C` | Anzeigemodus, Farbe |
+| `+`, `-` | Fenstergröße |
+| `Esc` | Ausschalten |
+
+Alle Einstellungen findest du per Rechtsklick auf das Radio.
+
+## Updates
+
+Bei jedem Start fragt PeakDeck bei GitHub nach dem neuesten Release. Ist es neuer, wird es im
+Hintergrund heruntergeladen, gebaut und installiert; Einstellungen und Clips bleiben erhalten.
+Geht etwas schief, bleibt die alte Version, wie sie war. Die neue Version läuft ab dem nächsten
+Start (oder sofort über *Neu starten* im Menü).
+
+Abschalten lässt sich das im Menü mit *Updates automatisch installieren*, von Hand suchen mit
+*Nach Updates suchen*. In einem `git clone` meldet PeakDeck nur die neue Version; dort `git pull`
+benutzen.
+
+Ein Update führt den in diesem Repository veröffentlichten Code auf deinem Rechner aus.
+Installiere PeakDeck deshalb nur aus einer Quelle, der du vertraust.
+
+## Original-Animationen (optional)
+
+PeakDeck kann die `.lkd`-Animationen von [carozerra](https://github.com/youxufkhan/carozerra)
+abspielen. Das sind Original-Animationen eines Autoradios, sie sind **nicht Teil dieses Projekts**
+und nur für den privaten Gebrauch:
+
+```
+powershell -ExecutionPolicy Bypass -File Get-Clips.ps1
+```
+
+## Entwicklung
+
+Reines C# 5 in `src/`, gebaut mit `Start.bat build`. `tools/faceplate.py` rendert die Frontblende
+(Python mit numpy, scipy, pillow). `PeakDeck.exe --snapshot <Ordner>` erzeugt Testbilder.
+
+Neue Version veröffentlichen: Zahl in `VERSION` erhöhen, bei einem Fork `Repository` in
+`src/Updater.cs` anpassen, pushen und auf GitHub ein Release mit dem Tag `v` + Zahl anlegen
+(z. B. `v1.1.0`).
+
+## Hinweise
+
+Apple Music und Spotify haben unter Windows keine öffentliche Schnittstelle für Warteliste und
+Lautstärke. PeakDeck bedient deshalb ihre Fenster über UI Automation. Eine neue App-Version kann
+das kaputt machen.
+
+Unabhängiges Fanprojekt, ohne Verbindung zu Autoradio- oder Musikfirmen.
+[MIT-Lizenz](LICENSE).

@@ -1,15 +1,13 @@
 # PeakDeck
 
+**English** | [Deutsch](README.de.md)
+
 ![peak](docs/logos/peak-silver-1.png)
 
 A retro car radio for your Windows desktop. It shows what Apple Music, Spotify or any other player
 is playing on a glowing dot-matrix display, with live visualizers and a volume knob.
 
 ![Now playing](docs/screenshot-info.png)
-
-| Road | Queue |
-|---|---|
-| ![Road](docs/screenshot-highway.png) | ![Queue](docs/screenshot-queue.png) |
 
 ## Features
 
@@ -19,6 +17,32 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Visualizers that hear only the player: nine spectrum styles, VU meters, oscilloscope, films
 - Eight color themes, start and end animations, smooth up to 180+ fps
 - Updates itself from GitHub releases
+
+## Screenshots
+
+| VU meters | Oscilloscope |
+|---|---|
+| ![VU meters](docs/screens/vu.png) | ![Oscilloscope](docs/screens/scope.png) |
+
+| Peak | Ring |
+|---|---|
+| ![Peak](docs/screens/peak.png) | ![Ring](docs/screens/ring.png) |
+
+| Highway | Skyline drive |
+|---|---|
+| ![Highway](docs/screens/highway.png) | ![Skyline drive](docs/screens/skyline.png) |
+
+| Tunnel | Dolphins |
+|---|---|
+| ![Tunnel](docs/screens/tunnel.png) | ![Dolphins](docs/screens/dolphins.png) |
+
+| Cover | Clock |
+|---|---|
+| ![Cover](docs/screens/cover.png) | ![Clock](docs/screens/clock.png) |
+
+![Queue](docs/screenshot-queue.png)
+
+![Start animation](docs/screens/start.png)
 
 ## Install
 
