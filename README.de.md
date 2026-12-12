@@ -128,7 +128,7 @@ Programmen, dort kann PeakDeck den Klang nicht verändern.
 
 - `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
   `kral`, `jazz`, `türkei rock`.
-- `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten schalten sie durch.
+- `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast.
 - Im Menü gibt es Sender nach Land und Musikrichtung.
 
 Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). PeakDeck

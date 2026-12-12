@@ -127,7 +127,7 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
 
 - `LIST` shows the stations, favorites first. `SEARCH` finds stations by name, genre or country:
   `kral`, `jazz`, `turkey rock`.
-- `F` keeps a station (or hold `LIST`), `Ctrl`+`1`-`9` tunes to a favorite, the skip buttons step through them.
+- `F` keeps a station (or hold `LIST`), `Ctrl`+`1`-`9` tunes to a favorite, the skip buttons step through the list you chose the station from.
 - The menu lists stations by country and genre.
 
 The stations come from the free directory [radio-browser.info](https://www.radio-browser.info). PeakDeck

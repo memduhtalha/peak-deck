@@ -50,8 +50,7 @@ namespace RetroDeck
 
         readonly string file;
         readonly Sound sound;
-        double heard;                           // how far the stream was, and since when it stands still
-        DateTime heardAt;
+        List<Station> row = new List<Station>();        // the list the station was chosen from: skipping goes through it
         volatile bool running = true, playing, failed, quiet;
         volatile string song = "";
         volatile byte[] icon;
@@ -114,7 +113,6 @@ namespace RetroDeck
             playing = true; failed = false; quiet = true; song = ""; asked = DateTime.UtcNow;
             if (other) { icon = null; iconId--; }
             int mine = Interlocked.Increment(ref turn);
-            heard = -1; heardAt = asked;
             sound.Open(station.Url, true, 0, true, () => { if (mine == turn) Fail(); }, () => { if (mine == turn) Fail(); });     // a station never ends by itself
             ShowOutside();
             ThreadPool.QueueUserWorkItem(x => Visit(station, mine));
@@ -164,9 +162,8 @@ namespace RetroDeck
             if (playing)
             {
                 quiet = !sound.Sounding;
-                double at = sound.Position;
-                if (at != heard) { heard = at; heardAt = DateTime.UtcNow; }
-                if ((DateTime.UtcNow - (quiet ? asked : heardAt)).TotalSeconds > 12) Fail();
+                // no connection, or the stream dried up
+                if (quiet ? (DateTime.UtcNow - asked).TotalSeconds > 15 : sound.Silence > 25) Fail();
             }
             string about = s.Country + (s.Bitrate > 0 ? "  " + s.Bitrate + " kbit/s" : "");
             t.Title = s.Name;
@@ -408,12 +405,19 @@ namespace RetroDeck
             return !was;
         }
 
-        // The station before or after this one: among the favorites, or in the list without enough of them.
+        // Skipping goes through the favorites, or through the list that is shown now.
+        public void Remember(bool favorites) { row = favorites ? Favorites.ToList() : List.Entries.Select(e => ((StationEntry)e).Station).ToList(); }
+
+        // The station before or after this one, in the list it was chosen from.
         public Station Neighbour(int step)
         {
-            var row = Favorites.Count > 1 ? Favorites.ToList() : List.Entries.Select(e => ((StationEntry)e).Station).ToList();
-            if (row.Count == 0) return null;
             int at = Station == null ? -1 : row.FindIndex(s => s.Url == Station.Url);
+            if (at < 0 || row.Count < 2)
+            {
+                Remember(Favorites.Count > 1);
+                at = Station == null ? -1 : row.FindIndex(s => s.Url == Station.Url);
+            }
+            if (row.Count == 0) return null;
             return row[at < 0 ? (step > 0 ? 0 : row.Count - 1) : (at + step + row.Count) % row.Count];
         }
 

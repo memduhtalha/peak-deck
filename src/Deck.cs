@@ -198,7 +198,7 @@ namespace RetroDeck
 
         void Preset(int number)
         {
-            if (number < radio.Favorites.Count) Tune(radio.Favorites[number]);
+            if (number < radio.Favorites.Count) { radio.Remember(true); Tune(radio.Favorites[number]); }
             else Say(T("NO FAVORITE |KEIN FAVORIT ") + (number + 1));
         }
 
@@ -211,7 +211,7 @@ namespace RetroDeck
             for (int i = 0; i < Math.Min(12, radio.Favorites.Count); i++)
             {
                 var s = radio.Favorites[i];
-                menu.Items.Add(Item(s.Name.Replace('|', ' ') + (i < 9 ? T("  (Ctrl+|  (Strg+") + (i + 1) + ")" : ""), radio.On && radio.Station != null && radio.Station.Url == s.Url, () => Tune(s)));
+                menu.Items.Add(Item(s.Name.Replace('|', ' ') + (i < 9 ? T("  (Ctrl+|  (Strg+") + (i + 1) + ")" : ""), radio.On && radio.Station != null && radio.Station.Url == s.Url, () => { radio.Remember(true); Tune(s); }));
             }
             if (radio.Favorites.Count > 0) menu.Items.Add(new Separator());
             Action<string, string, MenuItem> add = (place, name, to) => to.Items.Add(Item(name, radio.Place == place, () => {
@@ -425,6 +425,7 @@ namespace RetroDeck
 
         void Wind(int direction, double seconds)
         {
+            if (radio.On) return;               // live: nothing to wind, a long press skips like a short one
             if (seconds < 0.42) return;
             double t = clock.Elapsed.TotalSeconds;
             var track = Source_;
@@ -1150,7 +1151,7 @@ namespace RetroDeck
         {
             if (radio.On)
             {
-                if (selected < radio.List.Entries.Count) { Tune(((StationEntry)radio.List.Entries[selected]).Station); ToggleLibrary(); }
+                if (selected < radio.List.Entries.Count) { radio.Remember(false); Tune(((StationEntry)radio.List.Entries[selected]).Station); ToggleLibrary(); }
                 return;
             }
             if (music.On)

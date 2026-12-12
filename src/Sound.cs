@@ -38,6 +38,7 @@ namespace RetroDeck
         AudioFrameOutputNode ear;               // the same sound for the display, before the volume knob
         readonly float[] heard = new float[LoopbackCapture.Size * 2];
         int heardAt;
+        long soundAt;                           // when the last tone came (a live stream has no position)
         readonly List<EqualizerEffectDefinition> equalizers = new List<EqualizerEffectDefinition>();
         double[] gains = new double[10];        // what the faders show, in dB
         double volume = 0.5;
@@ -164,6 +165,7 @@ namespace RetroDeck
                 ear = listen;
                 graph.QuantumStarted += (g, e) => { if (ear == listen) Listen(listen); };
                 if (mine != turn) { Shut(); return; }
+                Interlocked.Exchange(ref soundAt, Stopwatch.GetTimestamp());
                 if (wanted) graph.Start();
                 Sounding = true;
             }
@@ -238,6 +240,9 @@ namespace RetroDeck
             });
         }
 
+        // For how many seconds nothing at all has come out of the source.
+        public double Silence { get { return (Stopwatch.GetTimestamp() - Interlocked.Read(ref soundAt)) / (double)Stopwatch.Frequency; } }
+
         // Seconds, or -1 when nothing is open.
         public double Position
         {
@@ -281,8 +286,15 @@ namespace RetroDeck
                     if (count == 0) return;
                     if (part.Length < count) part = new float[count];
                     Marshal.Copy(data, part, 0, count);
+                    bool tone = false;
                     lock (heard)
-                        for (int i = 0; i < count; i++) { heard[heardAt] = part[i]; heardAt = (heardAt + 1) % heard.Length; }
+                        for (int i = 0; i < count; i++)
+                        {
+                            heard[heardAt] = part[i];
+                            heardAt = (heardAt + 1) % heard.Length;
+                            if (part[i] != 0) tone = true;
+                        }
+                    if (tone) Interlocked.Exchange(ref soundAt, Stopwatch.GetTimestamp());
                 }
             }
             catch (Exception) { }               // the graph was closed at this moment
