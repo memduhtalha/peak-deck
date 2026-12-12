@@ -1,0 +1,15 @@
+# build output
+PeakDeck.exe
+PeakDeck.old*.exe
+RetroDeck.exe
+RetroDeck.old*.exe
+# the original animations are not ours to share: fetch them with Get-Clips.ps1
+clips/
+# per-user settings
+settings.ini
+# scratch
+*.tmp
+# design drafts, only the logo used in the README is published
+docs/design/
+docs/logos/*
+!docs/logos/peak-silver-1.png

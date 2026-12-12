@@ -1,0 +1,627 @@
+// The dot matrix display: a 256 x 64 brightness buffer, drawing tools and all scenes.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
+using System.IO;
+using System.Runtime.InteropServices;
+
+namespace RetroDeck
+{
+    public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips }
+    public enum View { Info, Movie, Clock, List, Library }
+
+    public class Mask { public int W, H; public bool[] Bits; }
+
+    public partial class Oel
+    {
+        public const int W = 256, H = 64, Cell = 4;
+        float[] draw = new float[W * H];
+        readonly float[] shown = new float[W * H];
+        readonly float[] previous = new float[W * H];
+        public readonly int[] Pixels = new int[W * Cell * H * Cell];
+        public readonly int[] Halo = new int[W * H];     // premultiplied, only lit dots glow
+        readonly Dictionary<string, Mask> texts = new Dictionary<string, Mask>();
+        readonly Random random = new Random(7);
+        readonly float[] starX = new float[220], starY = new float[220], starZ = new float[220];
+        float[] cover;
+        int coverId = -1;
+        double wipe = 1, road;
+        readonly int[] tint = new int[W * H];     // own colour of a dot (original clips), 0 = theme
+        double clipStart;
+        Clip playing;
+        float needleL, needleR;
+
+        public Oel()
+        {
+            for (int i = 0; i < starZ.Length; i++) NewStar(i, (float)random.NextDouble());
+            SetTheme(Themes[0]);
+        }
+
+        static int Mix(double off, double on, double v)
+        {
+            double k = Math.Min(1, v * 3);
+            return (int)Math.Max(0, Math.Min(255, off * (1 - k) + Math.Max(off, on) * k));
+        }
+
+        // Call when the scene or view changes: the new picture wipes in.
+        public void Wipe() { Array.Copy(shown, previous, shown.Length); Array.Copy(shownTone, previousTone, tone.Length); wipe = 0; }
+
+        // ---------- drawing tools ----------
+        void Dot(int x, int y, float v)
+        {
+            if (x >= 0 && x < W && y >= 0 && y < H && v > draw[y * W + x]) { draw[y * W + x] = v; tint[y * W + x] = 0; tone[y * W + x] = ink; }
+        }
+
+        void Set(int x, int y, float v)
+        {
+            if (x >= 0 && x < W && y >= 0 && y < H) { draw[y * W + x] = v; tint[y * W + x] = 0; tone[y * W + x] = ink; }
+        }
+
+        void Rect(int x, int y, int w, int h, float v)
+        {
+            for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) Set(i, j, v);
+        }
+
+        void Line(double x0, double y0, double x1, double y1, float v)
+        {
+            int steps = (int)Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0)) + 1;
+            for (int i = 0; i <= steps; i++)
+                Dot((int)Math.Round(x0 + (x1 - x0) * i / steps), (int)Math.Round(y0 + (y1 - y0) * i / steps), v);
+        }
+
+        void Polygon(double[] px, double[] py, float v)
+        {
+            double minY = double.MaxValue, maxY = double.MinValue;
+            foreach (var y in py) { minY = Math.Min(minY, y); maxY = Math.Max(maxY, y); }
+            var cross = new List<double>();
+            for (int y = Math.Max(0, (int)minY); y <= Math.Min(H - 1, (int)maxY); y++)
+            {
+                cross.Clear();
+                double sy = y + 0.5;
+                for (int i = 0, j = px.Length - 1; i < px.Length; j = i++)
+                    if ((py[i] <= sy) != (py[j] <= sy))
+                        cross.Add(px[i] + (sy - py[i]) / (py[j] - py[i]) * (px[j] - px[i]));
+                cross.Sort();
+                for (int k = 0; k + 1 < cross.Count; k += 2)
+                    for (int x = (int)Math.Round(cross[k]); x < (int)Math.Round(cross[k + 1]); x++) Set(x, y, v);
+            }
+        }
+
+        public Mask Text(string text, int size, bool bold)
+        {
+            string key = size + (bold ? "b" : "n") + text;
+            Mask m;
+            if (texts.TryGetValue(key, out m)) return m;
+            using (var font = new Font("Tahoma", size, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var format = (StringFormat)StringFormat.GenericTypographic.Clone())
+            {
+                format.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces;
+                int w;
+                using (var probe = new Bitmap(1, 1))
+                using (var g = Graphics.FromImage(probe))
+                {
+                    g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                    w = Math.Max(1, Math.Min(3000, (int)Math.Ceiling(g.MeasureString(text, font, 4000, format).Width) + 2));
+                }
+                int h = size + 5;
+                m = new Mask { W = w, H = h, Bits = new bool[w * h] };
+                using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.Clear(Color.Black);
+                    g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                    g.DrawString(text, font, Brushes.White, 0, 0, format);
+                    var data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, bmp.PixelFormat);
+                    var raw = new int[w * h];
+                    Marshal.Copy(data.Scan0, raw, 0, raw.Length);
+                    bmp.UnlockBits(data);
+                    for (int i = 0; i < raw.Length; i++) m.Bits[i] = (raw[i] & 0xFF) > 110;
+                }
+            }
+            if (texts.Count > 300) texts.Clear();
+            texts[key] = m;
+            return m;
+        }
+
+        void Blit(Mask m, int x, int y, float v, int left, int right)
+        {
+            for (int j = 0; j < m.H; j++)
+                for (int i = Math.Max(0, left - x); i < m.W && x + i < right; i++)
+                    if (m.Bits[j * m.W + i]) Set(x + i, y + j, v);
+        }
+
+        void Print(string s, int size, bool bold, int x, int y, float v) { Blit(Text(s, size, bold), x, y, v, 0, W); }
+
+        void Center(string s, int size, bool bold, int y, float v)
+        {
+            var m = Text(s, size, bold);
+            Blit(m, (W - m.W) / 2, y, v, 0, W);
+        }
+
+        void RightAlign(string s, int size, bool bold, int right, int y, float v)
+        {
+            var m = Text(s, size, bold);
+            Blit(m, right - m.W, y, v, 0, W);
+        }
+
+        // Long text scrolls after a short pause, short text stands still.
+        void Marquee(string s, int size, bool bold, int x, int y, int width, float v, double age)
+        {
+            var m = Text(s, size, bold);
+            if (m.W <= width) { Blit(m, x, y, v, x, x + width); return; }
+            int loop = m.W + 40;
+            int offset = (int)(Math.Max(0, age - 1.8) * 30) % loop;
+            Blit(m, x - offset, y, v, x, x + width);
+            Blit(m, x - offset + loop, y, v, x, x + width);
+        }
+
+        // Times are drawn with a fixed 5x7 pixel font: small TrueType digits turn to mush on the dots.
+        static readonly string[] Digits = {
+            "01110100011001110101110011000101110", "00100011000010000100001000010001110", "01110100010000100010001000100011111",
+            "11111000100010000010000011000101110", "00010001100101010010111110001000010", "11111100001111000001000011000101110",
+            "00110010001000011110100011000101110", "11111000010001000100010000100001000", "01110100011000101110100011000101110",
+            "01110100011000101111000010001001100" };
+
+        static int DigitWidth(string s) { return s.Sum(c => c == ':' || c == ' ' ? 3 : 6) - 1; }
+
+        void Number(string s, int x, int y, float v)
+        {
+            foreach (char c in s)
+            {
+                if (c >= '0' && c <= '9')
+                    for (int i = 0; i < 35; i++) { if (Digits[c - '0'][i] == '1') Set(x + i % 5, y + i / 5, v); }
+                else if (c == ':') { Rect(x, y + 1, 2, 2, v); Rect(x, y + 4, 2, 2, v); }
+                else if (c == '-') Rect(x, y + 3, 4, 1, v);
+                x += c == ':' || c == ' ' ? 3 : 6;
+            }
+        }
+
+        static string Clock(double seconds)
+        {
+            var t = TimeSpan.FromSeconds(Math.Max(0, seconds));
+            return t.TotalHours >= 1
+                ? string.Format("{0}:{1:00}:{2:00}", (int)t.TotalHours, t.Minutes, t.Seconds)
+                : string.Format("{0}:{1:00}", t.Minutes, t.Seconds);
+        }
+
+        public void SetCover(byte[] bytes, int id)
+        {
+            if (id == coverId) return;
+            coverId = id;
+            cover = null;
+            if (bytes == null) return;
+            try
+            {
+                using (var stream = new MemoryStream(bytes))
+                using (var source = new Bitmap(stream))
+                using (var small = new Bitmap(64, 64))
+                {
+                    using (var g = Graphics.FromImage(small))
+                    {
+                        int side = Math.Min(source.Width, source.Height);
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g.DrawImage(source, new Rectangle(0, 0, 64, 64),
+                            new Rectangle((source.Width - side) / 2, (source.Height - side) / 2, side, side), GraphicsUnit.Pixel);
+                    }
+                    var gray = new float[64 * 64];
+                    float lo = 1, hi = 0;
+                    for (int y = 0; y < 64; y++)
+                        for (int x = 0; x < 64; x++)
+                        {
+                            var c = small.GetPixel(x, y);
+                            float v = (c.R * 0.3f + c.G * 0.59f + c.B * 0.11f) / 255f;
+                            gray[y * 64 + x] = v;
+                            lo = Math.Min(lo, v); hi = Math.Max(hi, v);
+                        }
+                    for (int i = 0; i < gray.Length; i++) gray[i] = (gray[i] - lo) / Math.Max(0.1f, hi - lo);
+                    // a picture that is one flat tone almost everywhere is a player's placeholder
+                    var sorted = (float[])gray.Clone();
+                    Array.Sort(sorted);
+                    float middle = sorted[sorted.Length / 2];
+                    cover = gray.Count(q => Math.Abs(q - middle) < 0.06f) > gray.Length * 0.84 ? null : gray;
+                    // the palette lifts dark dots, so press them down again
+                    if (cover != null) for (int i = 0; i < gray.Length; i++) gray[i] = (float)Math.Pow(gray[i], 1.4);
+                }
+            }
+            catch (Exception) { cover = null; }
+        }
+
+        // The panel has only a few brightness steps, so dither the picture (4 x 4 Bayer).
+        static readonly int[] Bayer = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
+        void DrawCover(int x, int y, int size)
+        {
+            ink = Silver;
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                {
+                    float v = cover[(j * 64 / size) * 64 + i * 64 / size];
+                    float step = (float)Math.Floor(v * 9 + (Bayer[(j & 3) * 4 + (i & 3)] + 0.5) / 16.0) / 9f;
+                    Set(x + i, y + j, Math.Min(1, step));
+                }
+            ink = Glow;
+        }
+
+        // Original clips run at about 16 pictures per second. "Smooth" blends
+        // neighbouring pictures so the display changes at the full 60 per second.
+        void PlayClip(Frame f)
+        {
+            var clip = f.Clip;
+            if (clip == null)
+            {
+                Center("KEINE CLIPS", 16, true, 12, 1f);
+                Center(f.ClipError ?? "Lege .lkd-Dateien in den Ordner clips", 10, false, 36, 0.7f);
+                return;
+            }
+            if (clip.Meter) { PlayMeter(f, clip); return; }
+            if (clip != playing) { playing = clip; clipStart = f.Time; }
+            double pos = (f.Time - clipStart) * f.ClipFps;
+            int a = (int)pos % clip.Frames, b = (a + 1) % clip.Frames;
+            int mix = f.Smooth ? (int)((pos - Math.Floor(pos)) * 256) : 0;
+            var p = clip.Rgb[a];
+            var q = clip.Rgb[b];
+            bool own = f.OwnColors || clip.Colored;
+            for (int i = 0; i < W * H; i++)
+            {
+                int c = p[i], d = q[i];
+                int r = (((c >> 16) & 255) * (256 - mix) + ((d >> 16) & 255) * mix) >> 8;
+                int g = (((c >> 8) & 255) * (256 - mix) + ((d >> 8) & 255) * mix) >> 8;
+                int bl = ((c & 255) * (256 - mix) + (d & 255) * mix) >> 8;
+                ClipDot(i, (r << 16) | (g << 8) | bl, own);
+            }
+        }
+
+        void ClipDot(int i, int c, bool own)
+        {
+            int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            draw[i] = Math.Min(1f, (r * 0.3f + g * 0.59f + b * 0.11f) / 235f);
+            tint[i] = own && (r | g | b) > 12 ? c : 0;
+        }
+
+        // Level meter clips: the picture follows how loud each channel is. Song in the middle.
+        void PlayMeter(Frame f, Clip clip)
+        {
+            int half = clip.Frames / 2, pw = clip.PanelWidth;
+            bool own = f.OwnColors || clip.Colored;
+            for (int side = 0; side < 2; side++)
+            {
+                float vu = side == 0 ? f.Audio.VuL : f.Audio.VuR;
+                int level = (int)Math.Round(Math.Max(0, Math.Min(1, (vu - 0.3f) / 0.6f)) * (half - 1));
+                var picture = clip.Rgb[side * half + level];
+                int x0 = side == 0 ? 0 : W - pw;
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < pw; x++) ClipDot(y * W + x0 + x, picture[y * pw + x], own);
+            }
+            int left = pw + 3, width = W - 2 * pw - 6;
+            if (f.Track != null)
+            {
+                ink = Silver;
+                Marquee(f.Track.Title, 11, true, left, 12, width, 1f, f.TrackAge);
+                ink = Glow;
+                Marquee(f.Track.Artist, 10, false, left, 28, width, 0.8f, f.TrackAge);
+            }
+            string time = DateTime.Now.ToString("HH:mm");
+            ink = Silver;
+            Number(time, (W - DigitWidth(time)) / 2, 49, 0.7f);
+            ink = Glow;
+        }
+
+        void Draw(Scene scene, Analyzer a, double t, float dt, int x, int y, int w, int h)
+        {
+            if (scene == Scene.Spectrum) Spectrum(a, x, y, w, h, dt);
+            else if (scene == Scene.Meters) Meters(a, x, y, w, h, dt);
+            else if (scene == Scene.Scope) Scope(a, x, y, w, h);
+            else if (scene == Scene.Highway) Highway(a, t, dt);
+            else if (scene == Scene.Dolphins) Dolphins(a, t);
+            else if (scene == Scene.Warp) Warp(a, dt);
+            else CoverScene(a, t);
+        }
+
+        static bool IsMeter(Scene s) { return s == Scene.Spectrum || s == Scene.Meters || s == Scene.Scope; }
+
+        void Info(Frame f)
+        {
+            var tr = f.Track;
+            Label(tr.Source, 2, 0, 0.6f);
+            ink = Silver;
+            // play / pause symbol in the middle of the top line
+            if (tr.Playing) for (int i = 0; i < 4; i++) Rect(125 + i, i, 1, 7 - i * 2, 0.95f);
+            else { Rect(124, 0, 2, 7, 0.95f); Rect(128, 0, 2, 7, 0.95f); }
+            string now = DateTime.Now.ToString("HH:mm");
+            Number(f.Blink ? now : now.Replace(':', ' '), 254 - DigitWidth(now), 0, 0.8f);
+
+            const int x = 36;
+            if (cover != null) DrawCover(2, 10, 29);
+            else Record(16.5, 24.5, 14.5, tr.Playing ? f.Time : 0, tr.Playing ? f.Audio.Bass : 0);
+            ink = Silver;
+            Marquee(tr.Title.Length > 0 ? tr.Title : "UNKNOWN TITLE", 13, true, x, 7, W - 2 - x, 1f, f.TrackAge);
+            ink = Glow;
+            Marquee(tr.Artist, 11, false, x, 23, W - 2 - x, 0.85f, f.TrackAge);
+
+            Draw(IsMeter(f.Scene) ? f.Scene : Scene.Spectrum, f.Audio, f.Time, f.Delta, 2, 41, 252, 12);
+            ink = Silver;
+
+            double pos = tr.Now();
+            if (tr.Length > 0)
+            {
+                string left = Clock(pos), right = "-" + Clock(tr.Length - pos);
+                Number(left, 2, 57, 0.8f);
+                Number(right, 254 - DigitWidth(right), 57, 0.8f);
+                int x0 = DigitWidth(left) + 8, x1 = 248 - DigitWidth(right);
+                BarFrom = x0; BarTo = x1;
+                int done = Math.Max(0, Math.Min(x1 - x0, (int)((x1 - x0) * pos / tr.Length)));
+                ink = Glow;
+                Rect(x0, 60, x1 - x0, 1, 0.16f);
+                Rect(x0, 59, done, 3, 0.8f); Rect(x0, 59, done, 1, 0.45f);
+                ink = Silver;
+                Pill(x0 + done - 3, 57, 7, 7, 3, 1f); Rect(x0 + done, 60, 1, 1, 0.2f);
+            }
+            else
+            {
+                ink = Hot;
+                Pill(2, 58, 5, 5, 2, f.Blink ? 1f : 0.25f);
+                ink = Silver;
+                Label("LIVE", 11, 57, 0.95f);
+                ink = Glow;
+                LabelRight(tr.Playing ? "ON AIR" : "PAUSE", 254, 57, 0.7f);
+            }
+            ink = Glow;
+        }
+
+        // Title and artist in one line, each in its own ink.
+        void Banner(Track track, int y, double age)
+        {
+            var title = Text(track.Title, 11, true);
+            var artist = Text(track.Artist, 11, false);
+            int gap = track.Artist.Length > 0 ? 10 : 0, all = title.W + gap + (gap > 0 ? artist.W : 0), room = W - 12;
+            int loop = all + 40, offset = all <= room ? 0 : (int)(Math.Max(0, age - 1.8) * 30) % loop;
+            for (int copy = 0; copy < (all <= room ? 1 : 2); copy++)
+            {
+                int x = 6 - offset + copy * loop;
+                ink = Silver; Blit(title, x, y, 1f, 6, W - 6);
+                ink = Glow; if (gap > 0) Blit(artist, x + title.W + gap, y, 0.8f, 6, W - 6);
+            }
+            ink = Glow;
+        }
+
+        void Movie(Frame f)
+        {
+            if (f.Scene == Scene.Clips) PlayClip(f);
+            else Draw(f.Scene, f.Audio, f.Time, f.Delta, 2, 2, 252, 60);
+            ink = Glow;
+            // the title slides in for a few seconds after each new song
+            bool always = f.Titles == 1;
+            if (f.Track != null && f.Titles != 2 && (always || f.TrackAge < 7) && f.Scene != Scene.Cover && (always || !(f.Scene == Scene.Clips && f.Clip != null && f.Clip.Meter)))
+            {
+                double slide = always ? Math.Min(1, f.TrackAge * 3 + 1) : Math.Min(1, Math.Min(f.TrackAge * 3, (7 - f.TrackAge) * 3));
+                int y = (int)Math.Round(-16 + 16 * Ease(slide));
+                Rect(0, y, W, 15, 0f);
+                ink = Silver;
+                Rect(0, y + 14, W, 1, 0.45f);
+                Banner(f.Track, y - 1, f.TrackAge);
+            }
+        }
+
+        // Queue: a header and four rows, the chosen one inverted.
+        public const int ListTop = 12, ListRow = 13;
+
+        // The dot font has no emojis or symbols; they would show as empty boxes.
+        static string Plain(string text)
+        {
+            return new string(text.Where(c => !char.IsSurrogate(c) && !(c >= 0x2190 && c <= 0x2BFF)
+                && !(c >= 0xE000 && c <= 0xF8FF) && c != 0xFE0F && c != 0x200D).ToArray()).Trim();
+        }
+
+        void QueueList(Frame f)
+        {
+            var q = f.Queue;
+            ink = Silver;
+            int end = Label(f.Search != null ? "SUCHE" : f.Header ?? "WARTELISTE", 2, 1, 0.95f);
+            ink = Glow;
+            if (f.Search != null) Print(f.Search + (f.SearchBlink && f.Blink ? "_" : ""), 10, false, end + 8, -2, 0.95f);
+            bool auto = q != null && f.Selected < q.Entries.Count && q.Entries[f.Selected].Auto;
+            string app = q != null && q.Spotify ? "SPOTIFY" : "APPLE MUSIC";
+            if (f.Search == null) Label(auto ? app + "  AUTOPLAY" : app, end + 10, 1, 0.55f);
+            Rect(0, 10, W, 1, 0.4f);
+            if (q == null || q.Entries.Count == 0)
+            {
+                ink = Silver;
+                Center(q == null ? "" : q.Status, 12, true, 25, f.Blink ? 1f : 0.7f);
+                ink = Glow;
+                Center(f.Search != null ? "ESC = Suche beenden" : "L oder LIST = zurück", 10, false, 46, 0.6f);
+                return;
+            }
+            LabelRight((f.Selected + 1) + " / " + q.Entries.Count, 254, 1, 0.7f);
+            bool more = q.Entries.Count > 4;
+            int right = more ? W - 6 : W;
+            for (int row = 0; row < 4; row++)
+            {
+                int i = f.FirstRow + row;
+                if (i >= q.Entries.Count) break;
+                var e = q.Entries[i];
+                string title = Plain(e.Title), artist = Plain(e.Artist);
+                if (title.Length == 0) title = "(Emoji-Name)";
+                string line = artist.Length > 0 ? title + "  -  " + artist : title;
+                int y = ListTop + row * ListRow;
+                string number = (i + 1).ToString();
+                if (i == f.Selected)
+                {
+                    // a chrome bar with dark letters
+                    ink = Silver;
+                    for (int j = 0; j < ListRow; j++) { int s = Inset(j, ListRow, 5); Rect(s, y + j, right - 2 * s, 1, j < 6 ? 0.95f - j * 0.055f : 0.48f + (j - 6) * 0.05f); }
+                    Cut(Pixel(number), 5, y + 3, 5, 24);
+                    var text = Text(line, 10, true);
+                    int width = right - 30, loop = text.W + 40;
+                    int offset = text.W <= width ? 0 : (int)(Math.Max(0, f.SelectedAge - 1.2) * 30) % loop;
+                    Cut(text, 24 - offset, y - 1, 24, 24 + width);
+                    if (offset > 0) Cut(text, 24 - offset + loop, y - 1, 24, 24 + width);
+                }
+                else
+                {
+                    ink = Glow;
+                    Label(number, 5, y + 3, 0.5f);
+                    ink = Silver;
+                    var text = Text(title, 10, false);
+                    Blit(text, 24, y - 1, 0.72f, 24, right - 4);
+                    ink = Glow;
+                    if (artist.Length > 0) Blit(Text(artist, 10, false), 24 + text.W + 8, y - 1, 0.75f, 24, right - 4);
+                }
+            }
+            if (more)
+            {
+                int track = H - ListTop, size = Math.Max(6, track * 4 / q.Entries.Count), at = (track - size) * f.FirstRow / Math.Max(1, q.Entries.Count - 4);
+                ink = Glow;
+                Rect(W - 2, ListTop, 1, track, 0.16f);
+                ink = Silver;
+                Pill(W - 3, ListTop + Math.Min(track - size, at), 3, size, 1, 0.85f);
+            }
+            ink = Glow;
+        }
+
+        void Cut(Mask m, int x, int y, int left, int right)
+        {
+            for (int j = 0; j < m.H && j < ListRow; j++)
+                for (int i = Math.Max(0, left - x); i < m.W && x + i < right; i++)
+                    if (m.Bits[j * m.W + i] && y + j >= 0) Set(x + i, y + j, 0f);
+        }
+
+        void BigClock(Frame f)
+        {
+            var now = DateTime.Now;
+            string time = now.ToString("HH:mm");
+            var m = Text(time, 42, true);
+            double sweep = (now.Second % 10 + now.Millisecond / 1000.0) * 130 - 130;       // a reflex every ten seconds
+            int x = (W - m.W) / 2;
+            Chrome(m, x, -5, 1, sweep, 0, W);
+            if (!f.Blink)
+            {
+                int colon = x + Text(time.Substring(0, 2), 42, true).W - 2, wide = Text(":", 42, true).W;
+                for (int j = 0; j < 42; j++) for (int i = colon; i < colon + wide; i++) if (i >= 0 && i < W) draw[j * W + i] *= 0.25f;
+            }
+            Center(now.ToString("dddd, d. MMMM", System.Globalization.CultureInfo.GetCultureInfo("de-DE")), 11, false, 42, 0.85f);
+            double s = (now.Second + now.Millisecond / 1000.0) / 60;
+            for (int i = 0; i < 60; i++)
+            {
+                bool on = i <= (int)(s * 60);
+                ink = i == (int)(s * 60) ? Silver : Glow;
+                int tall = i % 15 == 0 ? 5 : 3;
+                Rect(9 + i * 4, 63 - tall, 3, tall, i == (int)(s * 60) ? 1f : on ? 0.7f : 0.1f);
+            }
+            ink = Glow;
+        }
+
+        public volatile int BarFrom, BarTo;        // progress bar on the display, for clicking
+
+        void Outline(int x, int y, int w, int h, float v)
+        {
+            Rect(x, y, w, 1, v); Rect(x, y + h - 1, w, 1, v); Rect(x, y, 1, h, v); Rect(x + w - 1, y, 1, h, v);
+        }
+
+        // ---------- one frame ----------
+        public void Render(Frame f)
+        {
+            Array.Clear(draw, 0, draw.Length);
+            Array.Clear(tint, 0, tint.Length);
+            Array.Clear(tone, 0, tone.Length);
+            ink = Glow;
+            style = f.Style;
+            if (f.Boot < IntroLength) Intro(f.Intro, f.Boot);
+            else if (f.Closing >= 0) Outro(f.Outro, f.Closing);
+            else if (f.View == View.Clock) BigClock(f);
+            else if (f.View == View.List || f.View == View.Library) QueueList(f);
+            else if (f.View == View.Movie) Movie(f);
+            else if (f.Track != null) Info(f);
+            else
+            {
+                ChromeCenter(Text("NO SIGNAL", 22, true), 4, f.Blink ? 1 : 0.6, (f.Time % 4) * 160 - 60);
+                Center("Starte irgendwo Musik", 11, false, 31, 0.85f);
+                Spectrum(f.Audio, 2, 48, 252, 15, f.Delta);
+            }
+
+            if (f.Message != null && f.Boot >= IntroLength && f.Closing < 0)
+            {
+                ink = Glow;
+                Pill(24, 14, 208, 36, 15, 0f);
+                ink = Silver;
+                RoundFrame(26, 16, 204, 32, 14, 0.85f);
+                if (f.Bar >= 0)
+                {
+                    Center(f.Message, 12, true, 17, 1f);
+                    int lit = (int)Math.Round(f.Bar * 44);
+                    for (int i = 0; i < 44; i++) { ink = i == lit - 1 ? Silver : i > 38 ? Hot : Glow; Rect(40 + i * 4, 36, 3, 6, i < lit ? (i == lit - 1 ? 1f : 0.45f + 0.5f * i / 44) : 0.09f); }
+                }
+                else Center(f.Message, 14, true, 22, 1f);
+                ink = Glow;
+            }
+
+            // phosphor afterglow, then the wipe, then colour the dots
+            // no afterglow for the list or clips: their pictures must stay sharp
+            float keep = f.View == View.List || f.View == View.Library || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            wipe = Math.Min(1, wipe + f.Delta / 0.35);
+            int edgeX = (int)(wipe * (W + 3));
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    int i = y * W + x;
+                    float v = draw[i], old = shown[i] * keep;
+                    if (old > v) v = old; else shownTone[i] = tone[i];      // the afterglow keeps its ink
+                    shown[i] = v;
+                    byte colour = shownTone[i];
+                    if (wipe < 1)
+                    {
+                        if (x > edgeX) { v = previous[i]; colour = previousTone[i]; }
+                        else if (x > edgeX - 3) { v = 1f; colour = Silver; }
+                    }
+                    int c = (colour * H + y) * 256 + (int)(Math.Max(0, Math.Min(1, v)) * 255);
+                    Halo[i] = halo[c];
+                    int own = wipe < 1 && x > edgeX - 3 ? 0 : tint[i];
+                    if (own != 0) Halo[i] = ((int)(v * 255) << 24) | (((int)(((own >> 16) & 255) * v)) << 16) | (((int)(((own >> 8) & 255) * v)) << 8) | (int)((own & 255) * v);
+                    int row = y * Cell * W * Cell + x * Cell;
+                    for (int j = 0; j < Cell - 1; j++)
+                    {
+                        int p = row + j * W * Cell;
+                        if (own != 0)
+                        {
+                            int full = unchecked((int)0xFF000000) | own;
+                            Pixels[p] = full; Pixels[p + 1] = full;
+                            Pixels[p + 2] = unchecked((int)0xFF000000) | ((own >> 1) & 0x7F7F7F);
+                        }
+                        else { Pixels[p] = palette[c]; Pixels[p + 1] = palette[c]; Pixels[p + 2] = edge[c]; }
+                    }
+                }
+        }
+
+        // Fill the gaps between the dots once.
+        public void ClearGaps()
+        {
+            for (int i = 0; i < Pixels.Length; i++) Pixels[i] = unchecked((int)0xFF010409);
+        }
+    }
+
+    public class Frame
+    {
+        public Track Track;
+        public Analyzer Audio;
+        public Scene Scene;
+        public View View;
+        public double Time, TrackAge, Boot, Closing = -1;
+        public int Intro = 1, Outro = 1, Style, Titles;
+        public float Delta;
+        public bool Blink;
+        public string Message;
+        public float Bar = -1;
+        public Clip Clip;
+        public QueueState Queue;
+        public string Header;       // title of the list when it is not the queue
+        public string Search;       // text typed into the queue search, null = not searching
+        public bool SearchBlink;
+        public int Selected, FirstRow;
+        public double SelectedAge;
+        public string ClipError;
+        public double ClipFps = 16;
+        public bool Smooth = true, OwnColors = true;
+    }
+}

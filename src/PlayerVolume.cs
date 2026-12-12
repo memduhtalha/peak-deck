@@ -1,0 +1,366 @@
+// Volume of the music app itself: Apple Music and Spotify through their own sliders
+// (UI Automation), everything else through that app's slider in the Windows volume mixer.
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Automation;
+
+namespace RetroDeck
+{
+    [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IAudioSessionManager2
+    {
+        [PreserveSig] int GetAudioSessionControl(IntPtr id, uint flags, IntPtr control);
+        [PreserveSig] int GetSimpleAudioVolume(IntPtr id, uint flags, IntPtr volume);
+        [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator sessions);
+    }
+
+    [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IAudioSessionEnumerator
+    {
+        [PreserveSig] int GetCount(out int count);
+        [PreserveSig] int GetSession(int index, [MarshalAs(UnmanagedType.IUnknown)] out object session);
+    }
+
+    [ComImport, Guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IAudioSessionControl2
+    {
+        [PreserveSig] int GetState(out int state);
+        [PreserveSig] int GetDisplayName(IntPtr name);
+        [PreserveSig] int SetDisplayName(IntPtr name, IntPtr ctx);
+        [PreserveSig] int GetIconPath(IntPtr path);
+        [PreserveSig] int SetIconPath(IntPtr path, IntPtr ctx);
+        [PreserveSig] int GetGroupingParam(IntPtr param);
+        [PreserveSig] int SetGroupingParam(IntPtr param, IntPtr ctx);
+        [PreserveSig] int RegisterAudioSessionNotification(IntPtr n);
+        [PreserveSig] int UnregisterAudioSessionNotification(IntPtr n);
+        [PreserveSig] int GetSessionIdentifier(IntPtr id);
+        [PreserveSig] int GetSessionInstanceIdentifier(IntPtr id);
+        [PreserveSig] int GetProcessId(out uint pid);
+    }
+
+    [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISimpleAudioVolume
+    {
+        [PreserveSig] int SetMasterVolume(float level, ref Guid ctx);
+        [PreserveSig] int GetMasterVolume(out float level);
+    }
+
+    public class PlayerVolume
+    {
+        public volatile float Level = -1;       // last known volume of the player, 0..1
+        public volatile int Changes;            // counts finished adjustments
+        public volatile bool Found;             // false: the last adjustment did not reach the app
+        readonly object gate = new object();
+        readonly AutoResetEvent wake = new AutoResetEvent(false);
+        string app;
+        float pending;
+        bool waiting;
+        AutomationElement window, slider, spotifySlider;
+        IntPtr peeked;          // Spotify window we brought up from the taskbar
+        float spotifyValue = -1;
+        int spotifyTurned;
+
+        IntPtr spotifyWindow;
+        int peekedStyle;        // its window style before we made it invisible
+
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window, int index);
+        [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr window, int index, int value);
+        [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr window, int colorKey, byte alpha, int flags);
+        [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr window, out int colorKey, out byte alpha, out int flags);
+        const int ExStyle = -20, Layered = 0x80000, ClickThrough = 0x20;
+
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr window);
+        [DllImport("user32.dll")] static extern bool AttachThreadInput(uint from, uint to, bool attach);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+        [DllImport("user32.dll")] static extern bool PeekMessage(out Message message, IntPtr window, uint min, uint max, uint remove);
+        [StructLayout(LayoutKind.Sequential)]
+        struct Message { public IntPtr Window; public uint Id; public IntPtr W, L; public uint Time; public int X, Y; }
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+        // Spotify takes the keyboard focus when its slider is set, with any of its windows.
+        // Hand it back to the window the user was in, watching a moment for a late grab.
+        [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, uint id);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr process, int flags, System.Text.StringBuilder name, ref int size);
+        [DllImport("user32.dll")] static extern bool IsWindow(IntPtr window);
+
+        static bool IsSpotifyWindow(IntPtr window)
+        {
+            uint id;
+            GetWindowThreadProcessId(window, out id);
+            if (id == 0) return false;
+            IntPtr h = OpenProcess(0x1000, false, id);
+            if (h == IntPtr.Zero) return false;
+            var sb = new System.Text.StringBuilder(520);
+            int n = 520;
+            bool ok = QueryFullProcessImageName(h, 0, sb, ref n);
+            CloseHandle(h);
+            return ok && sb.ToString().EndsWith("Spotify.exe", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static void KeepFocus(IntPtr previous)
+        {
+            if (previous == IntPtr.Zero || IsSpotifyWindow(previous)) return;
+            int stable = 0;
+            for (int i = 0; i < 12 && stable < 2; i++)
+            {
+                var now = GetForegroundWindow();
+                if (now != previous && IsSpotifyWindow(now))
+                {
+                    // AttachThreadInput only works if this thread has a message queue.
+                    Message unused;
+                    PeekMessage(out unused, IntPtr.Zero, 0, 0, 0);
+                    uint ignored, me = GetCurrentThreadId(), owner = GetWindowThreadProcessId(now, out ignored);
+                    AttachThreadInput(me, owner, true);
+                    BringWindowToTop(previous);
+                    SetForegroundWindow(previous);
+                    AttachThreadInput(me, owner, false);
+                    stable = 0;
+                }
+                else stable++;
+                Thread.Sleep(10);
+            }
+        }
+
+        // Fully transparent and ignoring the mouse: nothing of the window can be seen or hit.
+        static void Hide(IntPtr window)
+        {
+            SetWindowLong(window, ExStyle, GetWindowLong(window, ExStyle) | Layered | ClickThrough);
+            SetLayeredWindowAttributes(window, 0, 0, 2);
+        }
+
+        static void Unhide(IntPtr window, int style)
+        {
+            SetLayeredWindowAttributes(window, 0, 255, 2);
+            SetWindowLong(window, ExStyle, style);
+        }
+
+        // If the radio was killed while Spotify was invisible, make it visible again.
+        static void Repair()
+        {
+            foreach (var p in Process.GetProcessesByName("Spotify"))
+            {
+                var window = p.MainWindowHandle;
+                if (window == IntPtr.Zero) continue;
+                int style = GetWindowLong(window, ExStyle), key, flags;
+                byte alpha;
+                if ((style & Layered) != 0 && GetLayeredWindowAttributes(window, out key, out alpha, out flags) && alpha == 0)
+                    Unhide(window, style & ~(Layered | ClickThrough));
+            }
+        }
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        public void Start()
+        {
+            Repair();
+            var t = new Thread(Run);
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        // Gets the player ready (window restored, slider found) before the first real step.
+        public void Prepare(string appId) { Add(appId, 0); }
+
+        // appId as Windows names the player, change in steps of 0..1
+        public void Add(string appId, float change)
+        {
+            lock (gate)
+            {
+                if (app != appId) pending = 0;
+                app = appId;
+                pending += change;
+                waiting = true;
+            }
+            wake.Set();
+        }
+
+        void Run()
+        {
+            while (true)
+            {
+                // put Spotify back into the taskbar once the knob rests
+                if (!wake.WaitOne(peeked == IntPtr.Zero ? Timeout.Infinite : 2500)) { PutBack(); continue; }
+                string id;
+                float change;
+                lock (gate)
+                {
+                    if (!waiting) continue;
+                    id = app; change = pending;
+                    pending = 0; waiting = false;
+                }
+                try { Found = Apply(id, change); }
+                catch (Exception) { window = slider = spotifySlider = null; Found = false; }
+                Changes++;
+            }
+        }
+
+        public bool Apply(string id, float change)
+        {
+            if (IsApple(id)) return Apple(change);
+            if (id.IndexOf("Spotify", StringComparison.OrdinalIgnoreCase) >= 0 && Spotify(change)) return true;
+            return Mixer(id, change);
+        }
+
+        public void PutBack()
+        {
+            if (peeked == IntPtr.Zero) return;
+            ShowWindow(peeked, 7);      // minimise without taking the focus
+            Thread.Sleep(350);          // let the minimise animation finish while still invisible
+            Unhide(peeked, peekedStyle);
+            peeked = IntPtr.Zero;
+        }
+
+        // Spotify only applies slider changes while its window is not minimised. So it is made
+        // invisible first, then restored without focus behind everything, and minimised again.
+        static AutomationElement FindSpotifySlider(IntPtr handle)
+        {
+            var root = AutomationElement.FromHandle(handle);
+            return root.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Slider),
+                new OrCondition(new PropertyCondition(AutomationElement.NameProperty, "Lautstärke ändern"),
+                                new PropertyCondition(AutomationElement.NameProperty, "Change volume"))));
+        }
+
+        bool Spotify(float change)
+        {
+            // looking the window up is slow (many Spotify processes): remember it
+            if (spotifyWindow == IntPtr.Zero || !IsWindow(spotifyWindow))
+            {
+                var process = Process.GetProcessesByName("Spotify").FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero);
+                if (process == null) return false;
+                spotifyWindow = process.MainWindowHandle;
+                spotifySlider = null;
+            }
+            var handle = spotifyWindow;
+            var before = GetForegroundWindow();
+            if (IsIconic(handle))
+            {
+                peekedStyle = GetWindowLong(handle, ExStyle);
+                Hide(handle);
+                ShowWindow(handle, 4);                                  // restore, not activated
+                SetWindowPos(handle, (IntPtr)1, 0, 0, 0, 0, 0x13);      // to the very back
+                peeked = handle;
+                // as soon as the slider is there, go on (it used to be a fixed 700 ms wait)
+                spotifySlider = null;
+                spotifyValue = -1;      // freshly restored: what Spotify reports now is right
+                for (int i = 0; i < 40 && spotifySlider == null; i++)
+                {
+                    Thread.Sleep(30);
+                    try { spotifySlider = FindSpotifySlider(handle); } catch (Exception) { }
+                }
+            }
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    if (spotifySlider == null)
+                    {
+                        spotifySlider = FindSpotifySlider(handle);
+                        if (spotifySlider == null) return false;
+                    }
+                    var range = (RangeValuePattern)spotifySlider.GetCurrentPattern(RangeValuePattern.Pattern);
+                    // Spotify reports changes late, above all while we hold it invisible, so
+                    // count on from our own value during that time.
+                    float from = spotifyValue >= 0 && (peeked != IntPtr.Zero || Environment.TickCount - spotifyTurned < 1500)
+                        ? spotifyValue : (float)range.Current.Value;
+                    float value = Math.Max(0, Math.Min(1, from + change));
+                    if (change != 0) range.SetValue(value);
+                    spotifyValue = Level = value;
+                    spotifyTurned = Environment.TickCount;
+                    KeepFocus(before);
+                    return true;
+                }
+                catch (Exception) { spotifySlider = null; }
+            }
+            return false;
+        }
+
+        public static bool IsApple(string id) { return id.IndexOf("AppleMusic", StringComparison.OrdinalIgnoreCase) >= 0; }
+
+        static AutomationElement ById(AutomationElement root, string id)
+        {
+            return root.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, id));
+        }
+
+        bool Apple(float change)
+        {
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    if (slider == null)
+                    {
+                        var process = Process.GetProcessesByName("AppleMusic").FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero);
+                        if (process == null) return false;
+                        window = AutomationElement.FromHandle(process.MainWindowHandle);
+                        slider = ById(window, "VolumeSlider");
+                        if (slider == null)
+                        {
+                            // the slider only exists once the volume flyout was opened
+                            var button = ById(window, "VolumeButton");
+                            if (button == null) return false;
+                            ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+                            for (int i = 0; i < 25 && slider == null; i++)
+                            {
+                                Thread.Sleep(30);
+                                slider = ById(window, "VolumeSlider");
+                            }
+                            if (slider == null) return false;
+                        }
+                    }
+                    var range = (RangeValuePattern)slider.GetCurrentPattern(RangeValuePattern.Pattern);
+                    float value = (float)Math.Max(0, Math.Min(1, range.Current.Value + change));
+                    if (change != 0) range.SetValue(value);
+                    Level = value;
+                    return true;
+                }
+                catch (Exception) { slider = null; }    // flyout closed or app restarted: look again
+            }
+            return false;
+        }
+
+        bool Mixer(string id, float change)
+        {
+            // "Spotify.exe", "Brave" or "Publisher.App_hash!Name"
+            string wanted = id.Split('!', '\\').Last();
+            if (wanted.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) wanted = wanted.Substring(0, wanted.Length - 4);
+
+            var manager = (IAudioSessionManager2)Devices.Activate(Devices.Default(), typeof(IAudioSessionManager2));
+            IAudioSessionEnumerator sessions;
+            Marshal.ThrowExceptionForHR(manager.GetSessionEnumerator(out sessions));
+            int count;
+            sessions.GetCount(out count);
+            bool found = false;
+            Guid ctx = Guid.Empty;
+            for (int i = 0; i < count; i++)
+            {
+                object session;
+                if (sessions.GetSession(i, out session) != 0) continue;
+                uint pid;
+                ((IAudioSessionControl2)session).GetProcessId(out pid);
+                if (pid == 0) continue;
+                string name;
+                try { name = Process.GetProcessById((int)pid).ProcessName; }
+                catch (ArgumentException) { continue; }
+                bool match = name.Equals(wanted, StringComparison.OrdinalIgnoreCase)
+                    || (name.Length > 3 && id.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (!match) continue;
+                var volume = (ISimpleAudioVolume)session;
+                float value;
+                volume.GetMasterVolume(out value);
+                value = Math.Max(0, Math.Min(1, value + change));
+                if (change != 0) volume.SetMasterVolume(value, ref ctx);
+                Level = value;
+                found = true;
+            }
+            return found;
+        }
+    }
+}

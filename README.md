@@ -1,0 +1,82 @@
+# PeakDeck
+
+![peak](docs/logos/peak-silver-1.png)
+
+A retro car radio for your Windows desktop. It shows what Apple Music, Spotify or any other player
+is playing on a glowing dot-matrix display, with live visualizers and a volume knob.
+
+![Now playing](docs/screenshot-info.png)
+
+| Road | Queue |
+|---|---|
+| ![Road](docs/screenshot-highway.png) | ![Queue](docs/screenshot-queue.png) |
+
+## Features
+
+- Title, artist, cover and progress of whatever Windows says is playing
+- Queue, search and recently played for Apple Music and Spotify
+- Volume knob for the player's own volume
+- Visualizers that hear only the player: nine spectrum styles, VU meters, oscilloscope, films
+- Eight color themes, start and end animations, smooth up to 180+ fps
+- Updates itself from GitHub releases
+
+## Install
+
+You need Windows 10 (2004 or newer) or Windows 11. Nothing else: the program is built by the C#
+compiler that comes with Windows.
+
+1. Download the source code (ZIP) from the latest release and unpack it.
+2. Double-click `Start.bat`. The first start builds `PeakDeck.exe`.
+
+## Use
+
+| Key | Action |
+|---|---|
+| `1`-`8` | Visualizer (press again: full screen) |
+| `V` | Next style |
+| `Space`, `←`, `→` | Play / pause, previous, next |
+| `↑`, `↓`, mouse wheel | Volume |
+| `M`, `S` | Mute, switch player |
+| `L`, `P` | Queue, search and recently played |
+| `D`, `C` | Display mode, color |
+| `+`, `-` | Window size |
+| `Esc` | Power off |
+
+Right-click the radio for all settings. The interface is in German.
+
+## Updates
+
+At every start PeakDeck asks GitHub for the latest release. If it is newer, it is downloaded, built
+and installed in the background; your settings and clips stay. If anything fails, the old version
+stays as it was. The new version runs from the next start (or use *Neu starten* in the menu).
+
+Turn this off with *Updates automatisch installieren* in the menu, or check by hand with *Nach
+Updates suchen*. In a `git clone` PeakDeck only tells you about a new version; use `git pull`.
+
+An update runs the code published in this repository on your computer, so only install PeakDeck from
+a source you trust.
+
+## Original animations (optional)
+
+PeakDeck can play the `.lkd` animations of [carozerra](https://github.com/youxufkhan/carozerra).
+They are original car stereo animations, **not part of this project**, for private use only:
+
+```
+powershell -ExecutionPolicy Bypass -File Get-Clips.ps1
+```
+
+## Development
+
+Plain C# 5 in `src/`, built by `Start.bat build`. `tools/faceplate.py` renders the faceplate
+(Python with numpy, scipy, pillow). `PeakDeck.exe --snapshot <folder>` renders test pictures.
+
+To publish a new version: raise the number in `VERSION`, set `Repository` in `src/Updater.cs` if
+you forked, push, and create a GitHub release with the tag `v` + that number (for example `v1.1.0`).
+
+## Notes
+
+Apple Music and Spotify have no public API for their queue or volume on Windows, so PeakDeck
+operates their windows through UI Automation. A new app version can break that.
+
+Independent fan project, not affiliated with any car audio or music company.
+[MIT license](LICENSE).

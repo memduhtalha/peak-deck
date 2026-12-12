@@ -1,0 +1,3 @@
+# keep Windows line endings: the update builds straight from GitHub's zip
+*.bat -text
+*.ps1 -text
