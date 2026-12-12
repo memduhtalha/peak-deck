@@ -15,3 +15,6 @@ docs/logos/*
 !docs/logos/peak-silver-1.png
 # your radio stations
 stations.txt
+# your music list and playlists
+music.txt
+playlists/

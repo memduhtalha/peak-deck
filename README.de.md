@@ -12,6 +12,8 @@ und einem Lautstärkeregler.
 
 ![Gehäuse in Rauchchrom](docs/screenshot-dark.png)
 
+![Equalizer](docs/screenshot-eq.png)
+
 ## Funktionen
 
 - Titel, Interpret, Cover und Fortschritt von allem, was Windows als Wiedergabe meldet
@@ -19,7 +21,9 @@ und einem Lautstärkeregler.
 - Drehknopf für die Lautstärke des Players
 - Visualisierungen, die nur den Player hören: neun Spektrum-Stile, VU-Meter, Oszilloskop, Filme
 - Gehäuse in Silber oder Rauchchrom (Menü: *Gehäuse*), beim dunklen leuchten die Tasten in der Displayfarbe
+- Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten
+- Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
 - Acht Farben, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
 - Aktualisiert sich selbst über GitHub-Releases
 
@@ -84,18 +88,39 @@ C#-Compiler, der in Windows steckt.
 | `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
 | `←`, `→` oder die Skip-Tasten halten | Zurück- und vorspulen (wird schneller) |
 | `↑`, `↓`, Mausrad | Lautstärke |
-| `M`, `S` | Musik stumm, Player oder Radio wechseln |
+| `M`, `S` | Musik stumm, Player, eigene Musik oder Radio wechseln |
 | `L`, `P` | Warteliste, Suche und zuletzt gespielt |
+| `O`, `X`, `R` | Eigene Musik: Ordner öffnen, Zufall, Wiederholen |
+| `E` | Equalizer |
 | `D`, `C` | Anzeigemodus, Farbe |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
 | `Esc` zweimal | Ausschalten |
 
 Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VIS` zeigt die nächste
-Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` hat noch keine Funktion.
+Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` öffnet
+den Equalizer, gehalten wechselt es die Voreinstellung.
 
 Alle Einstellungen findest du per Rechtsklick auf das Radio oder mit `MENU`.
 Das Radio startet auf Deutsch, Englisch stellst du unter *Language / Sprache* ein.
+
+## Eigene Musik
+
+Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle einen Ordner.
+
+- Spielt MP3, M4A, FLAC, WAV, WMA, OGG und Opus, mit Titel und Cover aus den Dateien.
+- `LIST` zeigt die Songs, `SEARCH` findet einen, `Entf` nimmt ihn aus der Liste (die Datei bleibt).
+- `LIST` halten oder `X` schaltet den Zufall an, `R` das Wiederholen.
+- Läuft deine Musik schon, kommen abgelegte Songs ans Ende der Liste. *Eigene Musik > Playlists* speichert die Liste (`.m3u8`).
+- PeakDeck merkt sich Liste, Song und Stelle.
+
+## Equalizer
+
+`EQ` oder `E` zeigt zehn Regler von 32 Hz bis 16 kHz. Du stellst sie mit der Maus, dem Mausrad oder den
+Pfeiltasten. Die Pfeile neben dem Namen (oder `Tab`) wechseln die Voreinstellung, `Enter` schaltet den Equalizer an und aus.
+
+Er wirkt bei eigener Musik und beim Internetradio. Apple Music und Spotify spielen in ihren eigenen
+Programmen, dort kann PeakDeck den Klang nicht verändern.
 
 ## Internetradio
 

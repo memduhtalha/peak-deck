@@ -9,9 +9,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
-using Windows.Media;
-using Windows.Media.Core;
-using Windows.Media.Playback;
 
 namespace RetroDeck
 {
@@ -47,26 +44,25 @@ namespace RetroDeck
         public volatile QueueState List = new QueueState { Status = "LOADING ...|LADE ..." };
         public volatile string Query;           // null = favorites and the stations of the chosen place
         public volatile string Message;         // short news for the display
-        public volatile string Command;         // a media key was pressed: toggle, next, prev
         public string Place;                    // country code or "tag:pop"
         public Station Station;
         public List<Station> Favorites = new List<Station>();
 
         readonly string file;
-        readonly object gate = new object();
-        MediaPlayer player;
+        readonly Sound sound;
+        double heard;                           // how far the stream was, and since when it stands still
+        DateTime heardAt;
         volatile bool running = true, playing, failed, quiet;
         volatile string song = "";
         volatile byte[] icon;
         volatile int iconId = -1;
         int turn, search;
-        double volume = 0.5;
         DateTime asked;                         // when the current station was chosen
-        bool mute;
         readonly AutoResetEvent wake = new AutoResetEvent(false);
 
-        public Radio(string folder)
+        public Radio(string folder, Sound sound)
         {
+            this.sound = sound;
             file = Path.Combine(folder, "stations.txt");
             Place = RegionInfo.CurrentRegion.TwoLetterISORegionName;
             try
@@ -110,21 +106,6 @@ namespace RetroDeck
         // ---------- playing ----------
         public bool Playing { get { return playing; } }
 
-        public double Volume
-        {
-            get { return volume; }
-            set { volume = Math.Max(0, Math.Min(1, value)); ApplyVolume(); }
-        }
-
-        public bool Mute { get { return mute; } set { mute = value; ApplyVolume(); } }
-
-        void ApplyVolume()
-        {
-            var p = player;
-            // the ear hears loudness in steps, so the lower half of the knob needs finer ones
-            if (p != null) try { p.Volume = volume * volume; p.IsMuted = mute; } catch (Exception) { }
-        }
-
         public void Play(Station station)
         {
             if (station == null) return;
@@ -133,43 +114,18 @@ namespace RetroDeck
             playing = true; failed = false; quiet = true; song = ""; asked = DateTime.UtcNow;
             if (other) { icon = null; iconId--; }
             int mine = Interlocked.Increment(ref turn);
-            ThreadPool.QueueUserWorkItem(x => Open(station, mine));
+            heard = -1; heardAt = asked;
+            sound.Open(station.Url, true, 0, true, () => { if (mine == turn) Fail(); }, () => { if (mine == turn) Fail(); });     // a station never ends by itself
+            ShowOutside();
+            ThreadPool.QueueUserWorkItem(x => Visit(station, mine));
         }
 
-        void Open(Station station, int mine)
+        void Visit(Station station, int mine)
         {
-            try
-            {
-                lock (gate)
-                {
-                    if (mine != turn || !running) return;
-                    if (player == null) Create();
-                    player.Source = MediaSource.CreateFromUri(new Uri(station.Url));
-                    ApplyVolume();
-                    player.Play();
-                    ShowOutside();
-                }
-            }
-            catch (Exception) { if (mine == turn) Fail(); return; }
             wake.Set();
             if (icon == null) LoadIcon(station, mine);
             // the directory counts listeners; that is how it knows which stations work
             if (station.Id.Length > 0) try { Fetch("https://" + Servers[0] + ".api.radio-browser.info/json/url/" + Uri.EscapeDataString(station.Id), 100000, 5000); } catch (Exception) { }
-        }
-
-        void Create()
-        {
-            player = new MediaPlayer { AutoPlay = false, AudioCategory = MediaPlayerAudioCategory.Media };
-            player.MediaFailed += (s, e) => Fail();
-            player.MediaEnded += (s, e) => Fail();          // a station never ends by itself
-            player.CommandManager.IsEnabled = false;        // we answer the media keys ourselves
-            var keys = player.SystemMediaTransportControls;
-            keys.IsPlayEnabled = keys.IsPauseEnabled = keys.IsNextEnabled = keys.IsPreviousEnabled = true;
-            keys.ButtonPressed += (s, e) => {
-                if (e.Button == SystemMediaTransportControlsButton.Next) Command = "next";
-                else if (e.Button == SystemMediaTransportControlsButton.Previous) Command = "prev";
-                else if (e.Button == SystemMediaTransportControlsButton.Play && !playing || e.Button == SystemMediaTransportControlsButton.Pause && playing) Command = "toggle";
-            };
         }
 
         void Fail()
@@ -178,6 +134,8 @@ namespace RetroDeck
             failed = true;
             playing = false;
             Message = "STATION IS SILENT|SENDER STUMM";
+            sound.Stop();
+            ShowOutside();
         }
 
         // Live radio cannot wait, so pause ends the connection.
@@ -185,31 +143,16 @@ namespace RetroDeck
         {
             playing = false;
             Interlocked.Increment(ref turn);
-            ThreadPool.QueueUserWorkItem(x => {
-                lock (gate)
-                {
-                    if (player == null || playing) return;
-                    try { player.Pause(); player.Source = null; ShowOutside(); } catch (Exception) { }
-                }
-            });
+            sound.Stop();
+            ShowOutside();
         }
 
         // Windows shows the station at its volume control and on the lock screen.
         void ShowOutside()
         {
-            try
-            {
-                var keys = player.SystemMediaTransportControls;
-                keys.IsEnabled = On;
-                if (!On || Station == null) return;
-                keys.PlaybackStatus = playing ? MediaPlaybackStatus.Playing : MediaPlaybackStatus.Paused;
-                var show = keys.DisplayUpdater;
-                show.Type = MediaPlaybackType.Music;
-                show.MusicProperties.Title = song.Length > 0 ? song : Station.Name;
-                show.MusicProperties.Artist = song.Length > 0 ? Station.Name : Station.Country;
-                show.Update();
-            }
-            catch (Exception) { }
+            var s = Station;
+            if (s == null) sound.Show(false, "", "", false);
+            else sound.Show(On, song.Length > 0 ? song : s.Name, song.Length > 0 ? s.Name : s.Country, playing);
         }
 
         // What the display shows while the radio is the source.
@@ -218,8 +161,13 @@ namespace RetroDeck
             var t = new Track { Source = "RADIO", AppId = Own, Playing = playing, Cover = icon, CoverId = iconId };
             var s = Station;
             if (s == null) { t.Title = Lang.T("Choose a station|Sender wählen"); t.Artist = Lang.T("LIST or SEARCH|LIST oder SEARCH"); return t; }
-            if (playing && quiet) { try { quiet = player == null || player.PlaybackSession.PlaybackState != MediaPlaybackState.Playing; } catch (Exception) { } }
-            if (playing && quiet && (DateTime.UtcNow - asked).TotalSeconds > 12) { Fail(); Stop(); }
+            if (playing)
+            {
+                quiet = !sound.Sounding;
+                double at = sound.Position;
+                if (at != heard) { heard = at; heardAt = DateTime.UtcNow; }
+                if ((DateTime.UtcNow - (quiet ? asked : heardAt)).TotalSeconds > 12) Fail();
+            }
             string about = s.Country + (s.Bitrate > 0 ? "  " + s.Bitrate + " kbit/s" : "");
             t.Title = s.Name;
             t.Artist = failed ? Lang.T("Station does not answer|Sender antwortet nicht") : playing && quiet ? Lang.T("Connecting ...|Verbinde ...") : about;
@@ -270,7 +218,7 @@ namespace RetroDeck
                 if (title == null) { silent = s.Url; continue; }
                 if (mine != turn || title == song) continue;
                 song = title;
-                lock (gate) if (player != null && mine == turn) ShowOutside();
+                ShowOutside();
             }
         }
 

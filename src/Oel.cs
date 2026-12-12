@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 namespace RetroDeck
 {
     public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips }
-    public enum View { Info, Movie, Clock, List, Library }
+    public enum View { Info, Movie, Clock, List, Library, Eq }
 
     public class Mask { public int W, H; public bool[] Bits; }
 
@@ -640,6 +640,7 @@ namespace RetroDeck
             else if (f.Closing >= 0) Outro(f.Outro, f.Closing);
             else if (f.View == View.Clock) BigClock(f);
             else if (f.View == View.List || f.View == View.Library) QueueList(f);
+            else if (f.View == View.Eq) EqScreen(f);
             else if (f.View == View.Movie) Movie(f);
             else if (f.Track != null) Info(f);
             else
@@ -675,7 +676,7 @@ namespace RetroDeck
 
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
-            float keep = f.View == View.List || f.View == View.Library || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            float keep = f.View == View.List || f.View == View.Library || f.View == View.Eq || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
@@ -723,6 +724,10 @@ namespace RetroDeck
     public class Frame
     {
         public Track Track;
+        public double[] Eq;         // the equalizer screen: gains, chosen band, name, a remark
+        public int EqAt;
+        public bool EqOn;
+        public string EqName, EqNote;
         public Analyzer Audio;
         public Scene Scene;
         public View View;

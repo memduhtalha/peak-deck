@@ -11,6 +11,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 
 ![Smoked chrome housing](docs/screenshot-dark.png)
 
+![Equalizer](docs/screenshot-eq.png)
+
 ## Features
 
 - Title, artist, cover and progress of whatever Windows says is playing
@@ -18,7 +20,9 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Volume knob for the player's own volume
 - Visualizers that hear only the player: nine spectrum styles, VU meters, oscilloscope, films
 - Silver or smoked chrome housing (menu: *Housing*), the dark one lights its keys in the display color
+- Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites
+- Ten band equalizer with presets for your own music and the radio
 - Eight color themes, start and end animations, smooth up to 180+ fps
 - Updates itself from GitHub releases
 
@@ -83,18 +87,39 @@ compiler that comes with Windows.
 | `Space`, `←`, `→` | Play / pause, previous, next |
 | Hold `←`, `→` or the skip buttons | Rewind, fast forward (gets faster) |
 | `↑`, `↓`, mouse wheel | Volume |
-| `M`, `S` | Mute the music, switch player or radio |
+| `M`, `S` | Mute the music, switch player, own music or radio |
 | `L`, `P` | Queue, search and recently played |
+| `O`, `X`, `R` | Own music: open a folder, shuffle, repeat |
+| `E` | Equalizer |
 | `D`, `C` | Display mode, color |
 | `+`, `-`, drag the lower right corner | Window size |
 | `T` or the pin button | Overlay: stay on top of other windows |
 | `Esc` twice | Power off |
 
 On the radio itself: turn the knob for volume and press it to mute. `VIS` shows the next visualizer,
-hold it for another style of the same one (for example whales instead of dolphins). `EQ` has no function yet.
+hold it for another style of the same one (for example whales instead of dolphins). `EQ` opens the
+equalizer, hold it for the next preset.
 
 Right-click the radio or press `MENU` for all settings. The interface starts in
 German; switch it to English under *Language / Sprache*.
+
+## Your own music
+
+Drag songs, folders or playlists onto the radio, or press `O` and choose a folder.
+
+- Plays MP3, M4A, FLAC, WAV, WMA, OGG and Opus, with titles and covers from the files.
+- `LIST` shows the songs, `SEARCH` finds one, `Del` takes it out of the list (the file stays).
+- Hold `LIST` or press `X` for shuffle, `R` for repeat.
+- Dropped songs join the list while your music plays. *My music > Playlists* saves the list (`.m3u8`).
+- PeakDeck remembers the list, the song and the position.
+
+## Equalizer
+
+`EQ` or `E` shows ten faders from 32 Hz to 16 kHz. Drag them with the mouse, use the mouse wheel or the
+arrow keys. The arrows beside the name (or `Tab`) switch the preset, `Enter` turns the equalizer on and off.
+
+It works for your own music and the internet radio. Apple Music and Spotify play in their own
+programs, where PeakDeck cannot change the sound.
 
 ## Internet radio
 
