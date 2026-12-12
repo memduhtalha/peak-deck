@@ -14,17 +14,18 @@ using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Path = System.IO.Path;
+using Path_ = System.Windows.Shapes.Path;
 
 namespace RetroDeck
 {
     class Settings
     {
-        public int Color, Size = 1, Clip, ClipFps = 16, Fps, Intro, Outro, Style;
+        public int Color, Scale, Opacity = 100, Clip, ClipFps = 16, Fps, Intro, Outro, Style;
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
-        public bool Auto, Top, Glow = true;
+        public bool Auto, Top, Glow = true, Click = true;
         public int Titles;          // 0 = briefly after a new song, 1 = always, 2 = never
 
         static string File
@@ -44,7 +45,10 @@ namespace RetroDeck
                     int v;
                     if (!int.TryParse(p[1], out v)) continue;
                     if (p[0] == "color") s.Color = v;
-                    if (p[0] == "size") s.Size = v;
+                    if (p[0] == "size" && s.Scale == 0) s.Scale = v == 0 ? 750 : v == 2 ? 1250 : v == 3 ? 1500 : 1000;      // up to 1.0.0
+                    if (p[0] == "scale") s.Scale = v;
+                    if (p[0] == "opacity") s.Opacity = Math.Max(30, Math.Min(100, v));
+                    if (p[0] == "click") s.Click = v != 0;
                     if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 8);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
                     if (p[0] == "auto") s.Auto = v != 0;
@@ -67,6 +71,7 @@ namespace RetroDeck
                 }
             }
             catch (IOException) { }
+            if (s.Scale <= 0) s.Scale = 1000;
             return s;
         }
 
@@ -75,7 +80,7 @@ namespace RetroDeck
             try
             {
                 System.IO.File.WriteAllLines(File, new[] {
-                    "color=" + Color, "size=" + Size, "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
+                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, "style=" + Style, "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
@@ -87,7 +92,7 @@ namespace RetroDeck
     class Deck : Window
     {
         static readonly string[] SceneNames = { "Spektrum", "VU-Meter", "Oszilloskop", "Highway", "Delfine", "Warp", "Cover", "Original-Clips" };
-        static readonly double[] Sizes = { 0.75, 1.0, 1.25, 1.5 };
+        static readonly double[] Sizes = { 0.5, 0.75, 1.0, 1.25, 1.5 };
 
         const double DeckW = 1240, DeckH = 476;      // includes room for the shadow; see tools/faceplate.py
 
@@ -128,7 +133,8 @@ namespace RetroDeck
         bool muted, showFps, demo;
         long stepTicks, callbacks;
         int introStyle = 1, outroStyle = 1, restart, preview;
-        double bootAt, previewAt = -1;
+        double bootAt, previewAt = -1, messageSince, flashAt = -10;
+        string flash;               // symbol that pops up on the display: play, pause, next, prev
         static readonly Random dice = new Random();
         string message, trackKey = "";
         int frames;
@@ -187,22 +193,198 @@ namespace RetroDeck
 
         // The keys are part of the faceplate picture. Pressing one shows the same spot of a second
         // picture with all keys down; the gap around a key lights up under the mouse.
-        void Key_(string tip, double cx, double cy, double halfW, double halfH, bool lit, Action action)
+        KeyCap Key_(string tip, double cx, double cy, double halfW, double halfH, bool lit, Action action)
         {
             double gap = halfH < 14 ? 1.6 : 3.2, w = halfW + gap, h = halfH + gap;
             var cutOut = new CroppedBitmap(faceDown, new Int32Rect((int)((cx - w - 2) * 2), (int)((cy - h - 2) * 2), (int)((w + 2) * 4), (int)((h + 2) * 4)));
             double x = (int)((cx - w - 2) * 2) / 2.0, y = (int)((cy - h - 2) * 2) / 2.0;
             var down = PutPicture(cutOut, x, y, cutOut.PixelWidth / 2.0, cutOut.PixelHeight / 2.0);
             down.Clip = new RectangleGeometry(new Rect(cx - w - x, cy - h - y, w * 2, h * 2), h, h);
-            down.Visibility = Visibility.Hidden;
             double line = halfH < 14 ? 1.4 : 2.2;
-            var shine = Put(new Rectangle { Width = w * 2 - 1, Height = h * 2 - 1, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line,
-                Opacity = lit ? 0.85 : 0, IsHitTestVisible = false }, cx - w + 0.5, cy - h + 0.5);
+            var shine = Put(new Rectangle { Width = w * 2 - 1, Height = h * 2 - 1, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w + 0.5, cy - h + 0.5);
+            var wave = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w, cy - h);
             var face = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Fill = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = tip }, cx - w, cy - h);
-            face.MouseEnter += (s, e) => shine.Opacity = 1;
-            face.MouseLeave += (s, e) => { shine.Opacity = lit ? 0.85 : 0; down.Visibility = Visibility.Hidden; };
-            face.MouseLeftButtonDown += (s, e) => { down.Visibility = Visibility.Visible; e.Handled = true; };
-            face.MouseLeftButtonUp += (s, e) => { if (down.Visibility == Visibility.Visible) { down.Visibility = Visibility.Hidden; action(); } e.Handled = true; };
+            var key = new KeyCap(down, shine, wave, lit ? 0.85 : 0);
+            keys.Add(key);
+            face.MouseEnter += (s, e) => { key.Hover = true; if (demo) key.Jump(); };
+            face.MouseLeave += (s, e) => { key.Hover = key.Pressed = false; if (demo) key.Jump(); };
+            face.MouseLeftButtonDown += (s, e) => { key.Pressed = true; key.PressedAt = clock.Elapsed.TotalSeconds; Clicks.Down(); if (demo) key.Jump(); e.Handled = true; };
+            face.MouseLeftButtonUp += (s, e) => { if (key.Pressed) { key.Pressed = false; key.Ripple(); Clicks.Up(); if (demo) key.Jump(); action(); } e.Handled = true; };
+            return key;
+        }
+
+        readonly List<KeyCap> keys = new List<KeyCap>();
+        KeyCap playKey, prevKey, nextKey, pinKey;
+        double repeatAt;
+
+        // Moves everything that moves by itself: keys, knob, the light of the ring.
+        void Animate(double t, double dt)
+        {
+            foreach (var key in keys)
+            {
+                // released outside the window: no event comes, so look at the button itself. Wait a
+                // moment, or a quick click would be dropped before its event arrives.
+                if (!key.Pressed || ButtonDown()) key.UpFor = 0;
+                else if ((key.UpFor += dt) > 0.25) key.Pressed = false;
+                if (key.Pressed && key.Held != null) key.Held(t - key.PressedAt);
+                key.Step(dt);
+            }
+            double gap = knobTarget - gripTurn.Angle;
+            if (gap != 0) knobTurn.Angle = gripTurn.Angle = Math.Abs(gap) < 0.05 ? knobTarget : gripTurn.Angle + gap * (1 - Math.Exp(-dt * 18));
+            // a click for every notch of the knob
+            int notch = (int)Math.Round(gripTurn.Angle / 9);
+            if (notch != knobNotch) { knobNotch = notch; if (Turning) Clicks.Tick(); }
+
+            var track = media.Current;
+            bool playing = track != null && track.Playing;
+            playKey.Rest = playing ? 0.55 + 0.4 * analyzer.Bass : 0.30 + 0.25 * Math.Sin(t * 2.6);
+            pinKey.Rest = settings.Top ? 0.95 : 0;
+            double blur = settings.Glow ? Math.Round(12 + 16 * (playing ? analyzer.Bass : 0.2)) : 12;
+            if (blur != knobGlow.BlurRadius) knobGlow.BlurRadius = blur;
+
+            // the radio comes up when it is switched on and sinks back when it goes off
+            if (shownAt < 0) shownAt = t;
+            double seen = Math.Min(1, (t - shownAt) / 0.45);
+            if (closingAt >= 0) seen = Math.Min(seen, (Oel.OutroLength - (t - closingAt)) / 0.22);
+            seen = Math.Max(0, seen);
+            if (seen != seenBefore)
+            {
+                seenBefore = seen;
+                double k = 1 - (1 - seen) * (1 - seen);
+                deck.Opacity = k;
+                deck.RenderTransform = seen >= 1 ? Transform.Identity : new ScaleTransform(0.95 + 0.05 * k, 0.95 + 0.05 * k, DeckW / 2, DeckH / 2);
+            }
+        }
+        double knobTarget, shownAt = -1, seenBefore = -1;
+        int knobNotch;
+
+        void PointKnob(float value)
+        {
+            knobTarget = -135 + 270 * value;
+            if (demo) knobTurn.Angle = gripTurn.Angle = knobTarget;
+        }
+
+        // Volume keys keep going while they are held.
+        Action<double> Repeat(float change)
+        {
+            return seconds => {
+                double t = clock.Elapsed.TotalSeconds;
+                if (seconds < 0.4 || t < repeatAt) return;
+                repeatAt = t + 0.07;
+                Turn(change);
+            };
+        }
+
+        // ---------- winding: hold the skip keys like on a real deck ----------
+        int windDir;                // -1, 0, 1
+        bool wound;                 // the key was held long enough, so letting go must not skip
+        double windPos, windFrom, windSent, windShownUntil;
+        string windTrack;
+        int arrowKey;               // keyboard: the arrow being held
+
+        double WindSpeed(double t)
+        {
+            double held = t - windFrom;
+            return held < 1.5 ? 10 : held < 3.5 ? 20 : 40;      // seconds of the song per second
+        }
+
+        void Wind(int direction, double seconds)
+        {
+            if (seconds < 0.42) return;
+            double t = clock.Elapsed.TotalSeconds;
+            var track = media.Current;
+            if (!wound)
+            {
+                wound = true;
+                if (track == null || track.Length <= 0) { Say("KEIN SPULEN MOEGLICH"); return; }
+                windDir = direction; windFrom = t; windSent = t; windPos = track.Now(); windTrack = trackKey;
+            }
+        }
+
+        void FollowWind(double t, double dt)
+        {
+            if (arrowKey != 0)
+            {
+                bool held = (GetAsyncKeyState(arrowKey) & 0x8000) != 0 && IsActive;
+                int direction = arrowKey == 0x27 ? 1 : -1;
+                if (held) Wind(direction, t - arrowSince);
+                else { arrowKey = 0; if (!wound) SkipKey(direction); }
+            }
+            bool holding = arrowKey != 0 || prevKey.Pressed || nextKey.Pressed;
+            if (windDir != 0)
+            {
+                var track = media.Current;
+                if (track == null || track.Length <= 0 || trackKey != windTrack) windDir = 0;      // another song began
+                else
+                {
+                    if (holding) windPos = Math.Max(0, Math.Min(track.Length - 1, windPos + windDir * WindSpeed(t) * dt));
+                    // you hear short bits of the song on the way; the player must keep up
+                    bool done = !holding;
+                    if (done || (t - windSent > 0.45 && media.Idle))
+                    {
+                        windSent = t;
+                        media.Send("seekto:" + windPos.ToString("0.0", CultureInfo.InvariantCulture));
+                    }
+                    if (done) { windDir = 0; windShownUntil = t + 1.2; }
+                }
+            }
+            // until the player reports the new position, show ours
+            if ((windDir != 0 || t < windShownUntil) && media.Current != null && trackKey == windTrack)
+            {
+                var track = media.Current;
+                if (windDir == 0 && track.Playing) windPos += dt;
+                track.Position = windPos;
+                track.Stamp = Stopwatch.GetTimestamp();
+            }
+            if (!holding) wound = false;
+        }
+        double arrowSince;
+
+        void SkipKey(int direction)
+        {
+            (direction > 0 ? nextKey : prevKey).Flash();
+            Clicks.Down();
+            Skip(direction > 0 ? "next" : "prev");
+        }
+
+        // ---------- size: pull at the lower right corner ----------
+        bool resizing;
+        ScreenPoint pullFrom;
+        double pullScale;
+
+        void BuildCorner()
+        {
+            var lines = new Path_ { Stroke = Solid("#50555F"), StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false,
+                Data = Geometry.Parse("M1163,362 L1147,380 M1165,371 L1156,381 M1159,354 L1138,378") };
+            var lip = new Path_ { Stroke = Solid("#C8FFFFFF"), StrokeThickness = 1.2, IsHitTestVisible = false, Data = lines.Data };
+            Put(lip, 1, 1.4);
+            Put(lines, 0, 0);
+            var hand = Put(new Ellipse { Width = 76, Height = 60, Fill = Brushes.Transparent, Cursor = Cursors.SizeNWSE, ToolTip = "Größe ziehen (Doppelklick = 100 %)" }, 1122, 352);
+            hand.MouseEnter += (s, e) => lines.Stroke = light;
+            hand.MouseLeave += (s, e) => { if (!resizing) lines.Stroke = Solid("#50555F"); };
+            hand.MouseLeftButtonDown += (s, e) => {
+                e.Handled = true;
+                if (e.ClickCount == 2) { resizing = false; SetScale(1, true); return; }
+                GetCursorPos(out pullFrom);
+                pullScale = settings.Scale / 1000.0;
+                resizing = true;
+            };
+        }
+
+        void FollowCorner()
+        {
+            if (!resizing) return;
+            ScreenPoint p;
+            if (!GetCursorPos(out p)) return;
+            if (ButtonDown())
+            {
+                var source = PresentationSource.FromVisual(this);
+                double dpi = source == null ? 1 : source.CompositionTarget.TransformFromDevice.M11;
+                double k = pullScale + ((p.X - pullFrom.X) * DeckW + (p.Y - pullFrom.Y) * DeckH) * dpi / (DeckW * DeckW + DeckH * DeckH);
+                if (Math.Abs(k - 1) < 0.012) k = 1;             // a light catch at the original size
+                if (Math.Abs(k * 1000 - settings.Scale) >= 1) SetScale(k, true);
+            }
+            else resizing = false;
         }
 
         Ellipse Circle(double cx, double cy, double r, Brush fill)
@@ -256,15 +438,17 @@ namespace RetroDeck
             Key_("Animationen automatisch wechseln (A)", 203, 367, 22, 22, false, ToggleAuto);
             Key_("Warteliste von Apple Music oder Spotify (L)", 259, 358, 22, 22, false, ToggleList);
 
-            Key_("Lauter", 1151, 119, 21, 21, false, () => Turn(0.04f));
-            Key_("Leiser", 1154, 171, 21, 21, false, () => Turn(-0.04f));
+            Key_("Lauter (halten = weiter)", 1151, 119, 21, 21, false, () => Turn(0.04f)).Held = Repeat(0.02f);
+            Key_("Leiser (halten = weiter)", 1154, 171, 21, 21, false, () => Turn(-0.04f)).Held = Repeat(-0.02f);
             Key_("Ansicht: Info / Film / Uhr (D)", 1155, 223, 21, 21, false, NextView);
             Key_("Farbe (C)", 1154, 275, 21, 21, false, () => SetColor((settings.Color + 1) % Oel.Themes.Length, true));
             Key_("Alle Einstellungen (Rechtsklick)", 1151, 327, 21, 21, false, OpenMenu);
 
-            Key_("Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Umschalt+Pfeil spult 10 s", 339, 367, 34, 19, false, () => Skip("prev"));
-            Key_("Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
-            Key_("Nächster Titel (Pfeil rechts)", 497, 367, 34, 19, false, () => Skip("next"));
+            prevKey = Key_("Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
+            playKey = Key_("Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
+            nextKey = Key_("Nächster Titel (Pfeil rechts). Halten = vorspulen", 497, 367, 34, 19, false, () => { if (!wound) Skip("next"); });
+            prevKey.Held = seconds => Wind(-1, seconds);
+            nextKey.Held = seconds => Wind(1, seconds);
             for (int i = 0; i < 8; i++)
             {
                 int n = i;
@@ -273,6 +457,8 @@ namespace RetroDeck
 
             Key_("Minimieren", 1101, 57, 9, 9, false, () => WindowState = WindowState.Minimized);
             Key_("Ausschalten (Esc)", 1131, 71, 9, 9, false, PowerOff);
+            pinKey = Key_("Overlay: immer im Vordergrund (T)", 1161, 84, 9, 9, false, ToggleTop);
+            BuildCorner();
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
@@ -416,7 +602,10 @@ namespace RetroDeck
             clips.Open(settings.Clip);
             Content = new Viewbox { Child = deck };
             SetColor(settings.Color, false);
-            SetSize(settings.Size);
+            SetScale(settings.Scale / 1000.0, false);
+            Opacity = settings.Opacity / 100.0;
+            Clicks.On = settings.Click && !demo;
+            if (!demo) deck.Opacity = 0;                // Animate brings it up
             Topmost = settings.Top;
             glow.Visibility = settings.Glow ? Visibility.Visible : Visibility.Hidden;
             oel.ClearGaps();
@@ -460,6 +649,7 @@ namespace RetroDeck
         // ---------- actions ----------
         void Say(string text, float barValue = -1)
         {
+            if (clock.Elapsed.TotalSeconds >= messageUntil) messageSince = clock.Elapsed.TotalSeconds;
             message = text;
             bar = barValue;
             messageUntil = clock.Elapsed.TotalSeconds + 1.4;
@@ -525,7 +715,7 @@ namespace RetroDeck
             float shown = UsePlayer && player.Level >= 0 ? player.Level : level;
             // while the knob is being turned, show our own value: the player answers late
             if (Turning) shown = turnShown;
-            knobTurn.Angle = gripTurn.Angle = -135 + 270 * shown;
+            PointKnob(shown);
         }
 
         // The knob turns the music app's own volume; without a player it turns Windows.
@@ -539,7 +729,7 @@ namespace RetroDeck
                 float from = Turning ? turnShown : (player.Level >= 0 ? player.Level : level);
                 turnShown = Math.Max(0, Math.Min(1, from + change));
                 turnUntil = clock.Elapsed.TotalSeconds + 1.0;
-                knobTurn.Angle = gripTurn.Angle = -135 + 270 * turnShown;
+                PointKnob(turnShown);
                 Say(track.Source + "  " + (int)Math.Round(turnShown * 100), turnShown);
                 player.Add(track.AppId, change);
                 return;
@@ -553,7 +743,7 @@ namespace RetroDeck
             level = Math.Max(0, Math.Min(1, level + change));
             volume.Set(level);
             if (muted && change > 0) { muted = false; volume.SetMute(false); }
-            knobTurn.Angle = gripTurn.Angle = -135 + 270 * level;
+            PointKnob(level);
             Say("WINDOWS  " + (int)Math.Round(level * 100), level);
         }
 
@@ -696,7 +886,10 @@ namespace RetroDeck
             if (t == null) return;
             bool enabled = command == "next" ? t.NextEnabled : t.PrevEnabled || (t.Length > 0 && t.Now() > 3);
             if (!enabled) Say(command == "next" ? "KEIN NAECHSTER TITEL" : "KEIN VORIGER TITEL");
+            else Pop(command);
         }
+
+        void Pop(string symbol) { flash = symbol; flashAt = clock.Elapsed.TotalSeconds; }
 
         // Show play/pause at once; the player confirms a moment later.
         bool guessPlaying;
@@ -708,6 +901,7 @@ namespace RetroDeck
             media.Send("toggle");
             if (t == null) return;
             guessPlaying = !t.Playing;
+            Pop(guessPlaying ? "play" : "pause");
             guessUntil = clock.Elapsed.TotalSeconds + 1.2;
             ApplyGuess(t);
         }
@@ -843,14 +1037,30 @@ namespace RetroDeck
             if (announce) Say(Oel.Themes[settings.Color].Name.ToUpperInvariant());
         }
 
-        void SetSize(int index)
+        // factor 1 = original size
+        void SetScale(double k, bool announce)
         {
-            settings.Size = Math.Max(0, Math.Min(Sizes.Length - 1, index));
+            double max = Math.Min((SystemParameters.WorkArea.Width - 10) / DeckW, SystemParameters.WorkArea.Height / DeckH);
+            k = Math.Max(0.35, Math.Min(max, k));
+            settings.Scale = (int)Math.Round(k * 1000);
             var box = (Viewbox)Content;
-            double max = (SystemParameters.WorkArea.Width - 20) / DeckW;
-            double k = Math.Min(Sizes[settings.Size], max);
             box.Width = DeckW * k;
             box.Height = DeckH * k;
+            if (announce) Say("GRÖSSE  " + (int)Math.Round(k * 100) + " %");
+        }
+
+        void SetOpacity(int percent)
+        {
+            settings.Opacity = percent;
+            Opacity = percent / 100.0;
+            Say("DECKKRAFT  " + percent + " %");
+        }
+
+        // Other programs that also want to be on top (games, Discord) may slip in front: go back up.
+        void StayOnTop()
+        {
+            if (!settings.Top || WindowState == WindowState.Minimized || (openMenu != null && openMenu.IsOpen)) return;
+            SetWindowPos(new System.Windows.Interop.WindowInteropHelper(this).Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x13);    // topmost, without taking the focus
         }
 
         void PowerOff()
@@ -876,7 +1086,9 @@ namespace RetroDeck
             var scenes = Item("Animation", false, null);
             for (int i = 0; i < SceneNames.Length; i++) { int n = i; scenes.Items.Add(Item(SceneNames[i], (int)settings.Scene == i, () => PickScene((Scene)n))); }
             var sizes = Item("Größe", false, null);
-            for (int i = 0; i < Sizes.Length; i++) { int n = i; sizes.Items.Add(Item((int)(Sizes[i] * 100) + " %", settings.Size == i, () => SetSize(n))); }
+            for (int i = 0; i < Sizes.Length; i++) { int n = i; sizes.Items.Add(Item((int)(Sizes[i] * 100) + " %", Math.Abs(settings.Scale - Sizes[i] * 1000) < 5, () => SetScale(Sizes[n], true))); }
+            var see = Item("Deckkraft", false, null);
+            foreach (int percent in new[] { 100, 85, 70, 55 }) { int n = percent; see.Items.Add(Item(n + " %", settings.Opacity == n, () => SetOpacity(n))); }
             clips.Scan();
             var originals = Item("Original-Clips (" + clips.Files.Count + ")", false, null);
             for (int g = 0; g < ClipLibrary.Groups.Length; g++)
@@ -906,6 +1118,10 @@ namespace RetroDeck
             menu.Items.Add(colors);
             menu.Items.Add(sizes);
             menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Overlay: immer im Vordergrund (T)", settings.Top, ToggleTop));
+            menu.Items.Add(see);
+            menu.Items.Add(Item("Tasten klicken hörbar", settings.Click, () => Clicks.On = settings.Click = !settings.Click));
+            menu.Items.Add(new Separator());
             var intros = Item("Start-Animation", false, null);
             intros.Items.Add(Item("Zufall", settings.Intro == 0, () => settings.Intro = 0));
             for (int i = 0; i < Oel.IntroNames.Length; i++) { int n = i + 1; intros.Items.Add(Item(Oel.IntroNames[i], settings.Intro == n, () => { settings.Intro = n; restart = n; })); }
@@ -924,7 +1140,6 @@ namespace RetroDeck
             menu.Items.Add(titles);
             menu.Items.Add(Item("Animationen automatisch wechseln", settings.Auto, ToggleAuto));
             menu.Items.Add(Item("Leuchteffekt (Glow)", settings.Glow, ToggleGlow));
-            menu.Items.Add(Item("Immer im Vordergrund", settings.Top, ToggleTop));
             menu.Items.Add(Item("Drehknopf regelt den Player (sonst Windows)", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
             menu.Items.Add(Item("Anzeigen reagieren auf allen PC-Ton", settings.AllSound, () => settings.AllSound = !settings.AllSound));
             menu.Items.Add(Item("Titel in der Warteliste suchen (Strg+F)", searching, StartSearch));
@@ -953,7 +1168,8 @@ namespace RetroDeck
         {
             settings.Top = !settings.Top;
             Topmost = settings.Top;
-            Say(settings.Top ? "ON TOP" : "ON TOP OFF");
+            StayOnTop();
+            Say(settings.Top ? "OVERLAY AN" : "OVERLAY AUS");
         }
 
         void OnKey(object sender, KeyEventArgs e)
@@ -972,9 +1188,9 @@ namespace RetroDeck
             else if (e.Key == Key.Down && InList()) Select(1);
             else if (e.Key == Key.N) ShowClip(clips.Index + 1);
             else if (e.Key == Key.B) ShowClip(clips.Index - 1);
-            else if (e.Key == Key.Space) TogglePlay();
-            else if (e.Key == Key.Right) { if (Keyboard.Modifiers == ModifierKeys.Shift) Seek(10); else Skip("next"); }
-            else if (e.Key == Key.Left) { if (Keyboard.Modifiers == ModifierKeys.Shift) Seek(-10); else Skip("prev"); }
+            else if (e.Key == Key.Space) { if (!e.IsRepeat) { playKey.Flash(); Clicks.Down(); TogglePlay(); } }
+            else if (e.Key == Key.Right) { if (Keyboard.Modifiers == ModifierKeys.Shift) Seek(10); else if (!e.IsRepeat) { arrowKey = 0x27; arrowSince = clock.Elapsed.TotalSeconds; } }
+            else if (e.Key == Key.Left) { if (Keyboard.Modifiers == ModifierKeys.Shift) Seek(-10); else if (!e.IsRepeat) { arrowKey = 0x25; arrowSince = clock.Elapsed.TotalSeconds; } }
             else if (e.Key == Key.Up) Turn(0.02f);
             else if (e.Key == Key.Down) Turn(-0.02f);
             else if (e.Key == Key.M) ToggleMute();
@@ -987,8 +1203,8 @@ namespace RetroDeck
             else if (e.Key == Key.I) NextTitles();
             else if (e.Key == Key.T) ToggleTop();
             else if (e.Key == Key.F) showFps = !showFps;
-            else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetSize(settings.Size + 1);
-            else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) SetSize(settings.Size - 1);
+            else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetScale(settings.Scale / 1000.0 + 0.05, true);
+            else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) SetScale(settings.Scale / 1000.0 - 0.05, true);
             else if (e.Key == Key.Escape && InLib() && library.Query != null) { library.Search(null); search = ""; SearchChanged(); }
             else if (e.Key == Key.Escape)
             {
@@ -1030,7 +1246,8 @@ namespace RetroDeck
             analyzer.Update(capture.Rate, dt);
 
             FollowKnob();
-            if (t - volumeChecked > 1) { volumeChecked = t; ReadVolume(); }
+            FollowCorner();
+            if (t - volumeChecked > 1) { volumeChecked = t; ReadVolume(); StayOnTop(); }
             if (player.Changes != playerChanges)
             {
                 playerChanges = player.Changes;
@@ -1060,6 +1277,9 @@ namespace RetroDeck
             if (track != null && t < guessUntil) ApplyGuess(track);
             string key = track == null ? "" : track.Title + "|" + track.Artist;
             if (key != trackKey) { trackKey = key; trackSince = t; }
+            Animate(t, dt);
+            FollowWind(t, dt);
+            track = media.Current;
             if (track != null) oel.SetCover(track.Cover, track.CoverId);
             else oel.SetCover(null, 0);
 
@@ -1077,7 +1297,8 @@ namespace RetroDeck
                 Track = track, Audio = analyzer, Scene = settings.Scene, View = settings.View, Time = t,
                 Delta = (float)dt, TrackAge = t - trackSince, Boot = t - bootAt, Blink = (t % 1.0) < 0.6,
                 Closing = closingAt >= 0 ? t - closingAt : (previewAt >= 0 && t - previewAt < Oel.OutroLength ? t - previewAt : -1), Intro = introStyle, Outro = outroStyle, Style = settings.Style, Titles = settings.Titles,
-                Message = t < messageUntil ? message : null, Bar = bar,
+                Message = t < messageUntil ? message : null, Bar = bar, MessageAge = t - messageSince, MessageLeft = messageUntil - t,
+                Flash = flash, FlashAge = t - flashAt, Wind = windDir, WindSpeed = windDir == 0 ? 0 : WindSpeed(t),
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Queue = ActiveList(), Header = InLib() ? "ZULETZT" : null, Search = InLib() ? (searching ? search : library.Query) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince });

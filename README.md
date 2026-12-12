@@ -61,11 +61,13 @@ compiler that comes with Windows.
 | `1`-`8` | Visualizer (press again: full screen) |
 | `V` | Next style |
 | `Space`, `←`, `→` | Play / pause, previous, next |
+| Hold `←`, `→` or the skip buttons | Rewind, fast forward (gets faster) |
 | `↑`, `↓`, mouse wheel | Volume |
 | `M`, `S` | Mute the music, switch player |
 | `L`, `P` | Queue, search and recently played |
 | `D`, `C` | Display mode, color |
-| `+`, `-` | Window size |
+| `+`, `-`, drag the lower right corner | Window size |
+| `T` or the pin button | Overlay: stay on top of other windows |
 | `Esc` twice | Power off |
 
 Right-click the radio for all settings. The interface is in German.

@@ -1,0 +1,108 @@
+// How the radio feels: keys that sink in and glow, the click of a key, a knob with some weight.
+using System;
+using System.IO;
+using System.Media;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+
+namespace RetroDeck
+{
+    // One key of the faceplate. The frame loop moves everything by calling Step.
+    class KeyCap
+    {
+        readonly Image down;            // the same key, pressed
+        readonly Rectangle shine, wave; // light in the gap, and a ring of light that runs outwards
+        readonly ScaleTransform grow = new ScaleTransform(1, 1);
+        double depth, light, ripple = 1, flashLeft;
+        public bool Pressed, Hover;
+        public double Rest;             // light when nobody touches the key
+        public Action<double> Held;     // called every frame while the mouse holds the key, with the seconds so far
+        public double PressedAt, UpFor;
+
+        public KeyCap(Image down, Rectangle shine, Rectangle wave, double rest)
+        {
+            this.down = down; this.shine = shine; this.wave = wave;
+            Rest = light = rest;
+            down.Opacity = 0;
+            shine.Opacity = rest;
+            wave.Opacity = 0;
+            wave.RenderTransformOrigin = new Point(0.5, 0.5);
+            wave.RenderTransform = grow;
+        }
+
+        public void Ripple() { ripple = 0; }
+
+        // The key moves by itself, for keyboard shortcuts.
+        public void Flash() { flashLeft = 0.12; Ripple(); }
+
+        public void Step(double dt)
+        {
+            flashLeft -= dt;
+            bool sunk = Pressed || flashLeft > 0;
+            // goes down fast and comes back a little slower, like a key with a spring
+            Move(ref depth, sunk ? 1 : 0, sunk ? 70 : 16, dt, down);
+            Move(ref light, Hover || sunk ? 1 : Rest, 14, dt, shine);
+            if (ripple < 1)
+            {
+                ripple = Math.Min(1, ripple + dt / 0.42);
+                double k = 1 - (1 - ripple) * (1 - ripple);
+                grow.ScaleX = 1 + 0.30 * k * Math.Min(1, wave.Height / wave.Width);
+                grow.ScaleY = 1 + 0.30 * k;
+                wave.Opacity = 0.75 * (1 - ripple);
+            }
+        }
+
+        // without a frame loop (test pictures)
+        public void Jump() { depth = Pressed ? 1 : 0; light = Hover ? 1 : Rest; down.Opacity = depth; shine.Opacity = light; }
+
+        static void Move(ref double value, double target, double speed, double dt, UIElement shown)
+        {
+            if (value == target) return;
+            value += (target - value) * (1 - Math.Exp(-dt * speed));
+            if (Math.Abs(value - target) < 0.01) value = target;
+            shown.Opacity = value;
+        }
+    }
+
+    // Short quiet clicks, made here so that no sound files are needed.
+    static class Clicks
+    {
+        static readonly SoundPlayer down = Make(0.022, 1500, 0.16, 1), up = Make(0.014, 2400, 0.08, 2), tick = Make(0.006, 3200, 0.05, 3);
+        public static bool On = true;
+
+        public static void Down() { Play(down); }
+        public static void Up() { Play(up); }
+        public static void Tick() { Play(tick); }
+
+        static void Play(SoundPlayer sound)
+        {
+            if (!On) return;
+            try { sound.Play(); }
+            catch (Exception) { On = false; }       // no sound device: stay silent
+        }
+
+        static SoundPlayer Make(double seconds, double pitch, double loud, int seed)
+        {
+            const int rate = 44100;
+            int count = (int)(rate * seconds * 2.5);
+            var random = new Random(seed);
+            var stream = new MemoryStream();
+            var w = new BinaryWriter(stream);
+            w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + count * 2); w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' });
+            w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+            w.Write(new[] { 'd', 'a', 't', 'a' }); w.Write(count * 2);
+            for (int i = 0; i < count; i++)
+            {
+                double t = i / (double)rate, fade = Math.Exp(-t / seconds * 4);
+                double v = Math.Sin(2 * Math.PI * pitch * t) * 0.55 + Math.Sin(2 * Math.PI * pitch * 0.31 * t) * 0.6 + (random.NextDouble() - 0.5) * 0.7 * Math.Exp(-t / seconds * 12);
+                w.Write((short)(Math.Max(-1, Math.Min(1, v * fade * loud)) * 32000));
+            }
+            stream.Position = 0;
+            var player = new SoundPlayer(stream);
+            player.Load();
+            return player;
+        }
+    }
+}

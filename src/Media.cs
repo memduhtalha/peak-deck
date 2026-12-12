@@ -74,12 +74,21 @@ namespace RetroDeck
                     if (m != null) Execute(m, command);
                 }
                 catch (Exception) { }
+                Interlocked.Decrement(ref pending);
                 pollNow.Set();          // look at the result right away
             }
         }
 
         // "toggle", "next", "prev", "source" or "jump:N"
-        public void Send(string command) { commands.Add(command); }
+        public void Send(string command) { Interlocked.Increment(ref pending); commands.Add(command); }
+        public bool Idle { get { return pending == 0; } }       // all commands are through
+        int pending;
+
+        readonly object seekLock = new object();
+        string seekKey;             // the song we jumped in, null = the player's own report counts
+        double seekPos;
+        DateTimeOffset seekAsked;
+        long seekStamp;
 
         void Run()
         {
@@ -167,7 +176,9 @@ namespace RetroDeck
                             ? double.Parse(command.Substring(7), System.Globalization.CultureInfo.InvariantCulture)
                             : shown.Now() + double.Parse(command.Substring(5), System.Globalization.CultureInfo.InvariantCulture);
                         target = Math.Max(0, Math.Min(shown.Length - 1, target));
+                        var asked = DateTimeOffset.Now;
                         ok = Wait(s.TryChangePlaybackPositionAsync((long)(target * 10000000)));
+                        if (ok) lock (seekLock) { seekPos = target; seekAsked = asked; seekStamp = Stopwatch.GetTimestamp(); seekKey = shown.AppId + "|" + shown.Title + "|" + shown.Artist; }
                     }
                 }
                 Log = command + ": accepted=" + ok + ", previous enabled=" + controls.IsPreviousEnabled + ", next enabled=" + controls.IsNextEnabled + ", app=" + ShortName(s.SourceAppUserModelId);
@@ -206,6 +217,19 @@ namespace RetroDeck
             {
                 double age = (DateTimeOffset.Now - line.LastUpdatedTime).TotalSeconds;
                 if (age > 0 && age < 36000) t.Position += age;
+            }
+            // Many players report their position only every few seconds. After a jump, go on
+            // from where we jumped to until they report something newer.
+            lock (seekLock)
+            {
+                if (seekKey != null && (seekKey != t.AppId + "|" + t.Title + "|" + t.Artist || line.LastUpdatedTime > seekAsked)) seekKey = null;
+                if (seekKey != null)
+                {
+                    long stamp = Stopwatch.GetTimestamp();
+                    if (t.Playing) seekPos += (stamp - seekStamp) / (double)Stopwatch.Frequency;
+                    seekStamp = stamp;
+                    t.Position = seekPos;
+                }
             }
 
             string key = t.Title + "|" + t.Artist;

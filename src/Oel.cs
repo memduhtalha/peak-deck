@@ -47,7 +47,7 @@ namespace RetroDeck
         }
 
         // Call when the scene or view changes: the new picture wipes in.
-        public void Wipe() { Array.Copy(shown, previous, shown.Length); Array.Copy(shownTone, previousTone, tone.Length); wipe = 0; }
+        public void Wipe() { Array.Copy(shown, previous, shown.Length); Array.Copy(shownTone, previousTone, tone.Length); wipe = 0; wipeStyle = (wipeStyle + 1 + rnd.Next(5)) % 6; }
 
         // ---------- drawing tools ----------
         void Dot(int x, int y, float v)
@@ -232,13 +232,20 @@ namespace RetroDeck
         // The panel has only a few brightness steps, so dither the picture (4 x 4 Bayer).
         static readonly int[] Bayer = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
 
+        double coverSince = -10, now;
+        int coverSeen = -1;
+
         void DrawCover(int x, int y, int size)
         {
+            // a new cover turns around like a card
+            if (coverSeen != coverId) { coverSeen = coverId; coverSince = now; }
+            double turn = Math.Min(1, (now - coverSince) / 0.5);
+            int wide = Math.Max(1, (int)Math.Round(size * Math.Sin(turn * Math.PI / 2))), from = (size - wide) / 2;
             ink = Silver;
             for (int j = 0; j < size; j++)
-                for (int i = 0; i < size; i++)
+                for (int i = from; i < from + wide; i++)
                 {
-                    float v = cover[(j * 64 / size) * 64 + i * 64 / size];
+                    float v = cover[(j * 64 / size) * 64 + (i - from) * 64 / wide];
                     float step = (float)Math.Floor(v * 9 + (Bayer[(j & 3) * 4 + (i & 3)] + 0.5) / 16.0) / 9f;
                     Set(x + i, y + j, Math.Min(1, step));
                 }
@@ -336,10 +343,13 @@ namespace RetroDeck
             const int x = 36;
             if (cover != null) DrawCover(2, 10, 29);
             else Record(16.5, 24.5, 14.5, tr.Playing ? f.Time : 0, tr.Playing ? f.Audio.Bass : 0);
+            // a new song slides in, the artist a moment later
+            double late = 1 - Ease(f.TrackAge / 0.45), later = 1 - Ease((f.TrackAge - 0.12) / 0.45);
+            int inX = x + (int)(late * 70), inX2 = x + (int)(later * 70);
             ink = Silver;
-            Marquee(tr.Title.Length > 0 ? tr.Title : "UNKNOWN TITLE", 13, true, x, 7, W - 2 - x, 1f, f.TrackAge);
+            Marquee(tr.Title.Length > 0 ? tr.Title : "UNKNOWN TITLE", 13, true, inX, 7, W - 2 - inX, (float)(1 - late), f.TrackAge);
             ink = Glow;
-            Marquee(tr.Artist, 11, false, x, 23, W - 2 - x, 0.85f, f.TrackAge);
+            Marquee(tr.Artist, 11, false, inX2, 23, W - 2 - inX2, (float)(0.85 * (1 - later)), f.TrackAge);
 
             Draw(IsMeter(f.Scene) ? f.Scene : Scene.Spectrum, f.Audio, f.Time, f.Delta, 2, 41, 252, 12);
             ink = Silver;
@@ -357,6 +367,11 @@ namespace RetroDeck
                 Rect(x0, 60, x1 - x0, 1, 0.16f);
                 Rect(x0, 59, done, 3, 0.8f); Rect(x0, 59, done, 1, 0.45f);
                 ink = Silver;
+                if (tr.Playing)         // a glint runs along the bar
+                {
+                    int glint = (int)(f.Time * 55 % Math.Max(90, done + 60));
+                    for (int i = 0; i < 9 && glint + i < done; i++) Rect(x0 + glint + i, 59, 1, 3, 0.35f + 0.6f * (float)Math.Sin((i + 1) * Math.PI / 10));
+                }
                 Pill(x0 + done - 3, 57, 7, 7, 3, 1f); Rect(x0 + done, 60, 1, 1, 0.2f);
             }
             else
@@ -513,6 +528,86 @@ namespace RetroDeck
             ink = Glow;
         }
 
+        // ---------- changes of picture ----------
+        int wipeStyle;
+
+        // When the change reaches a dot, 0..255: six ways to uncover the new picture.
+        int Reach(int x, int y)
+        {
+            switch (wipeStyle)
+            {
+                case 1: return W - 1 - x;
+                case 2: return Math.Abs(x * 2 - W + 1);                         // opens from the middle
+                case 3: return W - 1 - Math.Abs(x * 2 - W + 1);                 // closes from the sides
+                case 4: return (x + y / 2) % 32 * 8;                            // slanted blinds
+                case 5: return Math.Min(255, (int)(Math.Sqrt((x - 128) * (x - 128) / 4.0 + (y - 32) * (y - 32)) * 3.5));    // circle
+                default: return x;
+            }
+        }
+
+        void Arrow(double tip, int cy, int size, int direction, float v)
+        {
+            for (int j = -size; j <= size; j++)
+                for (int i = 0; i < size - Math.Abs(j) + 1; i++) Dot((int)Math.Round(tip) - direction * size + direction * i, cy + j, v);
+        }
+
+        // Play, pause or skip pops up large in the middle and fades.
+        void Symbol(string what, double k)
+        {
+            float v = (float)(1 - k * k);
+            if (what == "next" || what == "prev")
+            {
+                int d = what == "next" ? 1 : -1;
+                for (int n = 2; n >= 0; n--)            // three arrows fly across
+                {
+                    double x = 128 + d * (-120 + Ease(k) * 190 - n * 34);
+                    ink = Glow;
+                    Arrow(x + d * 3, 32, 19, d, 0f);             // a dark edge keeps them apart from the text
+                    ink = n == 0 ? Silver : Glow;
+                    Arrow(x, 32, 15, d, (1f - n * 0.25f) * v);
+                }
+            }
+            else
+            {
+                int r = 13 + (int)(Ease(k * 2) * 8), s = r / 2;
+                ink = Glow;
+                Pill(128 - r, 32 - r, r * 2, r * 2, r, 0f);
+                ink = Glow; RoundFrame(128 - r, 32 - r, r * 2, r * 2, r, v);
+                ink = Silver;
+                if (what == "play") Arrow(128 + s, 32, s, 1, v);
+                else { Rect(128 - s + 1, 32 - s + 1, s / 2 + 1, s * 2 - 1, v); Rect(128 + s / 2 - 1, 32 - s + 1, s / 2 + 1, s * 2 - 1, v); }
+            }
+            ink = Glow;
+        }
+
+        // Winding: running arrows, the time flying by, and where in the song we are.
+        void WindBox(Frame f)
+        {
+            var tr = f.Track;
+            if (tr == null || tr.Length <= 0) return;
+            Rect(0, 0, W, H, 0f);
+            ink = Silver;
+            RoundFrame(16, 7, 224, 50, 16, 0.85f);
+            var time = Text(Clock(tr.Now()), 22, true);
+            Chrome(time, (W - time.W) / 2, 6, 1, -100, 0, W);
+            double run = f.Time * (f.WindSpeed > 30 ? 5 : f.WindSpeed > 15 ? 3.5 : 2.2);
+            for (int side = -1; side <= 1; side += 2)
+                for (int n = 0; n < 3; n++)
+                {
+                    double lit = (run - n * 0.28) % 1.0; if (lit < 0) lit += 1;
+                    ink = lit < 0.3 ? Silver : Glow;
+                    int place = f.Wind > 0 ? n : 2 - n;
+                    Arrow(128 + side * 72 + (place - 1) * 11 + f.Wind * 3, 24, 7, f.Wind, (float)(0.15 + 0.85 * Math.Max(0, 1 - lit * 1.6)));
+                }
+            ink = Glow;
+            LabelCenter("X" + (int)f.WindSpeed, 35, 0.6f);
+            int at = (int)(196 * tr.Now() / tr.Length);
+            Rect(30, 48, 196, 1, 0.2f); Rect(30, 47, at, 3, 0.85f);
+            ink = Silver;
+            Pill(30 + at - 3, 45, 7, 7, 3, 1f);
+            ink = Glow;
+        }
+
         public volatile int BarFrom, BarTo;        // progress bar on the display, for clicking
 
         void Outline(int x, int y, int w, int h, float v)
@@ -528,6 +623,7 @@ namespace RetroDeck
             Array.Clear(tone, 0, tone.Length);
             ink = Glow;
             style = f.Style;
+            now = f.Time;
             if (f.Boot < IntroLength) Intro(f.Intro, f.Boot);
             else if (f.Closing >= 0) Outro(f.Outro, f.Closing);
             else if (f.View == View.Clock) BigClock(f);
@@ -541,13 +637,19 @@ namespace RetroDeck
                 Spectrum(f.Audio, 2, 48, 252, 15, f.Delta);
             }
 
-            if (f.Message != null && f.Boot >= IntroLength && f.Closing < 0)
+            bool ready = f.Boot >= IntroLength && f.Closing < 0;
+            if (ready && f.Flash != null && f.FlashAge < 0.6) Symbol(f.Flash, f.FlashAge / 0.6);
+            if (ready && f.Wind != 0) WindBox(f);
+            else if (f.Message != null && ready)
             {
+                double open = Math.Min(Ease(f.MessageAge / 0.16), Ease(f.MessageLeft / 0.14));
+                int half = 16 + (int)(86 * open);
                 ink = Glow;
-                Pill(24, 14, 208, 36, 15, 0f);
+                Pill(128 - half - 2, 14, half * 2 + 4, 36, 15, 0f);
                 ink = Silver;
-                RoundFrame(26, 16, 204, 32, 14, 0.85f);
-                if (f.Bar >= 0)
+                RoundFrame(128 - half, 16, half * 2, 32, 14, 0.85f);
+                if (open < 0.9) { }
+                else if (f.Bar >= 0)
                 {
                     Center(f.Message, 12, true, 17, 1f);
                     int lit = (int)Math.Round(f.Bar * 44);
@@ -561,7 +663,7 @@ namespace RetroDeck
             // no afterglow for the list or clips: their pictures must stay sharp
             float keep = f.View == View.List || f.View == View.Library || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
-            int edgeX = (int)(wipe * (W + 3));
+            int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -570,14 +672,17 @@ namespace RetroDeck
                     if (old > v) v = old; else shownTone[i] = tone[i];      // the afterglow keeps its ink
                     shown[i] = v;
                     byte colour = shownTone[i];
+                    bool changing = false;
                     if (wipe < 1)
                     {
-                        if (x > edgeX) { v = previous[i]; colour = previousTone[i]; }
-                        else if (x > edgeX - 3) { v = 1f; colour = Silver; }
+                        int reach = Reach(x, y);
+                        changing = reach > edgeX - 4;
+                        if (reach > edgeX) { v = previous[i]; colour = previousTone[i]; }
+                        else if (changing) { v = 1f; colour = Silver; }
                     }
                     int c = (colour * H + y) * 256 + (int)(Math.Max(0, Math.Min(1, v)) * 255);
                     Halo[i] = halo[c];
-                    int own = wipe < 1 && x > edgeX - 3 ? 0 : tint[i];
+                    int own = changing ? 0 : tint[i];
                     if (own != 0) Halo[i] = ((int)(v * 255) << 24) | (((int)(((own >> 16) & 255) * v)) << 16) | (((int)(((own >> 8) & 255) * v)) << 8) | (int)((own & 255) * v);
                     int row = y * Cell * W * Cell + x * Cell;
                     for (int j = 0; j < Cell - 1; j++)
@@ -613,6 +718,10 @@ namespace RetroDeck
         public bool Blink;
         public string Message;
         public float Bar = -1;
+        public double MessageAge = 1, MessageLeft = 1, FlashAge = 10;
+        public string Flash;
+        public int Wind;            // -1 rewinding, 1 winding forward
+        public double WindSpeed;
         public Clip Clip;
         public QueueState Queue;
         public string Header;       // title of the list when it is not the queue

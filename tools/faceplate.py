@@ -19,7 +19,7 @@ KNOB = (166, 184)
 ROUND = [('SRC', 102, 312, 22), ('MUTE', 148, 349, 22), ('AUTO', 203, 367, 22), ('LIST', 259, 358, 22),
          ('play', 418, 367, 33),
          ('up', 1151, 119, 21), ('down', 1154, 171, 21), ('DISP', 1155, 223, 21), ('CLR', 1154, 275, 21), ('MENU', 1151, 327, 21),
-         ('min', 1101, 57, 9), ('close', 1131, 71, 9)]
+         ('min', 1101, 57, 9), ('close', 1131, 71, 9), ('pin', 1161, 84, 9)]
 NAMES = ['SPEC', 'VU', 'SCOPE', 'ROAD', 'DOLPHIN', 'WARP', 'COVER', 'CLIPS']
 ROUND += [(n, 586 + i * 66, 363, 25) for i, n in enumerate(NAMES)]
 PILLS = [('prev', 305, 348, 373, 386), ('next', 463, 348, 531, 386)]
@@ -145,6 +145,9 @@ def symbol(kind, x, y, k):
             poly(x - 8 * k, y - 4 * k * s, x + 8 * k, y - 4 * k * s, x, y + 6 * k * s)
         elif kind == 'min':
             bar(x - 4, y - 0.8, x + 4, y + 0.8)
+        elif kind == 'pin':
+            bar(x - 2.8, y - 4.4, x + 2.8, y - 3); bar(x - 1.6, y - 3, x + 1.6, y + 0.4)
+            bar(x - 3.4, y + 0.2, x + 3.4, y + 1.6); bar(x - 0.5, y + 1.6, x + 0.5, y + 4.8)
         else:
             d.line([(x - 3.5) * K, (y - 3.5) * K, (x + 3.5) * K, (y + 3.5) * K], fill=255, width=int(1.7 * K))
             d.line([(x - 3.5) * K, (y + 3.5) * K, (x + 3.5) * K, (y - 3.5) * K], fill=255, width=int(1.7 * K))
@@ -245,7 +248,7 @@ def key(p, d, cx, cy, half, name, down):
     tone = tone - 0.30 * np.exp(-np.maximum(c, 0) / 1.3)
     p.put(np.clip(tone, 0, 1.04), cover(c))
     move = 1 if down else 0
-    if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close'):
+    if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin'):
         m = symbol(name, cx, cy + move, {'play': 1.35, 'prev': 1.05, 'next': 1.05}.get(name, 0.95))
     else:
         m = letters(name, cx, cy + move, 8 if len(name) > 5 else 10 if len(name) > 4 else 9.5 if half < 22 and len(name) > 3 else 11)

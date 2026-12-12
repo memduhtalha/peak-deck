@@ -62,11 +62,13 @@ C#-Compiler, der in Windows steckt.
 | `1`-`8` | Visualisierung (nochmal drücken: Vollbild) |
 | `V` | Nächster Stil |
 | `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
+| `←`, `→` oder die Skip-Tasten halten | Zurück- und vorspulen (wird schneller) |
 | `↑`, `↓`, Mausrad | Lautstärke |
 | `M`, `S` | Musik stumm, Player wechseln |
 | `L`, `P` | Warteliste, Suche und zuletzt gespielt |
 | `D`, `C` | Anzeigemodus, Farbe |
-| `+`, `-` | Fenstergröße |
+| `+`, `-`, unten rechts ziehen | Fenstergröße |
+| `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
 | `Esc` zweimal | Ausschalten |
 
 Alle Einstellungen findest du per Rechtsklick auf das Radio.
