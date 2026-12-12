@@ -20,6 +20,7 @@ namespace RetroDeck
     class Settings
     {
         public int Color, Size = 1, Clip, ClipFps = 16, Fps, Intro, Outro, Style;
+        public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
@@ -61,6 +62,8 @@ namespace RetroDeck
                     if (p[0] == "knobplayer") s.KnobPlayer = v != 0;
                     if (p[0] == "allsound") s.AllSound = v != 0;
                     if (p[0] == "update") s.Update = v != 0;
+                    if (p[0] == "x") s.X = v;
+                    if (p[0] == "y") s.Y = v;
                 }
             }
             catch (IOException) { }
@@ -74,7 +77,7 @@ namespace RetroDeck
                 System.IO.File.WriteAllLines(File, new[] {
                     "color=" + Color, "size=" + Size, "scene=" + (int)Scene, "view=" + (View == View.List || View == View.Library ? 0 : (int)View),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, "style=" + Style, "intro=" + Intro, "outro=" + Outro,
-                    "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0) });
+                    "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -106,6 +109,10 @@ namespace RetroDeck
         readonly Updater updater = new Updater(AppDomain.CurrentDomain.BaseDirectory, Updater.Embedded(), Updater.Repository);
         bool updating, restartWanted;
         string installed;
+        string mutedApp;            // player silenced by us: give it its sound back when we leave
+        double escapeAt = -10;
+        ContextMenu openMenu;
+        public bool RestartWanted { get { return restartWanted; } }
         int playerChanges;
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly Canvas deck = new Canvas { Width = DeckW, Height = DeckH };
@@ -310,6 +317,23 @@ namespace RetroDeck
             thread.Start();
         }
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(ScreenPoint point, uint flags);
+
+        // Open where the radio was last; if that screen is gone, in the middle.
+        void RememberPosition()
+        {
+            var probe = new ScreenPoint { X = settings.X + 300, Y = settings.Y + 60 };
+            if (settings.X != int.MinValue && settings.Y != int.MinValue && MonitorFromPoint(probe, 0) != IntPtr.Zero)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                SourceInitialized += (s, e) => SetWindowPos(new System.Windows.Interop.WindowInteropHelper(this).Handle, IntPtr.Zero, settings.X, settings.Y, 0, 0, 0x0015);
+            }
+            Closing += (s, e) => {
+                ScreenRect box;
+                if (WindowState == WindowState.Normal && GetWindowRect(new System.Windows.Interop.WindowInteropHelper(this).Handle, out box)) { settings.X = box.Left; settings.Y = box.Top; }
+            };
+        }
+
         void BeginMove()
         {
             if (moving) return;
@@ -406,9 +430,10 @@ namespace RetroDeck
             TextInput += OnText;
             Closed += (s, e) => {
                 beating = false; capture.Stop(); queue.Stop(); library.Stop(); player.PutBack();
+                Unmute();
                 if (!demo) settings.Save();
-                if (restartWanted) Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PeakDeck.exe"));
             };
+            if (!demo) RememberPosition();
 
             if (!demo)
             {
@@ -509,6 +534,7 @@ namespace RetroDeck
             var track = media.Current;
             if (settings.KnobPlayer && track != null)
             {
+                if (change > 0) Unmute();
                 // show the new value at once; the player catches up in the background
                 float from = Turning ? turnShown : (player.Level >= 0 ? player.Level : level);
                 turnShown = Math.Max(0, Math.Min(1, from + change));
@@ -531,8 +557,25 @@ namespace RetroDeck
             Say("WINDOWS  " + (int)Math.Round(level * 100), level);
         }
 
+        void Unmute()
+        {
+            bool now;
+            if (mutedApp != null) PlayerVolume.Mute(mutedApp, false, false, out now);
+            mutedApp = null;
+        }
+
+        // MUTE silences the music, not the whole PC; only without a player it is Windows.
         void ToggleMute()
         {
+            var track = media.Current;
+            if (settings.KnobPlayer && track != null)
+            {
+                bool now;
+                if (!PlayerVolume.Mute(track.AppId, true, false, out now)) { Say(track.Source + " NICHT ERREICHBAR"); return; }
+                mutedApp = now ? track.AppId : null;
+                Say(now ? "MUTE ON" : "MUTE OFF");
+                return;
+            }
             ReadVolume();
             muted = !muted;
             volume.SetMute(muted);
@@ -826,7 +869,8 @@ namespace RetroDeck
 
         void OpenMenu()
         {
-            var menu = new ContextMenu();
+            var menu = openMenu = new ContextMenu();
+            MenuStyle.Apply(menu);
             var colors = Item("Farbe", false, null);
             for (int i = 0; i < Oel.Themes.Length; i++) { int n = i; colors.Items.Add(Item(Oel.Themes[i].Name, settings.Color == i, () => SetColor(n, true))); }
             var scenes = Item("Animation", false, null);
@@ -946,7 +990,13 @@ namespace RetroDeck
             else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetSize(settings.Size + 1);
             else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) SetSize(settings.Size - 1);
             else if (e.Key == Key.Escape && InLib() && library.Query != null) { library.Search(null); search = ""; SearchChanged(); }
-            else if (e.Key == Key.Escape) PowerOff();
+            else if (e.Key == Key.Escape)
+            {
+                // once is easy to hit by accident
+                double now = clock.Elapsed.TotalSeconds;
+                if (now - escapeAt < 2) PowerOff();
+                else { escapeAt = now; Notice("ESC NOCHMAL = AUS"); }
+            }
             e.Handled = true;
         }
 
@@ -1145,6 +1195,10 @@ namespace RetroDeck
                 new Deck(true).SaveSnapshots(args[1]);
                 return 0;
             }
+            // one radio at a time: a second start brings the first one to the front
+            bool first;
+            var only = new Mutex(true, "PeakDeck.single", out first);
+            if (!first && args.Length == 0) { ShowRunning(); return 0; }
             var deck = new Deck(false);
             // --selftest <report file>: run for 8 seconds and write what happened
             if (args.Length == 2 && args[0] == "--selftest")
@@ -1161,7 +1215,24 @@ namespace RetroDeck
                 timer.Start();
             }
             app.Run(deck);
+            if (first) only.ReleaseMutex();         // before the new version starts
+            if (deck.RestartWanted) Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PeakDeck.exe"));
             return 0;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+
+        static void ShowRunning()
+        {
+            var me = Process.GetCurrentProcess();
+            foreach (var other in Process.GetProcessesByName(me.ProcessName))
+                if (other.Id != me.Id && other.MainWindowHandle != IntPtr.Zero)
+                {
+                    ShowWindow(other.MainWindowHandle, 9);          // restore if minimised
+                    SetForegroundWindow(other.MainWindowHandle);
+                    return;
+                }
         }
     }
 }

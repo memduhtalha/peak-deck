@@ -62,11 +62,11 @@ compiler that comes with Windows.
 | `V` | Next style |
 | `Space`, `←`, `→` | Play / pause, previous, next |
 | `↑`, `↓`, mouse wheel | Volume |
-| `M`, `S` | Mute, switch player |
+| `M`, `S` | Mute the music, switch player |
 | `L`, `P` | Queue, search and recently played |
 | `D`, `C` | Display mode, color |
 | `+`, `-` | Window size |
-| `Esc` | Power off |
+| `Esc` twice | Power off |
 
 Right-click the radio for all settings. The interface is in German.
 

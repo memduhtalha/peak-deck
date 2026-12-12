@@ -46,6 +46,8 @@ namespace RetroDeck
     {
         [PreserveSig] int SetMasterVolume(float level, ref Guid ctx);
         [PreserveSig] int GetMasterVolume(out float level);
+        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid ctx);
+        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
 
     public class PlayerVolume
@@ -355,6 +357,44 @@ namespace RetroDeck
                 catch (Exception) { slider = null; }    // flyout closed or app restarted: look again
             }
             return false;
+        }
+
+        // Silences only the player, through its slider in the Windows volume mixer.
+        // toggle = true flips the current state. Returns false if the player has no sound session.
+        public static bool Mute(string id, bool toggle, bool mute, out bool now)
+        {
+            now = false;
+            try
+            {
+                System.Collections.Generic.Dictionary<uint, string> names;
+                System.Collections.Generic.Dictionary<uint, uint> parents;
+                var wanted = ProcessAudio.Processes(id, out names, out parents);
+                var manager = (IAudioSessionManager2)Devices.Activate(Devices.Default(), typeof(IAudioSessionManager2));
+                IAudioSessionEnumerator sessions;
+                Marshal.ThrowExceptionForHR(manager.GetSessionEnumerator(out sessions));
+                int count;
+                sessions.GetCount(out count);
+                var mine = new System.Collections.Generic.List<ISimpleAudioVolume>();
+                for (int i = 0; i < count; i++)
+                {
+                    object session;
+                    if (sessions.GetSession(i, out session) != 0) continue;
+                    uint pid;
+                    ((IAudioSessionControl2)session).GetProcessId(out pid);
+                    if (wanted.Contains((int)pid)) mine.Add((ISimpleAudioVolume)session);
+                }
+                if (mine.Count == 0) return false;
+                if (toggle)
+                {
+                    mute = true;
+                    foreach (var volume in mine) { bool on; volume.GetMute(out on); if (on) mute = false; }
+                }
+                Guid ctx = Guid.Empty;
+                foreach (var volume in mine) volume.SetMute(mute, ref ctx);
+                now = mute;
+                return true;
+            }
+            catch (Exception) { return false; }
         }
 
         bool Mixer(string id, float change)

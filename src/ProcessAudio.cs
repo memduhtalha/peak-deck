@@ -140,12 +140,21 @@ namespace RetroDeck
         public static int Find(string appId)
         {
             if (string.IsNullOrEmpty(appId)) return 0;
+            Dictionary<uint, string> names;
+            Dictionary<uint, uint> parents;
+            var candidates = Processes(appId, out names, out parents);
+            return Pick(candidates, names, parents);
+        }
+
+        // All processes that belong to the player Windows calls appId.
+        public static List<int> Processes(string appId, out Dictionary<uint, string> names, out Dictionary<uint, uint> parents)
+        {
             bool apple = PlayerVolume.IsApple(appId);
             string wanted = appId.Split('!', '\\')[appId.Split('!', '\\').Length - 1];
             if (wanted.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) wanted = wanted.Substring(0, wanted.Length - 4);
 
-            var names = new Dictionary<uint, string>();
-            var parents = new Dictionary<uint, uint>();
+            names = new Dictionary<uint, string>();
+            parents = new Dictionary<uint, uint>();
             IntPtr snapshot = CreateToolhelp32Snapshot(2, 0);
             var entry = new ProcessEntry();
             entry.Size = (uint)Marshal.SizeOf(typeof(ProcessEntry));
@@ -166,6 +175,11 @@ namespace RetroDeck
                       || (p.Value.Length > 3 && appId.IndexOf(p.Value, StringComparison.OrdinalIgnoreCase) >= 0);
                 if (match) candidates.Add((int)p.Key);
             }
+            return candidates;
+        }
+
+        static int Pick(List<int> candidates, Dictionary<uint, string> names, Dictionary<uint, uint> parents)
+        {
             if (candidates.Count == 0) return 0;
 
             // Listen to the process that is audible right now. Apple Music has two with an audio

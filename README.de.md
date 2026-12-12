@@ -63,11 +63,11 @@ C#-Compiler, der in Windows steckt.
 | `V` | Nächster Stil |
 | `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
 | `↑`, `↓`, Mausrad | Lautstärke |
-| `M`, `S` | Stumm, Player wechseln |
+| `M`, `S` | Musik stumm, Player wechseln |
 | `L`, `P` | Warteliste, Suche und zuletzt gespielt |
 | `D`, `C` | Anzeigemodus, Farbe |
 | `+`, `-` | Fenstergröße |
-| `Esc` | Ausschalten |
+| `Esc` zweimal | Ausschalten |
 
 Alle Einstellungen findest du per Rechtsklick auf das Radio.
 
