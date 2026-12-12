@@ -175,7 +175,7 @@ namespace RetroDeck
             else
             {
                 CloseList();
-                viewBeforeList = settings.View;
+                if (!InAlarm()) viewBeforeList = settings.View;
                 settings.View = View.Eq;
             }
             eqDrag = false;

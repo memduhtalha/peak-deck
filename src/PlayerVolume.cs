@@ -397,6 +397,59 @@ namespace RetroDeck
             catch (Exception) { return false; }
         }
 
+        // Lets the player sink to a part of its loudness in the Windows volume mixer and, with 1,
+        // brings it back to exactly where it was.
+        readonly System.Collections.Generic.Dictionary<string, float> before = new System.Collections.Generic.Dictionary<string, float>();
+        readonly object dimming = new object();
+        int dims;
+
+        public void Dim(string id, double part)
+        {
+            int mine = Interlocked.Increment(ref dims);
+            ThreadPool.QueueUserWorkItem(x => { lock (dimming) if (mine == dims) DimNow(id, part); });
+        }
+
+        public void DimNow(string id, double part)
+        {
+            lock (dimming)
+            try
+            {
+                System.Collections.Generic.Dictionary<uint, string> names;
+                System.Collections.Generic.Dictionary<uint, uint> parents;
+                var wanted = ProcessAudio.Processes(id, out names, out parents);
+                var manager = (IAudioSessionManager2)Devices.Activate(Devices.Default(), typeof(IAudioSessionManager2));
+                IAudioSessionEnumerator sessions;
+                Marshal.ThrowExceptionForHR(manager.GetSessionEnumerator(out sessions));
+                int count;
+                sessions.GetCount(out count);
+                var seen = new System.Collections.Generic.Dictionary<uint, int>();
+                Guid ctx = Guid.Empty;
+                for (int i = 0; i < count; i++)
+                {
+                    object session;
+                    if (sessions.GetSession(i, out session) != 0) continue;
+                    uint pid;
+                    ((IAudioSessionControl2)session).GetProcessId(out pid);
+                    if (!wanted.Contains((int)pid)) continue;
+                    int nth;
+                    seen.TryGetValue(pid, out nth);
+                    seen[pid] = nth + 1;
+                    var volume = (ISimpleAudioVolume)session;
+                    string key = pid + "/" + nth;
+                    float full;
+                    if (!before.TryGetValue(key, out full))
+                    {
+                        if (part >= 1) continue;
+                        volume.GetMasterVolume(out full);
+                        before[key] = full;
+                    }
+                    volume.SetMasterVolume((float)(full * Math.Max(0, Math.Min(1, part))), ref ctx);
+                }
+                if (part >= 1) before.Clear();
+            }
+            catch (Exception) { }
+        }
+
         bool Mixer(string id, float change)
         {
             // "Spotify.exe", "Brave" or "Publisher.App_hash!Name"

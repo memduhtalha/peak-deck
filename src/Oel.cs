@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 namespace RetroDeck
 {
     public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips }
-    public enum View { Info, Movie, Clock, List, Library, Eq }
+    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm }
 
     public class Mask { public int W, H; public bool[] Bits; }
 
@@ -527,7 +527,14 @@ namespace RetroDeck
                 int colon = x + Text(time.Substring(0, 2), 42, true).W - 2, wide = Text(":", 42, true).W;
                 for (int j = 0; j < 42; j++) for (int i = colon; i < colon + wide; i++) if (i >= 0 && i < W) draw[j * W + i] *= 0.25f;
             }
-            Center(now.ToString(Lang.German ? "dddd, d. MMMM" : "dddd, d MMMM", Lang.Culture), 11, false, 42, 0.85f);
+            NightSigns(f);
+            if (f.Ringing)
+            {
+                ink = f.Blink ? Hot : Glow;
+                LabelCenter(Lang.T("SPACE: OFF     Z: SNOOZE|LEERTASTE: AUS     Z: SCHLUMMERN"), 46, 1f);
+                ink = Glow;
+            }
+            else Center(now.ToString(Lang.German ? "dddd, d. MMMM" : "dddd, d MMMM", Lang.Culture), 11, false, 42, 0.85f);
             double s = (now.Second + now.Millisecond / 1000.0) / 60;
             for (int i = 0; i < 60; i++)
             {
@@ -641,6 +648,7 @@ namespace RetroDeck
             else if (f.View == View.Clock) BigClock(f);
             else if (f.View == View.List || f.View == View.Library) QueueList(f);
             else if (f.View == View.Eq) EqScreen(f);
+            else if (f.View == View.Alarm) AlarmScreen(f);
             else if (f.View == View.Movie) Movie(f);
             else if (f.Track != null) Info(f);
             else
@@ -676,7 +684,7 @@ namespace RetroDeck
 
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
-            float keep = f.View == View.List || f.View == View.Library || f.View == View.Eq || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            float keep = f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
@@ -728,6 +736,10 @@ namespace RetroDeck
         public int EqAt;
         public bool EqOn;
         public string EqName, EqNote;
+        public double SleepLeft = -1;       // sleep timer: seconds to go
+        public bool AlarmOn, Ringing;
+        public int AlarmTime, AlarmAt;      // minutes after midnight, the chosen field
+        public string AlarmText, AlarmDays, AlarmWith, AlarmNote;
         public Analyzer Audio;
         public Scene Scene;
         public View View;

@@ -322,8 +322,12 @@ namespace RetroDeck
 
         public bool Mute { get { return mute; } set { mute = value; jobs.Add(ApplyVolume); } }
 
+        // 0..1: the sleep timer lets the music sink, the alarm lets it rise; the knob stays where it is
+        double fade = 1;
+        public double Fade { get { return fade; } set { if (fade == value) return; fade = value; jobs.Add(ApplyVolume); } }
+
         // the ear hears loudness in steps, so the lower half of the knob needs finer ones
-        void ApplyVolume() { if (speaker != null) speaker.OutgoingGain = mute ? 0 : volume * volume; }
+        void ApplyVolume() { if (speaker != null) speaker.OutgoingGain = mute ? 0 : volume * volume * fade * fade; }
 
         // ---------- equalizer ----------
         public void Equalize(double[] decibel)

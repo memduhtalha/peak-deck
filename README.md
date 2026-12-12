@@ -13,6 +13,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 
 ![Equalizer](docs/screenshot-eq.png)
 
+![Alarm clock](docs/screenshot-alarm.png)
+
 ## Features
 
 - Title, artist, cover and progress of whatever Windows says is playing
@@ -23,6 +25,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites
 - Ten band equalizer with presets for your own music and the radio
+- Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
 - Eight color themes, start and end animations, smooth up to 180+ fps
 - Updates itself from GitHub releases
 
@@ -91,6 +94,7 @@ compiler that comes with Windows.
 | `L`, `P` | Queue, search and recently played |
 | `O`, `X`, `R` | Own music: open a folder, shuffle, repeat |
 | `E` | Equalizer |
+| `Z`, `W` | Sleep timer, set the alarm |
 | `D`, `C` | Display mode, color |
 | `+`, `-`, drag the lower right corner | Window size |
 | `T` or the pin button | Overlay: stay on top of other windows |
@@ -120,6 +124,21 @@ arrow keys. The arrows beside the name (or `Tab`) switch the preset, `Enter` tur
 
 It works for your own music and the internet radio. Apple Music and Spotify play in their own
 programs, where PeakDeck cannot change the sound.
+
+## Sleep timer and alarm clock
+
+**Sleep timer:** `Z` steps through 15, 30, 45, 60, 90 and 120 minutes and off again. The clock view shows the time left.
+In the last 30 seconds the music fades, then it pauses and PeakDeck switches off. With the alarm on,
+the dimmed clock stays instead. `Z` during the fade gives you 15 more minutes.
+
+**Alarm clock:** press `W` or hold `DISP`. Type the time (`0` `7` `3` `0`) or set it with the mouse wheel, clicks or the
+arrow keys. `Enter` switches the alarm on and off. Days, sound and volume are also in the menu under *Alarm clock*.
+
+- When it rings: `Space` = off; `Z`, a click on the display or a press on the knob = snooze for 10 minutes.
+- The music gets louder over 30 seconds. If the station does not answer, the tone starts after about 12 seconds.
+- If Windows is muted or below 25 %, the alarm sets it to at least 25 %.
+- **PeakDeck must be running, and the PC on or in standby.** It can wake the PC from standby only if Windows allows it in
+  the power options (*Allow wake timers*). It cannot start a PC that is shut down.
 
 ## Internet radio
 

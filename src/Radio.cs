@@ -59,6 +59,8 @@ namespace RetroDeck
         DateTime asked;                         // when the current station was chosen
         readonly AutoResetEvent wake = new AutoResetEvent(false);
 
+        public Station AlarmStation;            // the one that wakes you
+
         public Radio(string folder, Sound sound)
         {
             this.sound = sound;
@@ -71,6 +73,7 @@ namespace RetroDeck
                     var p = line.Split('\t');
                     if (p[0] == "place" && p.Length > 1 && p[1].Length > 0) Place = p[1];
                     if (p[0] == "last") Station = Station.Parse(p, 1);
+                    if (p[0] == "alarm") AlarmStation = Station.Parse(p, 1);
                     if (p[0] == "favorite") { var s = Station.Parse(p, 1); if (s != null) Favorites.Add(s); }
                 }
             }
@@ -82,6 +85,7 @@ namespace RetroDeck
         {
             var lines = new List<string> { "place\t" + Place };
             if (Station != null) lines.Add("last\t" + Station.Line());
+            if (AlarmStation != null) lines.Add("alarm\t" + AlarmStation.Line());
             lines.AddRange(Favorites.Select(s => "favorite\t" + s.Line()));
             try { File.WriteAllLines(file, lines); }
             catch (IOException) { }

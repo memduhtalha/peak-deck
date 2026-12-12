@@ -31,6 +31,8 @@ namespace RetroDeck
         public int EqPreset;
         public readonly double[] EqBands = new double[10];      // the curve the user made
         public int RadioVolume = 50;
+        public int AlarmTime = 7 * 60, AlarmDays, AlarmWith, AlarmVolume = 55;      // minutes after midnight; with 0 = station, 1 = my music, 2 = tone
+        public bool AlarmOn, AlarmWake = true;
         public int Titles;          // 0 = briefly after a new song, 1 = always, 2 = never
 
         static string File
@@ -61,6 +63,12 @@ namespace RetroDeck
                     if (p[0] == "eqpreset") s.EqPreset = Math.Max(0, Math.Min(Equalizer.Mine, v));
                     for (int i = 0; i < 10; i++) if (p[0] == "eq" + Sound.Bands[i]) s.EqBands[i] = Math.Max(-Sound.MaxGain, Math.Min(Sound.MaxGain, v));
                     if (p[0] == "radiovolume") s.RadioVolume = Math.Max(0, Math.Min(100, v));
+                    if (p[0] == "alarm") s.AlarmOn = v != 0;
+                    if (p[0] == "alarmtime") s.AlarmTime = Math.Max(0, Math.Min(1439, v));
+                    if (p[0] == "alarmdays") s.AlarmDays = Math.Max(0, Math.Min(3, v));
+                    if (p[0] == "alarmwith") s.AlarmWith = Math.Max(0, Math.Min(2, v));
+                    if (p[0] == "alarmvolume") s.AlarmVolume = Math.Max(10, Math.Min(100, v));
+                    if (p[0] == "alarmwake") s.AlarmWake = v != 0;
                     if (p[0] == "click") s.Click = v != 0;
                     if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 8);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
@@ -95,6 +103,7 @@ namespace RetroDeck
             {
                 System.IO.File.WriteAllLines(File, new[] {
                     "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "dark=" + (Dark ? 1 : 0), "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
+                    "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
@@ -539,11 +548,12 @@ namespace RetroDeck
 
             glow = new System.Windows.Controls.Image { Source = halo, Width = ScreenW, Height = ScreenH, Opacity = 0.6,
                 Effect = new BlurEffect { Radius = 11, RenderingBias = RenderingBias.Performance }, IsHitTestVisible = false };
-            var screen = new System.Windows.Controls.Image { Source = bitmap, Width = ScreenW, Height = ScreenH };
+            var screen = screenPicture = new System.Windows.Controls.Image { Source = bitmap, Width = ScreenW, Height = ScreenH };
             RenderOptions.SetBitmapScalingMode(screen, BitmapScalingMode.HighQuality);
             Put(screen, 306, 79.5);
             // in the list: one click plays the entry
             screen.MouseLeftButtonDown += (s, e) => {
+                if (ringing) { e.Handled = true; Snooze(); return; }
                 // a click on the progress bar jumps to that spot in the song
                 var pos = e.GetPosition(screen);
                 var playing = Source_;
@@ -555,6 +565,7 @@ namespace RetroDeck
                     e.Handled = true;
                     return;
                 }
+                if (InAlarm()) { e.Handled = true; AlarmMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InEq()) { e.Handled = true; screen.CaptureMouse(); EqMouse(pos.X / Dot, pos.Y / Dot, true); return; }
                 if (!InList()) return;
                 e.Handled = true;
@@ -566,6 +577,14 @@ namespace RetroDeck
             screen.MouseMove += (s, e) => { if (eqDrag && InEq()) EqMouse(0, e.GetPosition(screen).Y / Dot, false); };
             screen.MouseLeftButtonUp += (s, e) => { eqDrag = false; screen.ReleaseMouseCapture(); };
             screen.MouseWheel += (s, e) => {
+                if (InAlarm())
+                {
+                    var at = e.GetPosition(screen);
+                    int field = Oel.AlarmField(at.X / Dot, at.Y / Dot);
+                    ChangeAlarm(field, (e.Delta > 0 ? 1 : -1) * (field == 1 ? 5 : 1));
+                    e.Handled = true;
+                    return;
+                }
                 if (InEq())
                 {
                     int band = Oel.EqBand(e.GetPosition(screen).X / Dot);
@@ -592,7 +611,9 @@ namespace RetroDeck
             nextKey.Held = seconds => Wind(1, seconds);
             visKey = Key_("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", 612, 365, 44, 20, false, () => { if (!styled) NextScene(); styled = false; });
             visKey.Held = seconds => { if (seconds > 0.5 && !styled) { styled = true; NextStyle(); } };
-            Key_("Display: info / movie / clock (D)|Ansicht: Info / Film / Uhr (D)", 717, 365, 44, 20, false, NextView);
+            bool toAlarm = false;
+            var viewKey = Key_("Display: info / movie / clock (D). Hold = alarm clock (W)|Ansicht: Info / Film / Uhr (D). Halten = Wecker (W)", 717, 365, 44, 20, false, () => { if (!toAlarm) NextView(); toAlarm = false; });
+            viewKey.Held = seconds => { if (seconds > 0.5 && !toAlarm) { toAlarm = true; ToggleAlarmScreen(); } };
             Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 822, 365, 44, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
             var listKey = Key_("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", 927, 365, 44, 20, false, () => { if (!kept) ToggleList(); kept = false; });
             listKey.Held = seconds => { if (Own && seconds > 0.5 && !kept) { kept = true; if (radio.On) ToggleFavorite(); else ToggleShuffle(); } };
@@ -637,7 +658,7 @@ namespace RetroDeck
                 var sync = Dispatcher;
                 while (beating)
                 {
-                    DwmFlush();
+                    if (DwmFlush() != 0) Thread.Sleep(8);       // the monitor is off
                     if (beatPending) continue;
                     if (moving && (++skipped % 3) != 0) continue;
                     beatPending = true;
@@ -790,6 +811,7 @@ namespace RetroDeck
             KeyDown += OnKey;
             TextInput += OnText;
             Closed += (s, e) => {
+                EndNight();
                 beating = false; capture.Stop(); queue.Stop(); library.Stop(); player.PutBack(); settings.RadioVolume = (int)Math.Round(sound.Volume * 100); radio.Close(); music.Close(); sound.Close();
                 Unmute();
                 if (!demo) settings.Save();
@@ -809,6 +831,7 @@ namespace RetroDeck
                 if (settings.Radio) RadioOn(false);
                 else if (settings.Music) MusicOn(false);
                 ReadVolume();
+                StartNight();
                 StartBeat();
                 updater.CleanUp();
                 if (settings.Update) CheckForUpdate(false);
@@ -944,6 +967,7 @@ namespace RetroDeck
         // MUTE silences the music, not the whole PC; only without a player it is Windows.
         void ToggleMute()
         {
+            if (ringing) { Snooze(); return; }
             var track = Source_;
             if (settings.KnobPlayer && track != null)
             {
@@ -1096,6 +1120,7 @@ namespace RetroDeck
 
         void TogglePlay()
         {
+            if (ringing) { StopRing(); return; }
             if (radio.On)
             {
                 if (radio.Station == null) { if (!InLib()) ToggleLibrary(); return; }
@@ -1254,7 +1279,7 @@ namespace RetroDeck
 
         void NextView()
         {
-            settings.View = InEq() ? View.Info : (View)(((int)settings.View + 1) % 3);
+            settings.View = InEq() || InAlarm() ? View.Info : (View)(((int)settings.View + 1) % 3);
             oel.Wipe();
             Say(new[] { "INFO", T("MOVIE|FILM"), T("CLOCK|UHR"), T("QUEUE|LISTE") }[(int)settings.View]);
         }
@@ -1340,9 +1365,18 @@ namespace RetroDeck
             SetWindowPos(new System.Windows.Interop.WindowInteropHelper(this).Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x13);    // topmost, without taking the focus
         }
 
-        void PowerOff()
+        void PowerOff() { PowerOff(false); }
+
+        void PowerOff(bool sure)
         {
             if (closingAt >= 0) return;
+            if (AlarmWaits && !sure && !restartWanted && clock.Elapsed.TotalSeconds - closeAsked > 4)
+            {
+                // a radio that is off cannot wake anybody
+                closeAsked = clock.Elapsed.TotalSeconds;
+                Notice(T("NO ALARM THEN! AGAIN = OFF|OHNE WECKER! NOCHMAL = AUS"));
+                return;
+            }
             outroStyle = settings.Outro > 0 ? settings.Outro : dice.Next(1, Oel.OutroNames.Length + 1);
             closingAt = clock.Elapsed.TotalSeconds;
         }
@@ -1395,6 +1429,8 @@ namespace RetroDeck
             menu.Items.Add(MusicMenu());
             menu.Items.Add(RadioMenu());
             menu.Items.Add(EqMenu());
+            menu.Items.Add(SleepMenu());
+            menu.Items.Add(AlarmMenu());
             menu.Items.Add(scenes);
             menu.Items.Add(originals);
             menu.Items.Add(colors);
@@ -1464,10 +1500,11 @@ namespace RetroDeck
 
         void OnKey(object sender, KeyEventArgs e)
         {
+            if (RingKey(e.Key)) { e.Handled = true; return; }
             if (searching) { if (SearchKey(e)) e.Handled = true; return; }
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { StartSearch(); e.Handled = true; return; }
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
-            if (EqKey(e)) { e.Handled = true; return; }
+            if (EqKey(e) || AlarmKey(e)) { e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
             else if (e.Key >= Key.D1 && e.Key <= Key.D8) PickScene((Scene)(e.Key - Key.D1));
             else if (e.Key >= Key.NumPad1 && e.Key <= Key.NumPad8) PickScene((Scene)(e.Key - Key.NumPad1));
@@ -1477,6 +1514,8 @@ namespace RetroDeck
             else if (e.Key == Key.P) ToggleLibrary();
             else if (e.Key == Key.O) OpenFolder();
             else if (e.Key == Key.E) ToggleEq();
+            else if (e.Key == Key.W) ToggleAlarmScreen();
+            else if (e.Key == Key.Z) NextSleep();
             else if (e.Key == Key.X && music.On) ToggleShuffle();
             else if (e.Key == Key.R && music.On) SetRepeat((music.Repeat + 1) % 3);
             else if (e.Key == Key.Delete) ClearQueue();
@@ -1603,7 +1642,7 @@ namespace RetroDeck
 
             if (restart > 0) { introStyle = restart; bootAt = t; restart = 0; }
             if (preview > 0) { outroStyle = preview; previewAt = t; preview = 0; }
-            Draw(new Frame {
+            var picture = new Frame {
                 Track = track, Audio = analyzer, Scene = settings.Scene, View = settings.View, Time = t,
                 Delta = (float)dt, TrackAge = t - trackSince, Boot = t - bootAt, Blink = (t % 1.0) < 0.6,
                 Closing = closingAt >= 0 ? t - closingAt : (previewAt >= 0 && t - previewAt < Oel.OutroLength ? t - previewAt : -1), Intro = introStyle, Outro = outroStyle, Style = settings.Style, MeterStyle = settings.Styles[0], Titles = settings.Titles,
@@ -1612,7 +1651,9 @@ namespace RetroDeck
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",
-                Queue = ActiveList(), Header = radio.On ? "STATIONS|SENDER" : music.On ? "MY MUSIC|EIGENE MUSIK" : InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : ListQuery) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince });
+                Queue = ActiveList(), Header = radio.On ? "STATIONS|SENDER" : music.On ? "MY MUSIC|EIGENE MUSIK" : InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : ListQuery) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince };
+            FillNight(picture);
+            Draw(picture);
 
             frames++;
             TotalFrames++;
@@ -1654,6 +1695,9 @@ namespace RetroDeck
             shots.Add(Tuple.Create("6-search", Scene.Spectrum, View.List, 10.0, 0));
             shots.Add(Tuple.Create("7-library", Scene.Spectrum, View.Library, 10.0, 0));
             shots.Add(Tuple.Create("8-eq", Scene.Spectrum, View.Eq, 10.0, 0));
+            shots.Add(Tuple.Create("9-alarm", Scene.Spectrum, View.Alarm, 10.0, 0));
+            shots.Add(Tuple.Create("9-night", Scene.Spectrum, View.Clock, 10.0, 0));
+            shots.Add(Tuple.Create("9-ring", Scene.Spectrum, View.Clock, 10.0, 0));
             if (Environment.GetEnvironmentVariable("DECK_STYLES") == "1")
             {
                 shots.Clear();
@@ -1693,7 +1737,8 @@ namespace RetroDeck
                     }
                     analyzer.Update(48000, 1.0 / 60);
                     Draw(new Frame { Track = track, Audio = analyzer, Scene = shot.Item2, View = shot.Item3,
-                        Time = t, Delta = 1f / 60, TrackAge = shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, Eq = Equalizer.Presets[2], EqAt = 6, EqOn = true, EqName = Equalizer.Names[2], Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 2.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' ? shot.Item5 : 0,
+                        Time = t, Delta = 1f / 60, TrackAge = shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, SleepLeft = shot.Item1 == "9-night" ? 1380 : -1, AlarmOn = shot.Item1[0] == '9', Ringing = shot.Item1 == "9-ring", AlarmText = "06:45", AlarmTime = 405, AlarmAt = 0, AlarmDays = Alarm.Days[1], AlarmWith = "Demo FM", AlarmNote = Remaining(TimeSpan.FromMinutes(452)),
+                        Eq = Equalizer.Presets[2], EqAt = 6, EqOn = true, EqName = Equalizer.Names[2], Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 2.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' ? shot.Item5 : 0,
                         Intro = shot.Item1[0] == 'i' ? shot.Item1[1] - '0' : 1, Outro = shot.Item1[0] == 'o' ? shot.Item1[1] - '0' : 1,
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });
                 }

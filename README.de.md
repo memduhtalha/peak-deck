@@ -14,6 +14,8 @@ und einem Lautstärkeregler.
 
 ![Equalizer](docs/screenshot-eq.png)
 
+![Wecker](docs/screenshot-alarm.png)
+
 ## Funktionen
 
 - Titel, Interpret, Cover und Fortschritt von allem, was Windows als Wiedergabe meldet
@@ -24,6 +26,7 @@ und einem Lautstärkeregler.
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten
 - Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
+- Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
 - Acht Farben, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
 - Aktualisiert sich selbst über GitHub-Releases
 
@@ -92,6 +95,7 @@ C#-Compiler, der in Windows steckt.
 | `L`, `P` | Warteliste, Suche und zuletzt gespielt |
 | `O`, `X`, `R` | Eigene Musik: Ordner öffnen, Zufall, Wiederholen |
 | `E` | Equalizer |
+| `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `D`, `C` | Anzeigemodus, Farbe |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
@@ -121,6 +125,21 @@ Pfeiltasten. Die Pfeile neben dem Namen (oder `Tab`) wechseln die Voreinstellung
 
 Er wirkt bei eigener Musik und beim Internetradio. Apple Music und Spotify spielen in ihren eigenen
 Programmen, dort kann PeakDeck den Klang nicht verändern.
+
+## Sleep-Timer und Wecker
+
+**Sleep-Timer:** `Z` schaltet durch 15, 30, 45, 60, 90 und 120 Minuten und wieder aus. Die Uhr-Ansicht zeigt, wie lange
+es noch dauert. In den letzten 30 Sekunden wird die Musik leiser, dann pausiert sie und PeakDeck geht aus.
+Ist der Wecker an, bleibt stattdessen die Uhr gedimmt stehen. `Z` beim Leiserwerden gibt dir 15 Minuten mehr.
+
+**Wecker:** `W` drücken oder `DISP` halten. Die Uhrzeit tippst du ein (`0` `7` `3` `0`) oder stellst sie mit
+Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, Klang und Lautstärke stehen auch im Menü unter *Wecker*.
+
+- Wenn er klingelt: `Leertaste` = aus, `Z`, ein Klick aufs Display oder ein Druck auf den Drehknopf = 10 Minuten schlummern.
+- Die Musik wird in 30 Sekunden lauter. Antwortet der Sender nicht, kommt nach etwa 12 Sekunden der Weckton.
+- Ist Windows stummgeschaltet oder leiser als 25 %, stellt der Wecker es auf mindestens 25 %.
+- **PeakDeck muss laufen und der PC an oder im Standby sein.** Aus dem Standby weckt er den PC nur, wenn Windows es in den
+  Energieoptionen erlaubt (*Zeitgeber zur Aktivierung zulassen*). Einen heruntergefahrenen PC kann er nicht starten.
 
 ## Internetradio
 
