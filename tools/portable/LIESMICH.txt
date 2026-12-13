@@ -1,0 +1,16 @@
+PEAK - das Autoradio für deinen PC
+
+1. Diese ZIP-Datei zuerst ganz entpacken, zum Beispiel nach Dokumente.
+2. PeakDeck.exe starten. Es gibt keine Installation.
+
+Windows zeigt beim ersten Start vielleicht "Der Computer wurde durch Windows
+geschützt", weil das Programm nicht signiert ist. Dann auf "Weitere
+Informationen" und "Trotzdem ausführen" klicken. Wer das nicht möchte, kann
+PEAK aus dem Quellcode selbst bauen: github.com/memduhtalha/peak-deck
+
+F1 zeigt alle Tasten, Tab öffnet das Menü.
+
+Einstellungen, Sender und Musikliste liegen als Dateien neben dem Programm.
+Zum Mitnehmen den ganzen Ordner kopieren, zum Entfernen den Ordner löschen.
+Falls du im Menü "Verknüpfung auf dem Desktop" oder "Mit Windows starten"
+eingeschaltet hast, schalte beides vorher wieder aus.

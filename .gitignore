@@ -29,3 +29,4 @@ lyrics/
 loudness.txt
 # your access key for the song recognition
 recognition.txt
+dist/

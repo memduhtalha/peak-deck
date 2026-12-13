@@ -655,6 +655,7 @@ namespace RetroDeck
                 if (settings.View == View.Info && playing != null && !radio.On && pos.Y / Dot < 9 && pos.X / Dot > 174 && pos.X / Dot < 212) { e.Handled = true; if (pos.X / Dot < 191) ToggleShuffle(); else NextRepeat(); return; }
                 if (InPhone()) { e.Handled = true; LeaveReview(); return; }
                 if (InTrip()) { e.Handled = true; TripEnter(); return; }
+                if (InWelcome()) { e.Handled = true; WelcomeMouse(pos.X / Dot, true); return; }
                 if (InHelp()) { e.Handled = true; TurnHelp(pos.X / Dot < 60 ? -1 : 1); return; }
                 if (InWeather()) { e.Handled = true; WeatherMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InLyrics()) { e.Handled = true; LyricMouse(pos.X / Dot, pos.Y / Dot); return; }
@@ -685,6 +686,7 @@ namespace RetroDeck
                     return;
                 }
                 if (InTrip()) { NextTripStation(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
+                if (InWelcome()) { e.Handled = true; return; }
                 if (InHelp()) { TurnHelp(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
                 if (InWeather()) { WeatherWheel(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
                 if (InEq() && tonePage) { toneAt = (toneAt + (e.Delta > 0 ? 3 : 1)) % 4; e.Handled = true; return; }
@@ -759,25 +761,28 @@ namespace RetroDeck
         volatile bool lively;        // the hand is at the radio: every picture counts
         double screenRate = 60;      // pictures per second the screen shows
 
-        // Automatic: a fast screen (110 Hz and more) gets every second picture. The dots move in whole steps, so
-        // nobody sees a difference, and the radio needs half as much.
-        bool Halved { get { return settings.Fps == 0 && screenRate > 110 && !lively; } }
+        volatile bool film;          // the most expensive pictures
+
+        // Automatic: a fast screen (110 Hz and more) gets every second picture, for the films every third. The dots
+        // move in whole steps, so nobody sees a difference, and the radio needs half as much.
+        int Every { get { return settings.Fps != 0 || lively || screenRate <= 110 ? 1 : film && screenRate >= 170 ? 3 : 2; } }
 
         void StartBeat()
         {
             var thread = new Thread(() => {
                 var sync = Dispatcher;
                 long before = Stopwatch.GetTimestamp();
-                bool odd = false;
+                int turn = 0;
                 while (beating)
                 {
-                    if (DwmFlush() != 0) Thread.Sleep(8);       // the monitor is off
+                    if (unseen) Thread.Sleep(50);
+                    else if (DwmFlush() != 0) Thread.Sleep(8);       // the monitor is off
                     long at = Stopwatch.GetTimestamp();
                     double gap = (at - before) / (double)Stopwatch.Frequency;
                     before = at;
                     if (gap > 0.002 && gap < 0.05) screenRate += (1 / gap - screenRate) * 0.02;
-                    odd = !odd;
-                    if (odd && Halved) continue;
+                    if (++turn < Every) continue;
+                    turn = 0;
                     if (beatPending || clock.Elapsed.TotalSeconds < nextFrame - 0.002) continue;
                     if (moving && (++skipped % 3) != 0) continue;
                     beatPending = true;
@@ -954,7 +959,7 @@ namespace RetroDeck
                 Unmute();
                 if (!demo) settings.Save();
             };
-            if (!demo) RememberPosition();
+            if (!demo) { RememberPosition(); StartEco(); }
             if (!demo && settings.Remote && RetroDeck.Remote.IsSecret(settings.RemoteCode)) { remote.Lists = PhoneList; remote.Start(settings.RemoteCode); }
 
             if (!demo)
@@ -1604,11 +1609,12 @@ namespace RetroDeck
         {
             if (RingKey(e.Key)) { e.Handled = true; return; }
             if (searching) { if (SearchKey(e)) e.Handled = true; return; }
+            if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control) { Undo(); e.Handled = true; return; }
             if (TownBusy && !menuOpen) { if (TownKey(e)) e.Handled = true; return; }
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { StartSearch(); e.Handled = true; return; }
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
             if (menuOpen && MenuKeys(e)) { e.Handled = true; return; }
-            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || HelpKey(e) || TripKey(e) || MenuKeys(e)) { e.Handled = true; return; }
+            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || HelpKey(e) || TripKey(e) || WelcomeKey(e) || MenuKeys(e)) { e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
             else if (e.Key >= Key.D1 && e.Key <= Key.D9) PickScene((Scene)(e.Key - Key.D1));
             else if (e.Key == Key.D0 || e.Key == Key.NumPad0) PickScene(Scene.Films);
@@ -1655,8 +1661,7 @@ namespace RetroDeck
             else if (e.Key == Key.I) NextTitles();
             else if (e.Key == Key.T) ToggleTop();
             else if (e.Key == Key.K && !e.IsRepeat) ToggleMini();
-            else if (e.Key == Key.F && radio.On) ToggleFavorite();
-            else if (e.Key == Key.F) showFps = !showFps;
+            else if (e.Key == Key.F) ToggleFavorite();
             else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetScale(Grown + 0.05, true);
             else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) SetScale(Grown - 0.05, true);
             else if (e.Key == Key.Escape && InLib() && ListQuery != null) { Find(null); search = ""; SearchChanged(); }
@@ -1706,10 +1711,10 @@ namespace RetroDeck
         {
             var track = Source_;
             bool ending = closingAt >= 0 || previewAt >= 0 && t - previewAt < Oel.OutroLength;
-            if (WindowState == WindowState.Minimized && !ending) return 0.1;
+            if (unseen && !ending) return 0.1;
             if (ending || (track != null && track.Playing) || !analyzer.Silent || analyzer.Energy > 0.01 || IsMouseOver || Turning || windDir != 0 || resizing || ringing || menuOpen
                 || t < messageUntil || t - bootAt < Oel.IntroLength + 1 || t - flashAt < 1) busyUntil = t + 2;
-            return t < busyUntil ? 0 : settings.View == View.Movie || resting || track != null ? 1.0 / 60 : 1.0 / 30;
+            return t < busyUntil ? 0 : settings.View == View.Movie && !resting ? 1.0 / 60 : 1.0 / 30;       // nothing plays: the half is enough
         }
 
         // A key, the mouse, the window comes back: do not wait for the next slow picture.
@@ -1723,6 +1728,7 @@ namespace RetroDeck
             if (t < nextFrame - step * 0.07) return;
             nextFrame = Math.Max(nextFrame + step, t - step);
             callbacks++;
+            film = settings.View == View.Movie && settings.Scene == Scene.Films;
             lively = IsMouseOver || Turning || menuOpen || windDir != 0 || resizing || closingAt >= 0 || t - bootAt < Oel.IntroLength;
             long began = Stopwatch.GetTimestamp();
             try { Step(t); stepTicks += Stopwatch.GetTimestamp() - began; }
@@ -1788,7 +1794,9 @@ namespace RetroDeck
             FollowWeather(t);
             FollowTrip(t);
             KeepSettings(t);
-            if (settings.Fresh && t - bootAt > Oel.IntroLength + 1) { settings.Fresh = false; Notice(T("F1 = HELP|F1 = HILFE")); }
+            FollowWelcome(t);
+            FollowLooks();
+            FollowEco(t);
             track = Source_;
             if (track != null) oel.SetCover(track.Cover, track.CoverId);
             else oel.SetCover(null, 0);
@@ -1817,7 +1825,7 @@ namespace RetroDeck
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
                 TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
                 Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay,
-                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(), Weather = WeatherNow(), HelpPage = helpPage, Trip = TripNow(t), Outside = weather.Now, Fahrenheit = settings.Fahrenheit, RealSky = settings.RealSky,
+                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(), Weather = WeatherNow(), HelpPage = helpPage, Trip = TripNow(t), WelcomeAt = welcomeAt, Outside = weather.Now, Fahrenheit = settings.Fahrenheit, RealSky = settings.RealSky,
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",
@@ -1841,6 +1849,7 @@ namespace RetroDeck
 
         void Draw(Frame f)
         {
+            if (unseen) return;                                       // see Eco.cs
             oel.Render(f);
             int top = oel.DirtyTop, rows = oel.DirtyBottom - top + 1, wide = bitmap.PixelWidth;
             if (rows <= 0) return;                                    // the very same picture

@@ -126,6 +126,7 @@ namespace RetroDeck
 
         Mask Pixel(string text)
         {
+            text = text.Replace("ß", "SS");
             Mask m;
             string key = "7|" + text;
             if (texts.TryGetValue(key, out m)) return m;

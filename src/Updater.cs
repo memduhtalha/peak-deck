@@ -1,4 +1,5 @@
-// Looks on GitHub for a newer release, builds it and puts it in place of this one.
+// Looks on GitHub for a newer release and puts it in place of this one. The portable version takes the ready
+// program of the release; who has the sources next to it gets the new sources and builds them.
 // Only published releases count, so unfinished work on the main branch never reaches anybody.
 using System;
 using System.Collections.Generic;
@@ -41,6 +42,11 @@ namespace RetroDeck
         // A git checkout belongs to whoever works on it: never overwrite it.
         public bool IsCheckout { get { return Directory.Exists(Path.Combine(folder, ".git")); } }
 
+        // Only the program, without its sources.
+        public bool IsPortable { get { return !Directory.Exists(Path.Combine(folder, "src")); } }
+
+        static readonly string[] Papers = { "VERSION", "LICENSE", "README.txt", "LIESMICH.txt" };
+
         // Tag of the latest release if it is newer than this program, else null.
         public string NewerTag()
         {
@@ -56,6 +62,28 @@ namespace RetroDeck
             return m.Success && new Version(m.Groups[2].Value) > Current ? m.Groups[1].Value : null;
         }
 
+        // The ready program of a release, checked against the sum GitHub keeps of it. Null = the release has none.
+        byte[] Ready(string tag)
+        {
+            var json = (Dictionary<string, object>)new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 8000000 }.DeserializeObject(
+                Encoding.UTF8.GetString(Fetch("https://api.github.com/repos/" + repository + "/releases/tags/" + tag)));
+            object list;
+            if (!json.TryGetValue("assets", out list) || !(list is object[])) return null;
+            string name = "PEAK-" + tag.TrimStart('v') + "-portable.zip";
+            foreach (var asset in ((object[])list).OfType<Dictionary<string, object>>())
+            {
+                object called, sum;
+                if (!asset.TryGetValue("name", out called) || !name.Equals(called as string, StringComparison.OrdinalIgnoreCase)) continue;
+                var data = Fetch("https://github.com/" + repository + "/releases/download/" + tag + "/" + name);
+                string want = asset.TryGetValue("digest", out sum) ? sum as string : null;
+                if (want != null && want.StartsWith("sha256:", StringComparison.Ordinal))
+                    using (var sha = System.Security.Cryptography.SHA256.Create())
+                        if (!BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").Equals(want.Substring(7), StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The download is damaged");
+                return data;
+            }
+            return null;
+        }
+
         // Download, unpack and build in a temporary folder first. The program folder is only
         // touched when the new version has been built without errors.
         public void Install(string tag)
@@ -64,12 +92,14 @@ namespace RetroDeck
             string fresh = Path.Combine(work, "new");
             try
             {
-                Unpack(Fetch("https://github.com/" + repository + "/archive/refs/tags/" + tag + ".zip"), fresh);
+                var ready = IsPortable ? Ready(tag) : null;
+                Unpack(ready ?? Fetch("https://github.com/" + repository + "/archive/refs/tags/" + tag + ".zip"), fresh);
                 var version = Path.Combine(fresh, "VERSION");
                 // a release whose VERSION does not match its tag would be installed again and again
                 if (!File.Exists(version) || new Version(File.ReadAllText(version).Trim()) != new Version(tag.TrimStart('v')))
                     throw new InvalidDataException("VERSION does not match the release " + tag);
-                Build(fresh);
+                if (ready == null) Build(fresh);
+                else if (!File.Exists(Path.Combine(fresh, "PeakDeck.exe"))) throw new InvalidDataException("No program in the release " + tag);
                 Apply(fresh, Path.Combine(work, "backup"));
             }
             finally
@@ -116,7 +146,8 @@ namespace RetroDeck
         void Apply(string fresh, string backup)
         {
             var files = FilesIn(fresh).Where(f => !f.Equals("settings.ini", StringComparison.OrdinalIgnoreCase)
-                && !f.StartsWith("clips\\", StringComparison.OrdinalIgnoreCase) && !f.Equals("PeakDeck.exe", StringComparison.OrdinalIgnoreCase)).ToList();
+                && !f.StartsWith("clips\\", StringComparison.OrdinalIgnoreCase) && !f.Equals("PeakDeck.exe", StringComparison.OrdinalIgnoreCase)
+                && (!IsPortable || Papers.Contains(f, StringComparer.OrdinalIgnoreCase))).ToList();
             // old source files would be compiled along with the new ones by Start.bat
             var stale = new List<string>();
             string sources = Path.Combine(folder, "src");

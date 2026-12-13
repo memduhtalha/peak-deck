@@ -47,7 +47,7 @@ namespace RetroDeck
             new[] { "PICTURE|ANZEIGE", "1-9", "Visualizers|Animationen", "0", "Films|Filme", "J", "Landscapes|Landschaften", "V", "Next style|Nächster Stil",
                 "D", "Info, film, clock|Info, Film, Uhr", "A", "Changes itself|Wechselt selbst", "C", "Colour|Farbe", "G", "Glow|Leuchten" },
             new[] { "SOUND AND TIME|KLANG UND ZEIT", "E", "Equalizer", "E E", "Sound page|Klang-Seite", "F4", "Weather|Wetter", "W", "Alarm clock|Wecker",
-                "Z", "Sleep timer|Sleep-Timer" },
+                "Z", "Sleep timer|Sleep-Timer", "CTRL Z|STRG Z", "Undo|Rückgängig" },
             new[] { "WINDOW|FENSTER", "TAB", "Menu|Menü", "K", "Mini mode|Mini-Modus", "T", "Always on top|Immer vorne", "+ -", "Size|Größe",
                 "F2", "Phone remote|Handy verbinden", "HOME|POS1", "Standard", "ESC", "Twice = off|Zweimal = aus", "F1", "This help|Diese Hilfe" }
         };

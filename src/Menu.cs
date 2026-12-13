@@ -348,10 +348,6 @@ namespace RetroDeck
             menu.Items.Add(new Separator());
             ToneMenu(menu);
             menu.Items.Add(Item("Show the sound page (E twice)|Klang-Seite zeigen (2 x E)", false, ShowTone));
-            menu.Items.Add(new Separator());
-            menu.Items.Add(Flip("Knob turns only the player|Knopf regelt nur den Player", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
-            menu.Items.Add(Flip("React to all PC sound|Auf allen PC-Ton reagieren", settings.AllSound, () => settings.AllSound = !settings.AllSound));
-            menu.Items.Add(Flip("Audible key clicks|Tasten klicken hörbar", settings.Click, () => Clicks.On = settings.Click = !settings.Click));
             return menu;
         }
 
@@ -418,6 +414,7 @@ namespace RetroDeck
             menu.Items.Add(Dial("Own color|Eigene Farbe", () => settings.Hue + "°", step => { settings.Hue = (settings.Hue + step * 5 + 360) % 360; SetColor(Oel.Own, false); }));
             menu.Items.Add(Dial("Strength of the color|Farbkraft", () => settings.Rich + " %", step => { settings.Rich = Math.Max(0, Math.Min(100, settings.Rich + step * 10)); SetColor(Oel.Own, false); }));
             menu.Items.Add(Flip("Glow (G)|Leuchteffekt (G)", settings.Glow, ToggleGlow));
+            menu.Items.Add(Item("Undo the last change (Ctrl+Z)|Rückgängig machen (Strg+Z)", false, Undo));
             menu.Items.Add(new Separator());
             var intros = Item("Start animation|Start-Animation", false, null);
             intros.Items.Add(Pick("Random|Zufall", settings.Intro == 0, () => settings.Intro = 0));
@@ -443,10 +440,19 @@ namespace RetroDeck
         MenuItem SystemMenu()
         {
             var menu = Item("System", false, null);
-            menu.Items.Add(Item("Mini mode: only the display (K)|Mini-Modus: nur das Display (K)", settings.Mini, ToggleMini));
-            menu.Items.Add(Flip("Always on top (T)|Immer im Vordergrund (T)", OnTop, ToggleTop));
-            menu.Items.Add(Dial("Size|Größe", () => (int)Math.Round(Grown * 100) + " %", step => SetScale(Grown + step * 0.05, true)));
-            menu.Items.Add(Dial("Opacity|Deckkraft", () => settings.Opacity + " %", step => SetOpacity(Math.Max(30, Math.Min(100, settings.Opacity + step * 5)))));
+            var window = Item("Window and size|Fenster und Größe", false, null);
+            window.Items.Add(Item("Mini mode: only the display (K)|Mini-Modus: nur das Display (K)", settings.Mini, ToggleMini));
+            window.Items.Add(Flip("Always on top (T)|Immer im Vordergrund (T)", OnTop, ToggleTop));
+            window.Items.Add(Dial("Size|Größe", () => (int)Math.Round(Grown * 100) + " %", step => SetScale(Grown + step * 0.05, true)));
+            window.Items.Add(Dial("Opacity|Deckkraft", () => settings.Opacity + " %", step => SetOpacity(Math.Max(30, Math.Min(100, settings.Opacity + step * 5)))));
+            window.Items.Add(Flip("Shortcut on the desktop|Verknüpfung auf dem Desktop", HasLink(DesktopFolder), () => FlipLink(DesktopFolder)));
+            menu.Items.Add(window);
+            var habits = Item("Behavior|Verhalten", false, null);
+            habits.Items.Add(Flip("Start with Windows|Mit Windows starten", HasLink(StartupFolder), () => FlipLink(StartupFolder)));
+            habits.Items.Add(Flip("Knob turns only the player|Knopf regelt nur den Player", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
+            habits.Items.Add(Flip("React to all PC sound|Auf allen PC-Ton reagieren", settings.AllSound, () => settings.AllSound = !settings.AllSound));
+            habits.Items.Add(Flip("Audible key clicks|Tasten klicken hörbar", settings.Click, () => Clicks.On = settings.Click = !settings.Click));
+            menu.Items.Add(habits);
             var phone = Item("Phone as remote control|Handy als Fernbedienung", false, null);
             phone.Items.Add(Item("Connect a phone (F2)|Handy verbinden (F2)", InPhone(), TogglePhone));
             phone.Items.Add(Flip("Allow phones|Handys erlauben", settings.Remote, () => SetRemote(!settings.Remote)));
@@ -459,12 +465,15 @@ namespace RetroDeck
             var rate = Item("Frame rate|Bildrate", false, null);
             foreach (int f in new[] { 0, 60, 120, 180, -1 }) { int n = f; rate.Items.Add(Pick(n == 0 ? "Automatic|Automatisch" : n < 0 ? "Like the monitor|Wie der Monitor" : n + " fps", settings.Fps == n, () => settings.Fps = n)); }
             menu.Items.Add(rate);
-            menu.Items.Add(Flip("Show the frame rate|Bildrate anzeigen", showFps, () => showFps = !showFps));
+            rate.Items.Add(Flip("Show the frame rate|Bildrate anzeigen", showFps, () => showFps = !showFps));
             menu.Items.Add(Item("Help: all keys (F1)|Hilfe: alle Tasten (F1)", InHelp(), ToggleHelp));
+            menu.Items.Add(Item("What would you like to hear?|Was möchtest du hören?", InWelcome(), ShowWelcome));
             menu.Items.Add(new Separator());
-            if (installed != null) menu.Items.Add(Item(T("Restart with |Neu starten mit ") + installed, false, () => { restartWanted = true; PowerOff(); }));
-            else menu.Items.Add(Item("Check for updates|Nach Updates suchen", false, () => CheckForUpdate(true)));
-            menu.Items.Add(Flip("Install updates automatically|Updates automatisch installieren", settings.Update, () => settings.Update = !settings.Update));
+            var updates = Item("Updates", false, null);
+            if (installed != null) updates.Items.Add(Item(T("Restart with |Neu starten mit ") + installed, false, () => { restartWanted = true; PowerOff(); }));
+            else updates.Items.Add(Item("Check for updates|Nach Updates suchen", false, () => CheckForUpdate(true)));
+            updates.Items.Add(Flip("Install updates automatically|Updates automatisch installieren", settings.Update, () => settings.Update = !settings.Update));
+            menu.Items.Add(updates);
             menu.Items.Add(Item("Power off|Ausschalten", false, PowerOff));
             return menu;
         }

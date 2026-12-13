@@ -49,7 +49,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Landscapes made of music (`J`): Alps, volcano, desert, stormy sea, northern lights, palm beach, waterfalls, moon base, Mount Fuji, thunderstorm, dragon castle, or a round trip through all of them
 - Cities at night: Istanbul, New York, Tokyo, Paris, London, Berlin, or a world tour through all of them
 - PEAK films: four short stories around the summit (a climb with a flag at the top, a ski run ahead of an avalanche, an eagle, a night drive over the pass); they also start by themselves after three minutes without music (menu: *Films in pauses*)
-- A world trip (`F6`): the globe turns, `Enter` stops it somewhere and you hear a radio station from there, with the local time and weather. `Left`/`Right` fly on to the next city, `Up`/`Down` choose another station. 66 cities, real day and night
+- Sparing: a fast screen gets every second picture, and nothing is painted while another window covers PEAK, the PC is locked or the monitor is off
+- A world trip (`F6`): the globe turns, `Enter` stops it somewhere and you hear a radio station from there, with the local time and weather. `Left`/`Right` fly on to the next city, `Up`/`Down` choose another station, `Esc` goes back to what you heard before. 66 cities, real day and night
 - The weather on the display (`F4`): now, the next 24 hours and the week, drawn and moving. It tells you up to an hour before it rains, the clock shows the temperature, and when it rains or snows outside it does so in the landscapes and cities too. Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), free for non-commercial use, no account; only the town you type in is sent there
 - Better sound for radio and your own music (`E` twice): every song and station equally loud (measured like the streaming services do, -14 LUFS, remembered for the next time), songs that blend into each other (2 to 12 seconds), a bass that small speakers can play too, and space: wide, room or headphones. A limiter keeps it from distorting. Spotify and Apple Music play by themselves and are not changed
 - Your phone as a remote control (`F2`): scan the code on the display, no app and no account. It shows the display live and has play, skip, volume, winding, station search, your songs, lyrics and the sleep timer. It works only in the same Wi-Fi and only with the secret code; Windows asks once whether PEAK may be reached (choose private networks). The connection is not encrypted, so use it at home, not in a public Wi-Fi. Off until you press `F2`; `Del` on that page switches it off, the menu makes a new code that locks out all phones
@@ -165,6 +166,7 @@ compiler that comes with Windows.
 | `Q`, `Backspace` | Radio: this song from the beginning, back to live |
 | `Shift` + `←`, `→` | 10 seconds back or forward |
 | `Tab` | Menu on the display |
+| `Ctrl+Z` | Undo the last change of the look |
 | `F1` | Help on the display: all keys |
 | `F2` | Connect a phone (`Enter` = done, `Del` = off) |
 | `Y` | Words of the song (`Up`/`Down`, `Enter` = jump, `,` `.` = later, earlier) |

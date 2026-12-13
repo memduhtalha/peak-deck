@@ -42,6 +42,7 @@ namespace RetroDeck
 
         // The stations skipping goes through.
         public void Row(List<Station> stations) { row = stations.ToList(); }
+        public List<Station> Row() { return row.ToList(); }
 
         // The most popular stations of a country; null = no connection.
         public static void Land(string code, string state, Action<List<Station>> got)
@@ -153,10 +154,41 @@ namespace RetroDeck
             if (InTrip()) { LeaveReview(); return; }
             CloseList();
             NotePage();
+            NoteMusic();
             settings.View = View.World;
             tripLast = clock.Elapsed.TotalSeconds;
             if (stop == null) Spin();           // otherwise we are still where we were
             oel.Wipe();
+        }
+
+        // What was playing before the trip; Esc goes back to it.
+        string cameFrom;                        // "radio", "music", "player"; null = silence
+        Station cameStation;
+        List<Station> cameRow;
+        bool tripTold;
+
+        void NoteMusic()
+        {
+            cameFrom = null;
+            var track = Source_;
+            if (radio.On) { if (radio.Playing && radio.Station != null) { cameFrom = "radio"; cameStation = radio.Station; cameRow = radio.Row(); } }
+            else if (music.On) { if (music.Playing) cameFrom = "music"; }
+            else if (track != null && track.Playing) cameFrom = "player";
+        }
+
+        void BackToMusic()
+        {
+            string from = cameFrom;
+            cameFrom = null;
+            // only when a station of the trip is what is heard now
+            if (from == null || !radio.On || tripStation == null || radio.Station == null || radio.Station.Url != tripStation.Url) return;
+            if (from == "radio" && cameStation.Url == radio.Station.Url) return;        // we never left it
+            tripStation = null;
+            if (from == "radio") { radio.Row(cameRow); Tune(cameStation); }
+            else if (from == "music") MusicOn(true);
+            else { RadioOff(); media.Send("wake"); }
+            Spin();
+            Say(T("BACK TO YOUR MUSIC|ZURÜCK ZUR MUSIK"));
         }
 
         void Spin() { going = Going.Spin; }
@@ -253,6 +285,7 @@ namespace RetroDeck
                 var top = Enumerable.Range(0, all.Count).Where(i => !Talk.IsMatch(all[i].Name)).Take(6).ToArray();
                 tripAt = top.Length > 0 ? top[dice.Next(top.Length)] : 0;
                 TuneTrip(all);
+                if (cameFrom != null && !tripTold) { tripTold = true; Notice(T("ESC = BACK TO YOUR MUSIC,  F6 = KEEP THE STATION|ESC = ZURÜCK ZUR MUSIK,  F6 = SENDER BEHALTEN")); }
                 return;
             }
             // it does not answer: the next one, please
@@ -294,7 +327,7 @@ namespace RetroDeck
             else if (e.Key == Key.Right) { if (!e.IsRepeat) NextStop(1); }
             else if (e.Key == Key.Up) NextTripStation(-1);
             else if (e.Key == Key.Down) NextTripStation(1);
-            else if (e.Key == Key.Escape) LeaveReview();
+            else if (e.Key == Key.Escape) { LeaveReview(); BackToMusic(); }
             else return false;
             return true;
         }
