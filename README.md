@@ -161,6 +161,7 @@ compiler that comes with Windows.
 | `Q`, `Backspace` | Radio: this song from the beginning, back to live |
 | `Shift` + `←`, `→` | 10 seconds back or forward |
 | `Tab` | Menu on the display |
+| `F1` | Help on the display: all keys |
 | `F2` | Connect a phone (`Enter` = done, `Del` = off) |
 | `Y` | Words of the song (`Up`/`Down`, `Enter` = jump, `,` `.` = later, earlier) |
 | `U` | Look back: history, charts, balance (arrows = page, `Tab` = period) |
@@ -177,8 +178,8 @@ hold it for another style of the same one (for example whales instead of dolphin
 equalizer, hold it for the next preset.
 
 Press `MENU` or `Tab` for the menu on the display. Turn the knob, use the mouse wheel, the arrow keys or simply the mouse;
-press the knob, `Enter` or click to choose, `MENU` or `Esc` to go back. A right-click on the radio opens the same entries as a quick menu. The interface starts in
-German; switch it to English under *Language / Sprache*.
+press the knob, `Enter` or click to choose, `MENU` or `Esc` to go back. A right-click on the radio opens the same entries as a quick menu. The interface
+follows the language of Windows (German or English); change it under System, *Language / Sprache*. If something goes wrong, PEAK writes it to `crash.txt` next to the program; the file stays on your PC.
 
 ## Your own music
 

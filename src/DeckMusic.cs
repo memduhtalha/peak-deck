@@ -150,28 +150,35 @@ namespace RetroDeck
         MenuItem MusicMenu()
         {
             var menu = Item("Music|Musik", music.On, null);
-            menu.Items.Add(Item("Play my music|Eigene Musik hören", music.On, () => { if (music.On) { MusicOff(); media.Send("wake"); } else if (music.Count == 0) OpenFolder(); else MusicOn(true); }));
-            menu.Items.Add(Item("Open a folder ... (O)|Ordner öffnen ... (O)", false, OpenFolder));
-            menu.Items.Add(Item("Add files ...|Dateien hinzufügen ...", false, AddFiles));
+            var song = Item("This song|Dieser Song", false, null);
+            song.Items.Add(Item("Words of the song (Y)|Liedtext zum Mitlesen (Y)", InLyrics(), ToggleLyrics));
+            song.Items.Add(Item("Find this song in Apple Music (F5)|Song in Apple Music suchen (F5)", false, FindInApple));
+            song.Items.Add(Flip("Words from lrclib.net (title, artist)|Texte von lrclib.net (Titel, Künstler)", settings.Lyrics, () => { settings.Lyrics = !settings.Lyrics; settings.Save(); }));
+            menu.Items.Add(song);
+            menu.Items.Add(Item("Queue (L)|Warteliste (L)", settings.View == View.List, ToggleList));
+            menu.Items.Add(Item("Recently played (P)|Zuletzt gespielt (P)", InLib(), ToggleLibrary));
+            menu.Items.Add(Item("Search for a song (Ctrl+F)|Song suchen (Strg+F)", searching, StartSearch));
+            if (diary != null) menu.Items.Add(ReviewMenu());
             menu.Items.Add(new Separator());
+            var own = Item(T("My own music|Eigene Musik") + "  " + music.Count, music.On, null);
+            own.Items.Add(Item("Play my music|Eigene Musik hören", music.On, () => { if (music.On) { MusicOff(); media.Send("wake"); } else if (music.Count == 0) OpenFolder(); else MusicOn(true); }));
+            own.Items.Add(Item("Open a folder ... (O)|Ordner öffnen ... (O)", false, OpenFolder));
+            own.Items.Add(Item("Add files ...|Dateien hinzufügen ...", false, AddFiles));
+            own.Items.Add(Item(T("Show the songs (L)|Songs anzeigen (L)") + "  " + music.Count, false, ShowSongs));
             var lists = Item("Playlists", false, null);
             lists.Items.Add(Item("Save this list ...|Diese Liste speichern ...", false, SavePlaylist));
             string[] files = new string[0];
             try { if (Directory.Exists(music.Playlists)) files = Directory.GetFiles(music.Playlists, "*.m3u8"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             if (files.Length > 0) lists.Items.Add(new Separator());
             foreach (var f in files.OrderBy(f => f, Natural.Order).Take(40)) { string path = f; lists.Items.Add(Item(Path.GetFileNameWithoutExtension(f).Replace('|', ' ').Replace("_", "__"), false, () => AddMusic(new[] { path }, true))); }
-            menu.Items.Add(lists);
-            menu.Items.Add(Item(T("Show the songs (L)|Songs anzeigen (L)") + "  " + music.Count, false, ShowSongs));
-            menu.Items.Add(new Separator());
+            own.Items.Add(lists);
+            own.Items.Add(Item("Empty the list (files stay)|Liste leeren (Dateien bleiben)", false, () => { music.Clear(); selected = firstRow = 0; Say(T("LIST IS EMPTY|LISTE GELEERT")); }));
+            menu.Items.Add(own);
             menu.Items.Add(Flip("Shuffle (X)|Zufällige Reihenfolge (X)", music.Shuffle, ShuffleMusic));
             var repeat = Item("Repeat (R)|Wiederholen (R)", music.Repeat > 0, null);
             string[] modes = { "Off|Aus", "All songs|Alle Songs", "This song|Diesen Song" };
             for (int i = 0; i < 3; i++) { int n = i; repeat.Items.Add(Pick(modes[i], music.Repeat == i, () => SetRepeat(n))); }
             menu.Items.Add(repeat);
-            menu.Items.Add(Item("Search for a song (Ctrl+F)|Song suchen (Strg+F)", searching, StartSearch));
-            if (diary != null) menu.Items.Add(ReviewMenu());
-            menu.Items.Add(Item("Recently played (P)|Zuletzt gespielt (P)", InLib(), ToggleLibrary));
-            menu.Items.Add(Item("Empty the list (files stay)|Liste leeren (Dateien bleiben)", false, () => { music.Clear(); selected = firstRow = 0; Say(T("LIST IS EMPTY|LISTE GELEERT")); }));
             return menu;
         }
 

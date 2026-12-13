@@ -1,3 +1,5 @@
 # keep Windows line endings: the update builds straight from GitHub's zip
 *.bat -text
 *.ps1 -text
+# the pictures of the README stay on GitHub: older versions only take updates up to 40 MB
+docs export-ignore

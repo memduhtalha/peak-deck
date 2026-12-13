@@ -7,6 +7,9 @@ RetroDeck.old*.exe
 clips/
 # per-user settings
 settings.ini
+*.new
+# what went wrong
+crash.txt
 # scratch
 *.tmp
 # design drafts, only the logo used in the README is published

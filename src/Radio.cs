@@ -88,7 +88,7 @@ namespace RetroDeck
             if (Station != null) lines.Add("last\t" + Station.Line());
             if (AlarmStation != null) lines.Add("alarm\t" + AlarmStation.Line());
             lines.AddRange(Favorites.Select(s => "favorite\t" + s.Line()));
-            try { File.WriteAllLines(file, lines); }
+            try { Safe.Write(file, lines); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }

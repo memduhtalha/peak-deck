@@ -164,6 +164,7 @@ C#-Compiler, der in Windows steckt.
 | `Q`, `Rücktaste` | Radio: diesen Song von vorn, zurück zu Live |
 | `Umschalt` + `←`, `→` | 10 Sekunden zurück oder vor |
 | `Tab` | Menü auf dem Display |
+| `F1` | Hilfe auf dem Display: alle Tasten |
 | `F2` | Handy verbinden (`Enter` = fertig, `Entf` = aus) |
 | `Y` | Liedtext (`Hoch`/`Runter`, `Enter` = hinspringen, `,` `.` = später, früher) |
 | `U` | Rückblick: Verlauf, Charts, Bilanz (Pfeile = Seite, `Tab` = Zeitraum) |
@@ -181,7 +182,7 @@ den Equalizer, gehalten wechselt es die Voreinstellung.
 
 Mit `MENU` oder `Tab` öffnest du das Menü auf dem Display. Blättern mit Drehknopf, Mausrad, Pfeiltasten oder Maus,
 auswählen mit Druck auf den Knopf, `Enter` oder Klick, zurück mit `MENU` oder `Esc`. Ein Rechtsklick auf das Radio zeigt dieselben Punkte als Schnellmenü.
-Das Radio startet auf Deutsch, Englisch stellst du unter *Language / Sprache* ein.
+Die Sprache richtet sich nach Windows (Deutsch oder Englisch), ändern kannst du sie unter System, *Language / Sprache*. Geht etwas schief, schreibt PEAK es in `crash.txt` neben dem Programm; die Datei bleibt auf deinem PC.
 
 ## Eigene Musik
 

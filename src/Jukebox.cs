@@ -109,7 +109,7 @@ namespace RetroDeck
                 lines.Add("position\t" + resume.ToString("0.0", CultureInfo.InvariantCulture));
                 lines.AddRange(songs.Select(s => string.Join("\t", new[] { "song", s.Path, Flat(s.Title), Flat(s.Artist), s.Length.ToString("0.0", CultureInfo.InvariantCulture) })));
             }
-            try { File.WriteAllLines(file, lines); }
+            try { Safe.Write(file, lines); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }

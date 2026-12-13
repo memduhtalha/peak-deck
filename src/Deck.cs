@@ -31,6 +31,7 @@ namespace RetroDeck
         public string RemoteCode = "";                         // the secret part of its address
         public string Town = "";                               // latitude;longitude;name for the weather
         public bool RainAlert = true, RealSky = true, Fahrenheit;
+        public bool Fresh;                                     // the very first start
         public bool Even = true;                               // every song and station equally loud
         public int Cross = 4, Bass, Space;                     // seconds; steps of the bass and the room
         public bool Lyrics;                                    // ask lrclib.net for the words
@@ -40,7 +41,7 @@ namespace RetroDeck
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
         public int Finish;                                 // the housing, see Finishes
-        public bool Auto, Top, Glow = true, Click = true, German = true, Radio, Music, EqOn = true;
+        public bool Auto, Top, Glow = true, Click = true, German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de", Radio, Music, EqOn = true;
         public int EqPreset;
         public readonly double[] EqBands = new double[10];      // the curve the user made
         public int RadioVolume = 50;
@@ -66,7 +67,7 @@ namespace RetroDeck
                     int v;
                     if (p[0] == "town") s.Town = p[1];
                     if (p[0] == "remotecode" && RetroDeck.Remote.IsSecret(p[1])) s.RemoteCode = p[1];
-                    if (!int.TryParse(p[1], out v)) continue;
+                    if (!int.TryParse(p[1], out v) || v == int.MinValue) continue;
                     if (p[0] == "remote") s.Remote = v != 0;
                     if (p[0] == "color") s.Color = v;
                     if (p[0] == "size" && s.Scale == 0) s.Scale = v == 0 ? 750 : v == 2 ? 1250 : v == 3 ? 1500 : 1000;      // up to 1.0.0
@@ -129,24 +130,31 @@ namespace RetroDeck
                     if (p[0] == "y") s.Y = v;
                 }
             }
+            catch (FileNotFoundException) { s.Fresh = true; }
             catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
             if (s.Scale <= 0) s.Scale = 1000;
             return s;
         }
 
-        public void Save()
+        public bool Save()
         {
-            try
-            {
-                System.IO.File.WriteAllLines(File, new[] {
+            try { Safe.Write(File, Lines()); return true; }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return false;
+        }
+
+        public string Text() { return string.Join("\n", Lines()); }
+
+        string[] Lines()
+        {
+                return new[] {
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
-                    "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY });
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+                    "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
         }
     }
 
@@ -625,6 +633,7 @@ namespace RetroDeck
                 if (settings.View == View.Info && RadioBar(pos.X / Dot, pos.Y / Dot)) { e.Handled = true; return; }
                 if (settings.View == View.Info && playing != null && !radio.On && pos.Y / Dot < 9 && pos.X / Dot > 174 && pos.X / Dot < 212) { e.Handled = true; if (pos.X / Dot < 191) ToggleShuffle(); else NextRepeat(); return; }
                 if (InPhone()) { e.Handled = true; LeaveReview(); return; }
+                if (InHelp()) { e.Handled = true; TurnHelp(pos.X / Dot < 60 ? -1 : 1); return; }
                 if (InWeather()) { e.Handled = true; WeatherMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InLyrics()) { e.Handled = true; LyricMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InReview()) { e.Handled = true; ReviewMouse(pos.X / Dot, pos.Y / Dot); return; }
@@ -653,6 +662,7 @@ namespace RetroDeck
                     e.Handled = true;
                     return;
                 }
+                if (InHelp()) { TurnHelp(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
                 if (InWeather()) { WeatherWheel(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
                 if (InEq() && tonePage) { toneAt = (toneAt + (e.Delta > 0 ? 3 : 1)) % 4; e.Handled = true; return; }
                 if (InEq())
@@ -672,7 +682,7 @@ namespace RetroDeck
 
             BuildKnob(166, 184);
             Key_("Switch source: Apple Music, Spotify, my music, radio (S)|Quelle wechseln: Apple Music, Spotify, eigene Musik, Radio (S)", 136, 337, 26, 26, false, SwitchSource);
-            Key_("Menu (Tab). Right-click = quick menu|Menü (Tab). Rechtsklick = Schnellmenü", 212, 367, 26, 26, false, MenuKey);
+            Key_("Menu (Tab). Right-click = quick menu. F1 = help|Menü (Tab). Rechtsklick = Schnellmenü. F1 = Hilfe", 212, 367, 26, 26, false, MenuKey);
 
             prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind, also live radio|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen, auch beim Radio", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
             playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
@@ -1387,7 +1397,7 @@ namespace RetroDeck
 
         void NextView()
         {
-            settings.View = InEq() || InAlarm() || InReview() || InLyrics() || InPhone() || InWeather() ? View.Info : (View)(((int)settings.View + 1) % 3);
+            settings.View = InEq() || InAlarm() || InReview() || InLyrics() || InPhone() || InWeather() || InHelp() ? View.Info : (View)(((int)settings.View + 1) % 3);
             oel.Switch();
             Say(new[] { "INFO", T("MOVIE|FILM"), T("CLOCK|UHR"), T("QUEUE|LISTE") }[(int)settings.View]);
         }
@@ -1557,7 +1567,7 @@ namespace RetroDeck
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { StartSearch(); e.Handled = true; return; }
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
             if (menuOpen && MenuKeys(e)) { e.Handled = true; return; }
-            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || MenuKeys(e)) { e.Handled = true; return; }
+            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || HelpKey(e) || MenuKeys(e)) { e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
             else if (e.Key >= Key.D1 && e.Key <= Key.D9) PickScene((Scene)(e.Key - Key.D1));
             else if (e.Key == Key.D0 || e.Key == Key.NumPad0) PickScene(Scene.Films);
@@ -1592,6 +1602,7 @@ namespace RetroDeck
             else if (e.Key == Key.S) SwitchSource();
             else if (e.Key == Key.U) ToggleReview(-1);
             else if (e.Key == Key.Y) ToggleLyrics();
+            else if (e.Key == Key.F1) ToggleHelp();
             else if (e.Key == Key.F2) TogglePhone();
             else if (e.Key == Key.F4) ToggleWeather();
             else if (e.Key == Key.F5) { if (!e.IsRepeat) FindInApple(); }
@@ -1674,10 +1685,7 @@ namespace RetroDeck
             try { Step(t); stepTicks += Stopwatch.GetTimestamp() - began; }
             catch (Exception ex)
             {
-                Failure = ex.ToString();
-                beating = false;
-                MessageBox.Show(ex.Message, "PEAK");
-                Close();
+                if (!Survive(ex, true)) GiveUp(ex);
             }
         }
 
@@ -1735,6 +1743,8 @@ namespace RetroDeck
             FollowMenu(t);
             FollowDiary(t);
             FollowWeather(t);
+            KeepSettings(t);
+            if (settings.Fresh && t - bootAt > Oel.IntroLength + 1) { settings.Fresh = false; Notice(T("F1 = HELP|F1 = HILFE")); }
             track = Source_;
             if (track != null) oel.SetCover(track.Cover, track.CoverId);
             else oel.SetCover(null, 0);
@@ -1763,7 +1773,7 @@ namespace RetroDeck
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
                 TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
                 Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay,
-                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(), Weather = WeatherNow(), Outside = weather.Now, Fahrenheit = settings.Fahrenheit, RealSky = settings.RealSky,
+                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(), Weather = WeatherNow(), HelpPage = helpPage, Outside = weather.Now, Fahrenheit = settings.Fahrenheit, RealSky = settings.RealSky,
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",
@@ -1917,11 +1927,13 @@ namespace RetroDeck
                 new Deck(true).SaveSnapshots(args[1]);
                 return 0;
             }
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => { var ex = e.ExceptionObject as Exception; if (ex != null) Safe.Note(ex, "end"); };
             // one radio at a time: a second start brings the first one to the front
             bool first;
             var only = new Mutex(true, "PeakDeck.single", out first);
             if (!first && args.Length == 0) { ShowRunning(); return 0; }
             var deck = new Deck(false);
+            app.DispatcherUnhandledException += (s, e) => { e.Handled = true; if (!deck.Survive(e.Exception, false)) deck.GiveUp(e.Exception); };
             // --selftest <report file>: run for 8 seconds and write what happened
             if (args.Length == 2 && args[0] == "--selftest")
             {

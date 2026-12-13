@@ -53,7 +53,7 @@ namespace RetroDeck
         {
             if (!changed) return;
             changed = false;
-            try { File.WriteAllLines(file, known.Select(p => p.Value.ToString("0.0", CultureInfo.InvariantCulture) + "\t" + p.Key)); }
+            try { Safe.Write(file, known.Select(p => p.Value.ToString("0.0", CultureInfo.InvariantCulture) + "\t" + p.Key)); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }

@@ -80,7 +80,7 @@ namespace RetroDeck
             if (!InReview())
             {
                 CloseList();
-                if (!InLyrics() && !InPhone() && !InWeather()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
+                if (!InLyrics() && !InPhone() && !InWeather() && !InHelp()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
                 settings.View = View.Review;
                 reviewOf = null;
                 oel.Wipe();
@@ -89,7 +89,7 @@ namespace RetroDeck
             TurnReview(0);
         }
 
-        void LeaveReview() { if (!InReview() && !InLyrics() && !InPhone() && !InWeather()) return; settings.View = viewBeforeReview; oel.Wipe(); }
+        void LeaveReview() { if (!InReview() && !InLyrics() && !InPhone() && !InWeather() && !InHelp()) return; settings.View = viewBeforeReview; oel.Wipe(); }
 
         void TurnReview(int step)
         {
@@ -253,6 +253,8 @@ namespace RetroDeck
                 if (title == own || artist == own || artist.Length == 0) title = "";        // a lonely text is mostly a slogan
             }
             if (title.Length == 0) { Say(T("NO SONG NAME|KEIN SONGNAME")); return; }
+            // a web radio in another program: "Artist - Song" by "Some FM"
+            if (title.Contains(" - ") && System.Text.RegularExpressions.Regex.IsMatch(artist, @"\b(FM|Radio|Radyo)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) artist = "";
             SearchApp(true, title + " " + artist);
         }
 
