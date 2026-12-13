@@ -183,7 +183,7 @@ namespace RetroDeck
             double off = Math.Atan2(Math.Sin(sunTurn - camYaw), Math.Cos(sunTurn - camYaw));
             if (Math.Abs(off) > 1 || sunHigh < -0.2) return;
             double cx = 128 + Math.Tan(off) * Lens, cy = camRow - sunHigh * Lens;
-            Rays(cx, cy, 13, t, 0.5f);
+            Rays(cx, cy, 13, t * 2, 0.5f);
             SunDisc(cx, cy, 12 + Kick * 1.5, 0.95f, Hot);
         }
 
@@ -239,8 +239,30 @@ namespace RetroDeck
                     if (crest && z > 12) Set(col, row, (float)Math.Min(1, Math.Max(v * 1.3, 0.34 * air * day)));
                     low = row; seen = z;
                 }
+                Beyond(w, t, col, camYaw + Math.Atan(side), vx, vy, low, day, fog);
             }
             ink = Glow;
+        }
+
+        // What lies farther away than the map is drawn: the last peaks on the horizon and the land or the clouds before them.
+        void Beyond(World w, double t, int col, double turn, double vx, double vy, int low, double day, float fog)
+        {
+            int line = (int)Math.Ceiling(camRow), top = line - (int)Math.Max(1, (Rough(turn * 8 + 60, 91) - 0.28) * 19);
+            double plain = fog > 0 ? fog : 24;
+            if (camH < plain + 6) return;
+            for (int r = Math.Max(0, top); r < Math.Min(low, line); r++)
+            {
+                double light = Rough(turn * 30 + (r - top) * 0.5, 92);
+                ink = r == top || (r < top + 3 && light > 0.6) ? Silver : Glow;
+                Set(col, r, (float)(day * (r == top ? 0.5 : ((col + r) & 1) == 0 ? 0.10 + 0.42 * light : 0.03 + 0.14 * light)));
+            }
+            for (int r = Math.Max(0, line); r < low; r++)
+            {
+                double z = Math.Min(4000, (camH - plain) * Lens / (r - camRow + 0.3)), x = camX + vx * z, y = camY + vy * z, v;
+                if (fog > 0) { double near = Math.Min(1, 130 / z), puff = 0.42 + (World.Read(w.Grain, x * 0.12 + t * 0.5, y * 0.12) - 0.42) * near + (World.Read(w.Grain, x * 0.012 + t * 0.1, y * 0.03) - 0.45) * 1.1 * (1 - near); ink = puff > 0.58 ? Silver : Glow; v = 0.08 + 0.55 * puff * puff + 0.05 * Kick; if (puff < 0.6 && ((col + r) & 1) == 1) v *= 0.4; }
+                else { ink = Glow; v = 0.05 + 0.30 * World.Read(w.Grain, x * 0.14, y * 0.14) * World.Read(w.Grain, x * 0.6, y * 0.6); if (((col + r) & 1) == 1) v *= 0.45; }
+                Set(col, r, (float)(v * day));
+            }
         }
 
         // The flag and its owner on the summit, seen from the air.
@@ -330,6 +352,8 @@ namespace RetroDeck
             if (arms == 0 && size > 0.4) Bone(hx, hy - size, hx + 1.5 * size, hy + 9 * size, 1, v * 0.7f);       // walking stick
         }
 
+        byte coat = Hot;                                              // the colour of the jacket
+
         // A skier; turn rolls the whole figure around its middle.
         void Skier(double x, double y, double size, double turn, double deep, double swing)
         {
@@ -342,7 +366,7 @@ namespace RetroDeck
             bone(-11, 3, 12, 3, 1.3, 1f); bone(12, 3, 14.5, 1, 1.2, 1f);
             bone(-2, hip, 3.4, -2.6, 2.8, 0.45f); bone(3.4, -2.6, 0, 2, 2.4, 0.45f);
             bone(-2.5, hip, 3, -2, 3, 0.75f); bone(3, -2, -0.5, 2.4, 2.6, 0.95f);
-            ink = Hot; bone(-2, hip, 2.5 + deep, neck, 5, 0.9f);
+            ink = coat; bone(-2, hip, 2.5 + deep, neck, 5, 0.9f);
             bone(2.5 + deep, neck + 0.5, 6 + deep, neck + 4, 2.2, 1f); bone(6 + deep, neck + 4, 9 + deep, neck + 2 + swing, 2, 1f);
             ink = Silver; bone(9 + deep, neck + 2 + swing, -6, neck + 7 + swing * 2, 1, 0.8f);
             Ball(px(4.2 + deep, neck - 3.4), py(4.2 + deep, neck - 3.4), Math.Max(1.2, 3 * size), 1f);

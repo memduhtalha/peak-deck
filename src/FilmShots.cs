@@ -11,16 +11,17 @@ namespace RetroDeck
         {
             return new[] {
                 new Shot(5.6, s => { Approach(s, 0.75, 1); FilmTitle(1, s); }),
-                new Shot(4.6, TentShot), new Shot(5.4, StormShot), new Shot(7.0, IceShot),
-                new Shot(4.2, LedgeShot), new Shot(5.2, RidgeShot), new Shot(7.0, FlagShot),
-                new Shot(8.5, s => { Around(s, true, 0.35); FilmEnd(s - 3.4, 138, 10); }) };
+                new Shot(3.8, TentShot), new Shot(4.4, StormShot), new Shot(4.6, LadderShot), new Shot(6.4, IceShot),
+                new Shot(3.6, LedgeShot), new Shot(4.4, RidgeShot), new Shot(6.4, FlagShot),
+                new Shot(8.3, s => { Around(s, true, 0.35); FilmEnd(s - 3.2, 138, 10); }) };
         }
 
         // Low over the valleys, towards the summit.
         void Approach(double s, double angle, double day)
         {
-            Far(angle + s * 0.03, 236 - s * 13);
+            Far(angle + s * 0.06, 250 - s * 25);
             Heaven(s, angle + Math.PI - 0.17, 0.06 + s * 0.006, 0.9, 0.5f);
+            Clouds(s * 30, 1, 30, 0.45, 0.4f);
             Land(s, day, 56, 0);
         }
 
@@ -35,41 +36,12 @@ namespace RetroDeck
         void Around(double s, bool man, double from)
         {
             double far = 24 + Ease(s / 8) * 50;
-            Circle(from + s * 0.16, far, Summit + 1 + far * 0.05, 27);
+            Circle(from + s * 0.27, far, Summit + 1 + far * 0.05, 27);
             camYaw += 0.42 * Ease((s - 1.8) / 2.2);                 // makes room for the name
             Heaven(s, from + Math.PI + 0.95, 0.05, 0.95, 0.35f);
-            Land(s, 1, 50, 94);
+            Clouds(s * 30, 2, 24, 0.45, 0.4f);
+            Land(s * 2, 1, 44, 50);
             SummitFlag(s, man);
-        }
-
-        void TentShot(double s)
-        {
-            Stars(s, 34, 60, 0.9f);
-            ShootingStar((s - 1.2) / 0.9, 236, 4);
-            Place(middle, 46 - (int)(s * 1.5), -2, 0.62, 99, 1);
-            for (int x = 0; x < W; x++)
-            {
-                int top = 53 + (int)Math.Round(Math.Sin(x * 0.03 + 1) * 1.8 + Math.Sin(x * 0.11) * 0.7);
-                for (int y = top; y < H; y++) { double lit = Math.Max(0, 1 - Math.Abs(x - 62) / 80.0); ink = lit * 16 > Bayer[(y & 3) * 4 + (x & 3)] ? Glow : Silver; Set(x, y, (float)(y == top ? 0.55 + 0.4 * lit : ((x + y) & 1) == 0 ? 0.16 + 0.4 * lit : 0.08 + 0.2 * lit)); }
-            }
-            // the tent glows from inside; somebody packs up in there
-            double lamp = 0.62 + 0.10 * Math.Sin(s * 9) * Math.Sin(s * 5.3);
-            ink = Glow;
-            Polygon(new double[] { 28, 60, 94, 88, 34 }, new double[] { 54, 23, 54, 56, 56 }, (float)lamp);
-            for (int y = 25; y < 55; y++) for (int x = 30; x < 93; x++) if (draw[y * W + x] == (float)lamp) Set(x, y, (float)(lamp * (0.55 + 0.75 * Math.Max(0, 1 - Math.Sqrt((x - 60) * (x - 60) + (y - 44) * (y - 44)) / 26))));
-            if (s < 1.5) { ink = Glow; double lean = Math.Sin(s * 4) * 2; Bone(64 + lean, 54, 65 + lean, 45, 6, 0.10f); Ball(66 + lean, 40, 3, 0.10f); Bone(65 + lean, 45, 73, 42 + Math.Sin(s * 8) * 2, 2, 0.10f); }
-            ink = Silver;
-            Line(60, 22, 28, 54, 0.95f); Line(60, 22, 94, 54, 0.7f); Line(60, 22, 62, 55, 0.35f); Line(60, 22, 16, 54, 0.25f); Line(60, 22, 106, 54, 0.25f);
-            ink = Hot; for (int i = 0; i < 7; i++) Rect(61 + i, 17 + (int)Math.Round(Math.Sin(i * 0.9 - s * 8) * 0.7), 1, 3, 0.95f);
-            ink = Silver; Rect(60, 16, 1, 7, 0.9f);
-            if (s > 1.4)                                              // out into the night with a head lamp
-            {
-                double x = 82 + (s - 1.4) * 33;
-                HeadLamp(x + 5, 35, 0.12, 56);
-                Walker(x, 55, 0.92, (s - 1.4) * 7.5, 0.10, 0, 0, 0, 0);
-            }
-            Pine(8, 58, 21, 0.75f); Pine(244, 59, 27, 0.75f); Pine(228, 58, 17, 0.6f);
-            Blizzard(s, 26, 9, 9, 0.7f);
         }
 
         void HeadLamp(double x, double y, double lean, int reach)
@@ -87,9 +59,12 @@ namespace RetroDeck
         // Step by step against the storm, two people on one rope.
         void StormShot(double s)
         {
-            double shake = Math.Sin(s * 23) * 0.4, way = s * 17;
+            double shake = Math.Sin(s * 31) * 0.6, way = s * 36, flash = Math.Max(Strike(s - 1.15), Strike(s - 3.1));
             Dusk(60, 0, 0.5);
-            Place(middle, (int)(34 - s * 5), 10, 0.45, 99, 1);
+            if (flash > 0.04) { ink = Glow; for (int y = 0; y < 50; y++) for (int x = 0; x < W; x++) if (flash * 13 > Bayer[(y & 3) * 4 + (x & 3)]) Dot(x, y, (float)(0.5 * flash)); }
+            if (flash > 0.3) Bolt(s < 2 ? 56 : 206, s < 2 ? 3 : 8, (float)flash);
+            Place(massif, (int)(60 - s * 11), 6, 0.45 + 0.6 * flash, 99, 1);
+            Clouds(-s * 130, 0, 30, 0.62, (float)(0.35 + 0.6 * flash));
             Func<double, double> slope = x => 50 - (x - 128) * 0.24 + Math.Sin((x + way) * 0.11) * 1.1 + Math.Sin((x + way) * 0.037) * 1.6 + shake;
             for (int x = 0; x < W; x++)
             {
@@ -105,16 +80,17 @@ namespace RetroDeck
                 double x = 141 - Fraction(way / 11) * 11 - i * 11;
                 ink = Glow; if (x < 141) Bone(x, slope(x) + 1.5, x + 3, slope(x) + 1.5, 2, 0.10f);
             }
-            double p = s * 5.6;
+            double p = s * 10.5, slip = s > 2.2 && s < 3.4 ? Math.Sin((s - 2.2) / 1.2 * Math.PI) * 13 : 0;      // the second one slips, the rope holds
             ink = Silver;                                             // the rope sags between them
-            for (int i = 0; i <= 50; i++) { double k = i / 50.0; Dot((int)(72 + 70 * k), (int)(slope(72) - 12 + (slope(142) - slope(72)) * k + Math.Sin(k * Math.PI) * (5 + Math.Sin(p))), 0.8f); }
+            for (int i = 0; i <= 50; i++) { double k = i / 50.0; Dot((int)(72 - slip + (70 + slip) * k), (int)(slope(72 - slip) - 12 + (slope(142) - slope(72 - slip)) * k + Math.Sin(k * Math.PI) * Math.Max(0.5, 5 - slip * 0.5 + Math.Sin(p))), 0.8f); }
             HeadLamp(150, slope(142) - 25, -0.10, 70);
-            Walker(142, slope(142) + 1, 1.12, p, 0.42, 0, 0, 0, -0.24);
-            Walker(70, slope(70) + 1, 0.98, p + 1.3, 0.40, 0, 0, 0, -0.24);
-            Blizzard(s, 150, 190, 34, 0.9f); Blizzard(s * 1.3 + 4, 34, 260, 50, 1f);
+            Walker(142, slope(142) + 1, 1.12, slip > 3 ? 1.2 : p, 0.42 + slip * 0.02, 0, 0, 0, -0.24);
+            if (slip > 1) Burst(66 - slip, slope(66), Fraction(s * 2.4), 15, 40, 14);
+            Walker(70 - slip, slope(70 - slip) + 1, 0.98, p + 1.3, 0.40 + slip * 0.05, slip > 4 ? 2 : 0, 84 - slip, slope(84) - 14, -0.24);
+            Blizzard(s, 170, 330, 52, 0.9f); Blizzard(s * 1.3 + 4, 40, 420, 80, 1f);
             for (int b = 0; b < 3; b++)                               // gusts of drifting snow
             {
-                double x0 = W + 60 - Fraction(s * 0.55 + b / 3.0) * 420;
+                double x0 = W + 60 - Fraction(s * 1.1 + b / 3.0) * 420;
                 ink = Silver;
                 for (int i = 0; i < 90; i++) for (int j = 0; j < 3; j++) { int x = (int)x0 + i; if (((x + j) & 1) == 0) Dot(x, (int)(slope(x) - 3 - b * 7 - j * 2 + Math.Sin(i * 0.1 + s * 5) * 2), (float)(0.5 * Math.Sin(i / 90.0 * Math.PI))); }
             }
@@ -123,12 +99,15 @@ namespace RetroDeck
         // A wall of ice. One blow after the other, then the axe breaks out.
         void IceShot(double s)
         {
-            double fall = s < 3.5 ? 0 : s < 4.15 ? Math.Pow((s - 3.5) / 0.65, 2) * 46 : 46 - Ease((s - 5.0) / 2.2) * 24;
-            double climbed = Math.Min(s, 3.5) * 13 - fall, swing = s > 3.5 ? Math.Sin((s - 3.5) * 2.6) * Math.Exp(-(s - 3.5) * 0.55) * 24 : 0;
-            double jolt = s > 4.15 && s < 4.5 ? Math.Sin(s * 80) * 2.5 * (4.5 - s) / 0.35 : 0;
+            double fall = s < 2.9 ? 0 : s < 3.4 ? Math.Pow((s - 2.9) / 0.5, 2) * 62 : 62 - Ease((s - 4.1) / 2.3) * 60;
+            double climbed = Math.Min(s, 2.9) * 26 - fall, swing = s > 2.9 ? Math.Sin((s - 2.9) * 3.4) * Math.Exp(-(s - 2.9) * 0.7) * 30 : 0;
+            double jolt = s > 3.4 && s < 3.75 ? Math.Sin(s * 80) * 3.2 * (3.75 - s) / 0.35 : 0;
             Dusk(64, 0, 0.75);
-            Place(range, 0, 26 + (int)(climbed * 0.10), 0.8, 99, 1);
-            CloudSea(s, 57 + (int)(climbed * 0.08));
+            Clouds(s * 38, 2, 30, 0.55, 0.45f);
+            Place(massif, -46, 4 + (int)(climbed * 0.12), 0.75, 99, 1);
+            Place(range, 0, 26 + (int)(climbed * 0.2), 0.8, 99, 1);
+            CloudSea(s * 3, 55 + (int)(climbed * 0.16));
+            Birds(s * 3.4, -30, 16 + climbed * 0.15, 0.8f);
             Func<double, double> edge = y => 150 - (Rough((y - climbed) * 0.045 + 40, 14) - 0.5) * 18 - (Rough((y - climbed) * 0.2 + 90, 4) - 0.5) * 5;
             for (int y = 0; y < H; y++)
             {
@@ -147,16 +126,22 @@ namespace RetroDeck
                 double own = n * 19 + climbed, y0 = Fraction(own / 171) * 171 - 30; int x0 = (int)edge(y0 + 3) + 5 + n % 3 * 9;
                 ink = Silver; for (int j = 0; j < 7 + n % 4 * 2; j++) { Set(x0, (int)y0 + j, 0.95f - j * 0.05f); if (j < 4) Set(x0 + 1, (int)y0 + j, 0.6f); }
             }
-            double blow = s * 2.05, beat = Fraction(blow);
-            bool loose = s > 3.5 && s < 5.0;
+            double blow = s * 3.5, beat = Fraction(blow);
+            bool loose = s > 2.9 && s < 4.1;
             double hang = swing < 0 ? swing * 0.3 : swing, x1 = 127 - Math.Abs(hang) + jolt, y1 = 40 + jolt + (loose ? 3 : Math.Sin(blow * Math.PI * 2) * 1.2);
             ink = Silver; for (int y = 0; y < y1 - 8; y++) Dot((int)(x1 + 4 + (136 - x1) * Math.Pow(1 - y / (y1 - 8), 2)), y, 0.85f);      // the rope from above
             double wall = edge(30), reach = beat < 0.55 ? Ease(beat / 0.55) : 1, left = (int)blow % 2 == 0 ? reach : 0, right = 1 - left;
             IceClimber(x1, y1, 1.15, loose ? -1 : left, right, wall, edge(y1 + 13), s);
             if (!loose && beat > 0.5) { Burst(wall, 18, (beat - 0.5) * 2, 13, 16, (int)blow); ink = Silver; if (beat < 0.6) Glare(wall, 18, 6, 0.9f); }
-            if (s > 3.5 && s < 4.6) for (int i = 0; i < 26; i++)      // broken ice tumbles down with him
-            { int h = Hash(i * 7); double k = (s - 3.5) * (0.8 + h % 5 * 0.15); ink = i % 3 == 0 ? Glow : Silver; Rect((int)(wall - 2 - h % 46 * k), (int)(14 + h % 20 + k * k * 52), 1 + h % 2, 1 + h % 2, 0.95f); }
-            Blizzard(s, 20, 14, loose ? -60 : 22, 0.6f);
+            if (s > 2.9 && s < 3.9) for (int i = 0; i < 44; i++)      // broken ice tumbles down with him
+            { int h = Hash(i * 7); double k = (s - 2.9) * (1.1 + h % 5 * 0.2); ink = i % 3 == 0 ? Glow : Silver; Rect((int)(wall - 2 - h % 46 * k), (int)(14 + h % 20 + k * k * 52), 1 + h % 2, 1 + h % 2, 0.95f); }
+            ink = Silver;                                             // loose snow pours down the wall
+            for (int i = 0; i < 150; i++)
+            {
+                int h = Hash(i * 23 + 9), lane = i % 3; double k = Fraction(h % 101 / 101.0 + s * (1.3 + h % 4 * 0.15)), y = k * 78 - 8, gush = 0.35 + 0.65 * Math.Max(0, Math.Sin(s * 2.1 + lane * 2));
+                Dot((int)(168 + lane * 31 + (h / 101 % 9 - 4) * (0.6 + k) + Math.Sin(y * 0.2 + lane) * 3), (int)y, (float)(0.9 * gush));
+            }
+            Blizzard(s, 36, 24, loose ? -110 : 44, 0.6f);
         }
 
         void IceClimber(double x, double y, double size, double left, double right, double wall, double foot, double s)
@@ -191,28 +176,36 @@ namespace RetroDeck
             Dusk(50, 0, 1);
             Rays(196, 26, 15, s, 0.6f);
             SunDisc(196, 26, 14, 0.95f, Hot);
-            Place(range, 0, 18, 0.7, 99, 1);
-            double rise = Ease((s - 1.5) / 0.9), slip = s > 0.95 && s < 1.15 ? 2 : 0;
-            if (rise > 0) Face(120, 86 - rise * 52, s, (s - 2.4) / 1.1, false);
+            Clouds(s * 44, 2, 30, 0.6, 0.5f);
+            Place(massif, -56 - (int)(s * 5), 2, 0.6, 99, 1); Place(range, -(int)(s * 8), 20, 0.75, 99, 1);
+            Birds(s * 3.2, 40, 9, 0.8f);
+            double rise = Ease((s - 1.0) / 0.5), slip = s > 0.5 && s < 0.7 ? 3 : 0;
+            if (rise > 0) Face(120 + Math.Sin(s * 4) * 1.5, 86 - rise * 52 + Math.Sin(s * 8) * 0.8, s * 2, (s - 1.7) / 0.8, false);
             for (int x = 0; x < W; x++)
             {
                 int top = 48 + (int)Math.Round(Math.Sin(x * 0.045) * 1.5 + Rough(x * 0.15, 5) * 3);
                 for (int y = top; y < H; y++) { double v = 0.95 - (y - top) * 0.07 - 0.35 * Rough(x * 0.12 + y * 0.3, 15); ink = y < top + 7 ? Silver : Glow; Set(x, y, (float)Math.Max(0.06, v)); }
             }
-            Glove(62, 49 + (1 - Ease((s - 0.35) / 0.22)) * 24 + slip, false, s);
-            Glove(176, 49 + (1 - Ease((s - 0.95) / 0.22)) * 24, true, s);
-            Burst(62, 47, (s - 0.5) / 0.7, 15, 30, 3); Burst(178, 47, (s - 1.1) / 0.7, 15, 30, 4);
-            Blizzard(s, 24, 30, 12, 0.7f);
+            Glove(62, 49 + (1 - Ease((s - 0.15) / 0.13)) * 24 + slip, false, s);
+            Glove(176, 49 + (1 - Ease((s - 0.55) / 0.13)) * 24, true, s);
+            Burst(62, 47, (s - 0.22) / 0.6, 22, 60, 3); Burst(178, 47, (s - 0.62) / 0.6, 22, 60, 4); Burst(120, 47, (s - 1.0) / 0.7, 30, 70, 5);
+            Blizzard(s, 46, 90, 20, 0.7f);
         }
 
         void Glove(double x, double y, bool axe, double s)
         {
             if (y > 70) return;
             if (axe) { ink = Silver; Bone(x - 20, y - 17, x + 15, y + 4, 2, 0.9f); Bone(x - 20, y - 17, x - 30, y - 5, 2, 1f); Bone(x - 20, y - 17, x - 13, y - 21, 3, 0.8f); }
-            ink = Hot;
-            for (int f = 0; f < 4; f++) { Bone(x - 12 + f * 7.5, y - 5, x - 12 + f * 7.5, y + 5 - f % 3, 6.4, 0.85f); ink = Silver; Set((int)(x - 14 + f * 7.5), (int)y - 7, 1f); Rect((int)(x - 9 + f * 7.5), (int)y - 5, 1, 9, 0.08f); ink = Hot; }
-            Bone(x + 17, y + 3, x + 14, y - 3, 5.5, 0.7f);
-            Bone(x - 10, y - 6, x + 11, y - 6, 3, 1f);
+            ink = Glow; Bone(x - 13, y - 9, x + 13, y - 9, 5, 0.5f); ink = Silver; Bone(x - 13, y - 11, x + 13, y - 11, 1.5, 0.8f);      // the cuff behind the edge
+            ink = Hot; Bone(x - 11, y - 4, x + 12, y - 4, 7, 0.55f);
+            for (int f = 0; f < 4; f++)                               // four fingers, rounded by the light
+            {
+                double fx = x - 11.5 + f * 7.6, tip = y + 5 - Math.Abs(f - 1.3) * 1.6;
+                ink = Hot; Bone(fx, y - 4, fx, tip, 6.8, 0.48f); Bone(fx - 1, y - 4, fx - 1, tip - 1, 3.4, 0.80f); Bone(fx - 1.5, y - 5, fx - 1.5, tip - 3, 1, 1f);
+                Rect((int)(fx + 3), (int)y - 2, 1, (int)(tip - y + 3), 0.10f);
+                ink = Silver; Rect((int)fx - 2, (int)tip, 4, 2, 0.6f); Rect((int)fx - 2, (int)y - 4, 4, 1, 0.75f);
+            }
+            ink = Hot; Bone(x + 17, y + 3, x + 14, y - 4, 5.5, 0.6f); Bone(x + 16, y + 2, x + 14, y - 3, 2, 0.95f);
             ink = Glow;
         }
 
@@ -220,63 +213,77 @@ namespace RetroDeck
         void RidgeShot(double s)
         {
             Dusk(64, 0, 1);
-            double sy = 33 - s * 1.2;
-            Rays(172, sy, 27, s, 0.55f);
+            double sy = 35 - s * 2.6;
+            Rays(172, sy, 27, s * 3, 0.55f);
             SunDisc(172, sy, 26 + Kick, 0.9f, Hot);
-            CloudSea(s, 54);
+            Clouds(s * 62, 4, 44, 0.62, 0.55f);
+            Place(range, (int)(-s * 5), 24, 0.6, 99, 1);
+            CloudSea(s * 4, 52);
             Func<double, double> crest = x => x < 172 ? 60 - Math.Pow(Math.Max(0, x) / 172, 1.5) * 24 + (Rough(x * 0.09, 33) - 0.5) * 5 * Math.Min(1, (172 - x) / 20) : 36 + (x - 172) * 0.62 + (Rough(x * 0.12, 34) - 0.5) * 7 * Math.Min(1, (x - 172) / 12);
             for (int x = 0; x < W; x++)
             {
                 int top = (int)Math.Round(crest(x));
                 for (int y = top; y < H; y++) { ink = y == top ? Silver : Glow; Set(x, y, y == top ? 0.9f : (float)(0.03 + (x < 172 ? 0.24 : 0.05) * Math.Max(0, Rough(x * 0.1 + (y - top) * 0.25, 8) - 0.45) * 2)); }
             }
-            for (int i = 0; i < 70; i++)                              // the wind tears snow off the crest
+            for (int i = 0; i < 170; i++)                             // the wind tears snow off the crest
             {
-                int h = Hash(i * 11 + 1); double k = Fraction(h % 97 / 97.0 + s * 0.7), x = 60 + h % 112 + k * 46;
+                int h = Hash(i * 11 + 1); double k = Fraction(h % 97 / 97.0 + s * 1.7), x = 60 + h % 112 + k * 70;
                 ink = Silver; Dot((int)x, (int)(crest(60 + h % 112) - k * 9 - Math.Sin(k * 8 + i) * 1.5), (float)(0.7 * (1 - k)));
             }
-            double way = Math.Min(1, s / 4.5), at = 72 + 99 * way;
-            Walker(at, crest(at) + 1, 0.62, way < 1 ? s * 6.5 : 0, 0.22 * (1 - Ease((s - 4.4) / 0.3)), way < 1 ? 0 : 1, 0, 0, -0.2 * (way < 1 ? 1 : 0));
-            if (s > 1.2) { double b = 72 + 99 * Math.Min(1, (s - 1.2) / 4.5) - 10; Walker(b, crest(b) + 1, 0.58, s * 6.5 + 1, 0.22, 0, 0, 0, -0.2); }
-            Birds(s + 4, 0, 10, 0.7f);
+            double way = Math.Min(1, s / 2.9), at = 72 + 99 * way;
+            for (int q = 3; q >= 1; q--)                              // the whole rope team
+            {
+                double own = Math.Min(1.0 - q * 0.11, (s - q * 0.42) / 2.9), b = 72 + 99 * own; bool here = own >= 1.0 - q * 0.11;
+                Walker(b, crest(b) + 1 - (here ? Math.Abs(Math.Sin(s * 9 + q)) * 2 : 0), 0.58, here ? 0.2 : s * 12 + q, here ? 0 : 0.26, here ? 1 : 0, 0, 0, -0.2);
+            }
+            Walker(at, crest(at) + 1 - (way < 1 ? 0 : Math.Abs(Math.Sin(s * 9)) * 2.5), 0.64, way < 1 ? s * 12 : 0, 0.26 * (1 - Ease((s - 2.8) / 0.2)), way < 1 ? 0 : 1, 0, 0, -0.2 * (way < 1 ? 1 : 0));
+            Birds(s * 3 + 2, 0, 10, 0.8f);
+            Blizzard(s, 50, 150, 16, 0.6f);
         }
 
         // The flag goes up.
         void FlagShot(double s)
         {
-            double hit = s > 1.15 && s < 1.5 ? Math.Sin(s * 90) * 2 * (1.5 - s) / 0.35 : 0;
-            Dusk(64, 0, 1);
-            Rays(40, 30, 13, s, 0.6f);
-            SunDisc(40, 30, 12 + Kick * 1.5, 0.95f, Hot);
-            Place(range, 0, 24, 0.75, 99, 1);
-            CloudSea(s, 56);
+            double hit = s > 0.75 && s < 1.1 ? Math.Sin(s * 90) * 2.5 * (1.1 - s) / 0.35 : 0;
+            Panorama(s, 0.85 + s * 0.07, 0.62, 46);                    // the whole world turns around them
             for (int x = 20; x < 238; x++)
             {
                 int top = (int)Math.Round(51 + hit + Math.Pow(Math.Abs(x - 122) / 100.0, 1.8) * 14 + (Rough(x * 0.13, 51) - 0.5) * 3);
                 for (int y = top; y < H; y++) { double v = 0.9 - (y - top) * 0.05 - 0.42 * Ease((x - 120 - (y - top) * 1.4 + Rough(y * 0.4, 53) * 26) / 34) - 0.4 * (Rough(x * 0.1 + y * 0.22, 52) - 0.4); ink = v > 0.3 ? Silver : Glow; Set(x, y, (float)Math.Max(0.08, y == top ? 1 : v)); }
             }
             // he lifts the pole, rams it into the snow, the cloth unrolls
-            double lift = s < 0.95 ? Ease(s / 0.6) * 9 : 9 * (1 - Ease((s - 0.95) / 0.2)), open = Ease((s - 1.6) / 1.1), up = s > 3.4 ? 1 : 0;
+            double lift = s < 0.62 ? Ease(s / 0.4) * 11 : 11 * (1 - Ease((s - 0.62) / 0.12)), open = Ease((s - 0.95) / 0.6), up = s > 1.9 ? 1 : 0;
             int px = 126, foot = (int)(52 - lift + hit);
             ink = Silver; Rect(px, foot - 51, 2, 52, 0.95f); Rect(px - 1, foot - 52, 4, 2, 1f);
-            if (open > 0) Banner(px + 2, foot - 49, 66, 27, s, open);
+            if (open > 0) Banner(px + 2, foot - 49, 66, 27, s * 1.6, open);
             else { ink = Hot; Bone(px + 3, foot - 47, px + 3, foot - 26, 4, 0.85f); }
-            double hop = up > 0 ? Math.Abs(Math.Sin((s - 3.4) * 6)) * 3.5 : 0;
+            double hop = up > 0 ? Math.Abs(Math.Sin((s - 1.9) * 9.5)) * 5 : 0;
             Walker(110, 52 + hit - hop, 1.22, up > 0 ? 0.2 : 0, 0.06, up > 0 ? 1 : 2, px, foot - 22, 0);
-            if (s > 2.2) { double x = 18 + Math.Min(1, (s - 2.2) / 1.9) * 60, h = s > 4.1 ? Math.Abs(Math.Sin((s - 4.1) * 6 + 1)) * 3 : 0; Walker(x, 52 + Math.Pow(Math.Abs(x - 122) / 100.0, 1.8) * 14 - h, 1.1, s > 4.1 ? 0.2 : s * 7, s > 4.1 ? 0 : 0.2, s > 4.1 ? 1 : 0, 0, 0, s > 4.1 ? 0 : -0.15); }
-            Burst(px, 51, (s - 1.12) / 0.9, 22, 70, 9);
-            Blizzard(s, 22, 34, 8, 0.6f);
+            for (int q = 0; q < 2; q++)                               // the others run up and cheer too
+            {
+                double go = s - 1.3 - q * 0.5; if (go < 0) continue;
+                double run = Math.Min(1, go / 1.05), x = 14 + run * (70 - q * 26), h = run >= 1 ? Math.Abs(Math.Sin(go * 9 + q)) * 4 : 0;
+                Walker(x, 52 + Math.Pow(Math.Abs(x - 122) / 100.0, 1.8) * 14 - h, 1.1 - q * 0.06, run >= 1 ? 0.2 : s * 13, run >= 1 ? 0 : 0.3, run >= 1 ? 1 : 0, 0, 0, run >= 1 ? 0 : -0.15);
+            }
+            for (int i = 0; i < 150 && s > 2.1; i++)                  // confetti, why not
+            {
+                int h = Hash(i * 17 + 5); double k = (s - 2.1) * (0.5 + h % 5 * 0.12), a = -0.35 - h % 100 / 45.0, f = 30 + h / 100 % 34;
+                ink = i % 3 == 0 ? Hot : i % 3 == 1 ? Silver : Glow;
+                k = 4 * Fraction(k / 4); Rect((int)(112 + Math.Cos(a) * f * (1 - Math.Exp(-k * 2.2)) * 2.4), (int)(30 + Math.Sin(a) * f * (1 - Math.Exp(-k * 2.2)) * 1.1 + k * k * 4), Math.Sin(s * 14 + i) > 0 ? 2 : 1, 1, 0.95f);
+            }
+            Burst(px, 51, (s - 0.72) / 0.7, 30, 110, 9);
+            Blizzard(s, 34, 110, 14, 0.6f);
         }
 
         // ================= Downhill =================
         Shot[] Downhill()
         {
             return new[] {
-                new Shot(5.6, s => { Far(2.2 + s * 0.05, 200 - s * 10); Heaven(s, 2.2 + Math.PI - 0.17, 0.10, 0.8, 0.2f); Land(s, 1, 56, 0); Helicopter(-30 + s * 38, 55 - s * 4.5, 0.5, s); FilmTitle(2, s); }),
-                new Shot(4.6, DropShot),
-                new Shot(2.8, s => { Dusk(64, 0, 0.9); Rays(210, 14, 11, s, 0.5f); SunDisc(210, 14, 10, 0.95f, Hot); Place(middle, 0, 8, 0.5, 99, 1); Face(128 - s * 2, 33 + Math.Sin(s * 2) * 1, s, (s - 0.5) / 1.3, s > 1.4); Blizzard(s, 40, 60, 14, 0.8f); }),
-                new Shot(6.0, s => CarveShot(s, false)), new Shot(6.4, DiveShot), new Shot(4.8, JumpShot),
-                new Shot(5.8, s => CarveShot(s, true)), new Shot(7.0, StopShot) };
+                new Shot(5.6, s => { Far(2.2 + s * 0.08, 215 - s * 21); Heaven(s, 2.2 + Math.PI - 0.17, 0.10, 0.8, 0.2f); Clouds(s * 34, 1, 28, 0.45, 0.4f); Land(s, 1, 56, 0); Helicopter(-40 + s * 70, 53 - Ease(s / 4) * 34 + Math.Sin(s * 5), 0.45 + s * 0.06, s); FilmTitle(2, s); }),
+                new Shot(3.8, DropShot),
+                new Shot(2.0, s => { Dusk(64, 0, 0.9); Rays(210, 14, 11, s * 3, 0.5f); SunDisc(210, 14, 10, 0.95f, Hot); Clouds(s * 90, 2, 34, 0.55, 0.45f); Place(middle, -(int)(s * 14), 8, 0.6, 99, 1); Face(128 - s * 4, 33 + Math.Sin(s * 5) * 1.5, s * 2, (s - 0.25) / 0.7, s > 1.0); Blizzard(s, 80, 190, 30, 0.8f); }),
+                new Shot(5.4, s => CarveShot(s, false)), new Shot(4.6, ForestRun), new Shot(5.6, DiveShot), new Shot(4.2, JumpShot),
+                new Shot(5.6, s => CarveShot(s, true)), new Shot(6.2, StopShot) };
         }
 
         void Helicopter(double x, double y, double k, double s)
@@ -285,7 +292,12 @@ namespace RetroDeck
             Bone(x - 26 * k, y - 3 * k, x - 4 * k, y - 1 * k, 3 * k, 0.6f);                              // tail
             Bone(x - 27 * k, y - 8 * k, x - 25 * k, y - 1 * k, 2 * k, 0.8f);
             double tail = s * 31; Line(x - 27 * k - Math.Cos(tail) * 5 * k, y - 5 * k - Math.Sin(tail) * 5 * k, x - 27 * k + Math.Cos(tail) * 5 * k, y - 5 * k + Math.Sin(tail) * 5 * k, 0.6f);
-            for (int j = (int)(-8 * k); j <= 8 * k; j++) { double w = 14 * k * Math.Sqrt(Math.Max(0, 1 - j * j / (66 * k * k))); for (int i = (int)-w; i <= w; i++) { ink = j < -1 && i > 3 * k ? Glow : Hot; Set((int)x + i, (int)y + j, ink == Glow ? 0.75f : 0.85f - 0.03f * (j + 8)); } }
+            for (int j = (int)(-8 * k); j <= 8 * k; j++) { double w = 14 * k * Math.Sqrt(Math.Max(0, 1 - j * j / (66 * k * k))); for (int i = (int)-w; i <= w; i++) { ink = j < -1 && i > 3 * k ? Glow : Hot; Set((int)x + i, (int)y + j, ink == Glow ? (Math.Abs(i - 8 * k) < 0.6 ? 0.1f : 0.85f) : j == (int)(3 * k) ? 0.3f : 0.95f - 0.045f * (j + 8)); } }
+            if (k > 0.7)                                              // the open door, the pilot
+            {
+                ink = Silver; Rect((int)x - 9, (int)y - 5, 10, 8, 0.75f); Rect((int)x - 8, (int)y - 4, 8, 7, 0.06f); Ball(x + 7, y - 3, 1.8, 0.9f);
+                ink = Hot; Rect((int)x + 5, (int)y - 1, 4, 2, 0.8f);
+            }
             ink = Silver;
             Rect((int)(x - 12 * k), (int)(y + 2 * k), (int)(22 * k), Math.Max(1, (int)(2 * k)), 1f);
             Rect((int)(x - 13 * k), (int)(y + 12 * k), (int)(28 * k), 1, 0.9f); Line(x - 6 * k, y + 7 * k, x - 8 * k, y + 12 * k, 0.8f); Line(x + 6 * k, y + 7 * k, x + 8 * k, y + 12 * k, 0.8f);
@@ -300,69 +312,86 @@ namespace RetroDeck
         // Out of the helicopter onto the crest.
         void DropShot(double s)
         {
-            Dusk(64, 0, 0.9);
-            Place(massif, 120, 8, 0.55, 99, 1); Place(range, 0, 26, 0.7, 99, 1);
+            Panorama(s, 2.6 + s * 0.16, 3.1, 40);
             for (int x = 0; x < W; x++)
             {
-                int top = (int)Math.Round(54 - 4 * Math.Exp(-Math.Pow((x - 130) / 60.0, 2)) + Math.Max(0, x - 170) * 0.14);
-                for (int y = top; y < H; y++) { ink = y < top + 5 ? Silver : Glow; Set(x, y, (float)Math.Max(0.08, 0.95 - (y - top) * 0.09)); }
+                int top = (int)Math.Round(54 - 4 * Math.Exp(-Math.Pow((x - 130) / 60.0, 2)) + Math.Max(0, x - 170) * 0.14 + (Rough(x * 0.12, 15) - 0.5) * 2);
+                for (int y = top; y < H; y++) { double v = 1 - (y - top) * 0.06 - 0.5 * Rough(x * 0.1 + y * 0.3, 16); ink = v > 0.36 ? Silver : Glow; Set(x, y, (float)Math.Max(0.08, v)); }
             }
-            double bob = Math.Sin(s * 3) * 1.3, hx = 118 - Math.Max(0, s - 3.1) * 40, hy = 17 + bob - Math.Max(0, s - 3.1) * 8;
+            double bob = Math.Sin(s * 5) * 1.3, away = Math.Max(0, s - 2.3), hx = 118 - 190 * Math.Pow(1 - Ease(s / 0.7), 2) - away * away * 95, hy = 17 + bob - away * away * 11;
             Helicopter(hx, hy, 1, s);
-            double air = s < 1.3 ? 0 : Math.Min(1, (s - 1.3) / 0.6), y0 = 32 + bob + (49 - 32 - bob) * air * air, go = Math.Max(0, s - 2.7);
-            double x1 = 132 + (s < 1.3 ? 0 : 8 * air) + go * go * 42;
-            if (s > 0.5) Skier(x1, y0 + Math.Max(0, x1 - 170) * 0.14 - (s < 1.3 ? 3 : 0), 1, go > 0 ? 0.15 : -0.05, s < 1.3 ? 0.9 : Math.Max(0, 0.9 - Math.Abs(s - 2.0) * 1.2) + (go > 0 ? 0.6 : 0), 0);
-            Burst(x1, 51, (s - 1.88) / 0.8, 20, 50, 2);
+            for (int q = 1; q >= 0; q--)                              // two of them, one after the other
+            {
+                double own = s - 0.75 - q * 0.6; if (own < -0.3) continue;
+                double air = Math.Max(0, Math.Min(1, own / 0.42)), go = Math.Max(0, own - 0.75), x1 = 128 + 10 * air + go * go * 100, y0 = 30 + bob + (49 - 30 - bob) * air * air;
+                coat = q == 0 ? Hot : Glow;
+                Skier(x1, y0 + Math.Max(0, x1 - 170) * 0.14, 1, own <= 0 ? -0.1 : go > 0 ? 0.2 : Math.Sin(air * 3) * 0.25, go > 0 ? 0.9 : Math.Max(0.2, 0.9 - Math.Abs(own - 0.5) * 1.6), go > 0 ? Math.Sin(own * 16) * 3 : 0);
+                Burst(x1, 51, (own - 0.4) / 0.6, 26, 70, 2 + q);
+                ink = Silver;
+                for (int i = 0; i < 40 && go > 0; i++) { int h = Hash(i * 7 + q); double k = Fraction(h % 61 / 61.0 + s * 4); Dot((int)(x1 - 12 - k * 34), (int)(50 - Math.Sin(k * 3) * (3 + h % 9)), (float)(1 - k)); }
+            }
+            coat = Hot;
             ink = Silver;                                             // the rotor blows the snow away
-            for (int i = 0; i < 90; i++) { int h = Hash(i * 5 + 2); double k = Fraction(h % 89 / 89.0 + s * 1.3); int way = h % 2 == 0 ? 1 : -1; Dot((int)(hx + way * (10 + k * 110)), (int)(51 - Math.Sin(k * 3) * (4 + h % 12)), (float)(0.8 * (1 - k) * (s < 3.6 ? 1 : 0.3))); }
+            for (int i = 0; i < 190; i++) { int h = Hash(i * 5 + 2); double k = Fraction(h % 89 / 89.0 + s * 2.8); int way = h % 2 == 0 ? 1 : -1; Dot((int)(hx + way * (10 + k * 110)), (int)(51 - Math.Sin(k * 3) * (4 + h % 12)), (float)(0.8 * (1 - k) * Math.Max(0, 1 - away))); }
         }
 
         // Down the slope with a plume of snow behind; hunted: an avalanche follows.
         void CarveShot(double s, bool hunted)
         {
-            double way = s * (hunted ? 118 : 92), quake = hunted ? Math.Sin(s * 47) * 1.1 : 0;
+            double way = s * (hunted ? 226 : 182), quake = hunted ? Math.Sin(s * 47) * 1.5 : 0;
             Dusk(64, 0, 0.85);
-            Place(middle, (int)(30 - s * 6), (int)(-4 - s * 1.5 + quake * 0.5), 0.6, 99, 1);
+            Rays(46, 12, 10, s * 2, 0.45f); SunDisc(46, 12, 9, 0.95f, Hot); Clouds(way * 0.12, 1, 26, 0.4, 0.35f);
+            Place(massif, (int)(70 - s * 9), (int)(-6 - s * 1.5 + quake * 0.5), 0.55, 99, 1); Place(middle, (int)(20 - s * 18), (int)(6 - s * 1.5 + quake * 0.5), 0.65, 99, 1);
+            TownLights(120, W, 50, 63, 46, s, 5);
             Func<double, double> slope = x => 30 + x * 0.135 + Math.Sin((x + way) * 0.045) * 2.2 + Math.Sin((x + way) * 0.019) * 2.5 + quake;
-            for (int n = 0; n < 9; n++)                               // trees far down the slope
+            for (int n = 0; n < 20; n++)                              // trees far down the slope
             {
-                double x = Fraction(n / 9.0 + Hash(n) % 50 / 900.0 - way * 0.55 / 330) * 330 - 30;
-                if (x > -14 && x < W + 14) Pine((int)x, (int)slope(x) + 1, 11 + n % 3 * 4, 0.55f);
+                double x = Fraction(n / 20.0 + Hash(n) % 50 / 1100.0 - way * (0.5 + n % 2 * 0.2) / 330) * 330 - 30;
+                if (x > -14 && x < W + 14) Pine((int)x, (int)slope(x) + 1, 8 + n % 2 * 5 + Hash(n + 9) % 7, 0.4f + n % 2 * 0.25f);
             }
             for (int x = 0; x < W; x++)
             {
                 int top = (int)Math.Round(slope(x));
                 for (int y = top; y < H; y++)
                 {
-                    double v = 0.80 - (y - top) * 0.022 - 0.5 * Rough((x + way) * 0.06 + (y - top) * 0.15, 7);
+                    double v = 0.86 - (y - top) * 0.018 - 0.5 * Rough((x + way) * 0.06 + (y - top) * 0.15, 7) - (Math.Abs(Fraction((x + way) / 190 + (y - top) * 0.02) - 0.5) < 0.06 ? 0.3 : 0);
                     ink = v > 0.30 ? Silver : Glow; Set(x, y, (float)(y == top ? 1 : Math.Max(0.07, ((x + y + (int)way) & 1) == 0 ? v : v * 0.6)));
                 }
             }
-            double turn = Math.Sin(s * 2.6), at = hunted ? 168 + Math.Sin(s * 1.1) * 14 : 138 + turn * 10, deep = hunted ? 0.95 : 0.55 + 0.4 * Math.Abs(turn);
-            double lean = Math.Atan(0.135 + Math.Cos((at + way) * 0.045) * 0.09), hop = Math.Max(0, Math.Sin(s * 1.9 + 1) - 0.80) * 44, y0 = slope(at) - hop;
+            double turn = Math.Sin(s * 4.6), at = hunted ? 172 + Math.Sin(s * 2.1) * 16 : 160 + turn * 14, deep = hunted ? 0.95 : 0.55 + 0.4 * Math.Abs(turn);
+            double lean = Math.Atan(0.135 + Math.Cos((at + way) * 0.045) * 0.09), hop = Math.Max(0, Math.Sin(s * 3.1 + 1) - 0.62) * 46, y0 = slope(at) - hop;
             ink = Silver;
-            for (int i = 0; i < 130; i++)                             // the plume
+            for (int i = 0; i < 240; i++)                             // the plume
             {
-                int h = Hash(i * 17 + 3); double k = Fraction(h % 101 / 101.0 + s * 2.3), far = k * (54 + 24 * Math.Abs(turn));
+                int h = Hash(i * 17 + 3); double k = Fraction(h % 101 / 101.0 + s * 3.6), far = k * (74 + 34 * Math.Abs(turn));
                 if (hop < 1.5) Dot((int)(at - 8 - far), (int)(slope(at - 8 - far) - Math.Sin(k * 2.6) * (4 + h % 13) * (0.7 + 0.6 * Math.Abs(turn))), (float)(0.95 * (1 - k)));
             }
             if (hunted) Avalanche(s, slope);
-            Skier(at, y0 - 2, 1.15, lean + turn * 0.10, deep, turn * 2);
-            for (int n = 0; n < 2; n++)                               // trees rush by close to the camera
+            else                                                      // the other one will not be beaten
             {
-                double x = W + 60 - Fraction(way / 620 + n * 0.5) * 620;
-                if (x > -30 && x < W + 30) Pine((int)x, H + 4, 48, 0.85f);
+                double own = Math.Sin(s * 4.1 + 2), x = 62 + s * 7 + own * 12, up = Math.Max(0, Math.Sin(s * 3.1 + 0.2) - 0.62) * 40;
+                coat = Glow; Skier(x, slope(x) - 2 - up, 0.95, Math.Atan(0.135) + own * 0.12 - up * 0.012, 0.6 + 0.3 * Math.Abs(own), own * 3); coat = Hot;
+                ink = Silver;
+                for (int i = 0; i < 70 && up < 1; i++) { int h = Hash(i * 13 + 1); double k = Fraction(h % 97 / 97.0 + s * 3.4); Dot((int)(x - 8 - k * 48), (int)(slope(x - 8 - k * 48) - Math.Sin(k * 2.6) * (3 + h % 9)), (float)(0.9 * (1 - k))); }
             }
-            Blizzard(s, 40, hunted ? 240 : 190, -24, 0.8f);
+            ink = Silver;
+            for (int i = 0; i < 5 && hop > 2; i++) Line(at - 20 - i * 5, y0 - 12 + i * 4, at - 38 - i * 7, y0 - 14 + i * 4, 0.6f);
+            Skier(at, y0 - 2, 1.15, lean + turn * 0.14 - hop * 0.015, hop > 2 ? 1 : deep, turn * 3);
+            for (int n = 0; n < 3; n++)                               // trees rush by close to the camera
+            {
+                double x = W + 60 - Fraction(way * 1.7 / 1000 + n / 3.0 + n * 0.07) * 1000;
+                for (int g = 2; g >= 0; g--) if (x > -50 && x < W + 30) Pine((int)x + g * 5, H + 5, 50 + n * 6, 0.85f - g * 0.3f);      // blurred by the speed
+            }
+            Blizzard(s, 50, hunted ? 420 : 340, -34, 0.6f);
         }
 
         void Avalanche(double s, Func<double, double> slope)
         {
-            double front = 18 + s * 21 - Math.Max(0, s - 4.2) * 46;
-            for (int n = 0; n < 30; n++)
+            double front = 14 + s * 27 + Math.Sin(s * 5) * 4 - Math.Max(0, s - 4.5) * 70;
+            for (int n = 0; n < 46; n++)
             {
                 int h = Hash(n * 23 + 5);
-                double x = front - h % 100 * 1.35 + Math.Sin(s * 3 + n) * 5, r = 8 + h % 9 + Math.Sin(s * 4 + n * 2) * 2, y = slope(x) - r * 0.4 - h / 100 % 15 - Math.Max(0, front - x) * 0.13;
+                double x = front - h % 100 * 1.45 + Math.Sin(s * 7 + n) * 6, r = 5 + h % 11 + Math.Sin(s * 9 + n * 2) * 2.4, y = slope(x) - r * 0.4 - h / 100 % 15 - Math.Max(0, front - x) * 0.13;
                 for (int j = (int)-r; j <= r; j++)
                     for (int i = (int)-r; i <= r; i++)
                     {
@@ -372,38 +401,32 @@ namespace RetroDeck
                         ink = v > 0.42 ? Silver : Glow; Set((int)x + i, (int)y + j, (float)(d > 0.82 && ((i + j) & 1) == 0 ? v * 0.4 : v));
                     }
             }
+            for (int i = 0; i < 4; i++)                               // it takes whole trees along
+            {
+                double k = Fraction(s * 1.1 + i / 4.0), w = s * 9 + i * 2, c = Math.Cos(w), n = Math.Sin(w), x = front - 20 + k * 44, y = slope(x) - Math.Sin(k * Math.PI) * 26 - 3;
+                ink = Glow; Bone(x - c * 8, y - n * 8, x + c * 8, y + n * 8, 1.6, 0.9f);
+                for (int b = -2; b < 3; b++) Bone(x + c * b * 3, y + n * b * 3, x + c * b * 3 - n * (5 - b), y + n * b * 3 + c * (5 - b), 1, 0.7f);
+            }
             ink = Silver;
-            for (int i = 0; i < 80; i++) { int h = Hash(i * 3 + (int)(s * 20) * 5); Dot((int)(front + 4 + h % 34), (int)(slope(front + h % 34) - h / 40 % 28), 0.8f); }
-            for (int i = 0; i < 9; i++) { int h = Hash(i * 9 + 4); double k = Fraction(h % 50 / 50.0 + s * 1.5), x = front + 2 + k * 30; ink = Silver; Ball(x, slope(x) - Math.Abs(Math.Sin(k * 9)) * 9 * (1 - k) - 2, 1.5 + h % 3, 0.95f); }
+            for (int i = 0; i < 160; i++) { int h = Hash(i * 3 + (int)(s * 30) * 5); Dot((int)(front + 4 + h % 34), (int)(slope(front + h % 34) - h / 40 % 28), 0.8f); }
+            for (int i = 0; i < 16; i++) { int h = Hash(i * 9 + 4); double k = Fraction(h % 50 / 50.0 + s * 2.6), x = front + 2 + k * 30; ink = Silver; Ball(x, slope(x) - Math.Abs(Math.Sin(k * 9)) * 9 * (1 - k) - 2, 1.5 + h % 3, 0.95f); }
             ink = Glow;
         }
 
         // What the skier sees: the valley rushes up.
         void DiveShot(double s)
         {
-            double far = 10 + s * 13 + s * s * 1.6, an = 2.2 + Math.Sin(s * 1.1) * 0.10;
+            double far = 8 + s * 20 + s * s * 2.4, an = 2.2 + Math.Sin(s * 1.9) * 0.10;
             camX = World.Top + Math.Cos(an) * far; camY = World.Top + Math.Sin(an) * far;
             double ahead = 0; for (int i = 0; i < 5; i++) ahead = Math.Max(ahead, Ground(camX + Math.Cos(an) * i * 2.5, camY + Math.Sin(an) * i * 2.5));
-            camH = ahead + 3.2 + Math.Abs(Math.Sin(s * 5)) * 0.5; camYaw = an + Math.Cos(s * 1.1) * 0.16; camRow = 12 + Math.Sin(s * 9) * 0.8;
+            camH = ahead + 3.2 + Math.Abs(Math.Sin(s * 5)) * 0.5; camYaw = an + Math.Cos(s * 1.9) * 0.22; camRow = 12 + Math.Sin(s * 19) * 1.2;
             Heaven(s, an + 0.35, 0.06, 0.8, 0);
             Land(s, 1, 34, 0);
-            ink = Silver;
-            for (int i = 0; i < 80; i++)                              // speed: snow flies past on all sides
-            {
-                int h = Hash(i * 19 + 7); double w = h % 628 / 100.0, k = Fraction(h / 628 % 100 / 100.0 + s * 1.7), r0 = 16 + k * k * 150, r1 = r0 + 2 + k * 13;
-                Line(128 + Math.Cos(w) * r0 * 1.5, 24 + Math.Sin(w) * r0 * 0.7, 128 + Math.Cos(w) * r1 * 1.5, 24 + Math.Sin(w) * r1 * 0.7, (float)(0.15 + 0.6 * k));
-            }
-            double carve = Math.Cos(s * 1.1) * 12;
-            for (int q = -1; q <= 1; q += 2)                          // the tips of the skis
-            {
-                double x = 128 + q * 17 + carve * 0.4, tip = x + carve - q * 4, y = 40 + Math.Sin(s * 17 + q) * 0.8;
-                ink = Hot; Polygon(new[] { x - 7, x + 7, tip + 3, tip, tip - 3 }, new[] { 64.0, 64.0, y + 2, y - 2, y + 2 }, 0.9f);
-                ink = Silver; Line(x - 7, 64, tip - 3, y + 2, 1f); Line(x + 7, 64, tip + 3, y + 2, 0.6f); Line(x, 64, tip, y + 3, 1f); Rect((int)tip - 1, (int)y - 3, 3, 2, 1f);
-            }
-            ink = Glow;
+            SpeedLines(128, 20, s, 2.6, 110, 0.75f);
+            SkiTips(s, Math.Cos(s * 1.9) * 15);
         }
 
-        // Slow motion: a somersault in front of the moon.
+        // Two somersaults in front of the moon.
         void JumpShot(double s)
         {
             Stars(s * 0.5, 50, 60, 0.9f);
@@ -415,17 +438,27 @@ namespace RetroDeck
                 double spot = Rough(x * 0.07 + 3, 41) + Rough(y * 0.09 + x * 0.02, 42);
                 Set(x, y, (float)((spot > 1.05 ? 0.40 : 0.66) * (0.8 + 0.2 * (1 - r / 27))));
             }
-            Place(range, 0, 26, 0.65, 99, 1);
-            for (int i = 0; i < 20; i++) Pine(i * 14 + Hash(i) % 7 - 4, 66, 8 + Hash(i * 3) % 9, 0.6f);
-            ink = Silver; Polygon(new double[] { 0, 0, 34, 50, 46 }, new double[] { 64, 49, 47, 38, 64 }, 0.55f); Line(0, 49, 34, 47, 1f); Line(34, 47, 50, 38, 1f);
-            double k = s / 4.8, x0 = 34 + k * 196, y0 = 41 - Math.Sin(Math.Min(1, k * 1.06) * Math.PI) * 24 + k * 10, roll = -Ease((k - 0.12) / 0.70) * Math.PI * 2;
+            Clouds(s * 40, 8, 40, 0.5, 0.45f);
+            Place(middle, -60 - (int)(s * 6), 12, 0.5, 99, 1); Place(range, -(int)(s * 12), 26, 0.75, 99, 1);
+            TownLights(70, 250, 55, 63, 80, s, 9); Hut(150, 60, 0.9, s, 0.9); Hut(206, 61, 0.8, s + 1, 0.8); Hut(96, 61, 0.7, s + 2, 0.7);
+            ink = Silver; Line(W, 12, 60, 50, 0.45f);                 // the cable car goes home
+            for (int q = 0; q < 2; q++) { double u = Fraction(s * 0.16 + q * 0.5), x = W - u * 196, y = 12 + u * 38; ink = Silver; Rect((int)x, (int)y, 1, 4, 0.8f); Rect((int)x - 5, (int)y + 4, 11, 7, 0.7f); ink = Hot; Rect((int)x - 4, (int)y + 5, 4, 3, 1f); Rect((int)x + 1, (int)y + 5, 4, 3, 1f); }
+            for (int i = 0; i < 24; i++) Pine(i * 12 + Hash(i) % 7 - 4, 67, 8 + Hash(i * 3) % 11, 0.65f);
+            for (int x = 0; x < 52; x++)                              // the kicker, built of blocks of snow
+            {
+                int top = x < 34 ? 49 - x / 17 : (int)(47 - (x - 34) * (x - 34) * 0.036);
+                for (int y = top; y < H; y++) { double v = 0.9 - (y - top) * 0.035 - ((y - top) % 6 == 5 || (x + (y - top) / 6 % 2 * 5) % 11 == 0 ? 0.35 : 0) - (x > 47 ? 0.3 : 0); ink = v > 0.5 ? Silver : Glow; Set(x, y, (float)(y == top ? 1 : Math.Max(0.1, v))); }
+            }
+            double k = s < 0.45 ? 0 : (s - 0.45) / 3.4, x0 = 34 + k * 196, y0 = 41 - Math.Sin(Math.Min(1, k * 1.06) * Math.PI) * 27 + k * 10, roll = -Ease((k - 0.08) / 0.72) * Math.PI * 4;
+            if (s < 0.45) { x0 = -30 + s / 0.45 * 64; y0 = 46; }
             for (int g = 3; g >= 1; g--)                              // fading images mark the arc
             {
                 double q = k - g * 0.055; if (q < 0.04) continue;
                 ink = Silver; for (int i = 0; i < 14; i++) { int h = Hash(i + g * 31); Dot((int)(34 + q * 196 + h % 17 - 8), (int)(41 - Math.Sin(Math.Min(1, q * 1.06) * Math.PI) * 24 + q * 10 + h / 17 % 13 - 2), 0.75f / g); }
             }
-            Skier(x0, y0, 1.15, roll - 0.2, 0.75, Math.Sin(s * 3) * 2);
-            Burst(48, 40, s / 0.9, 16, 40, 5);
+            Skier(x0, y0, 1.15, roll - 0.2, k > 0.1 && k < 0.75 ? 1.1 : 0.75, Math.Sin(s * 9) * 2);
+            Burst(48, 40, (s - 0.4) / 0.7, 26, 90, 5); Burst(x0, 60, (s - 3.75) / 0.45, 24, 70, 6);
+            Blizzard(s, 40, 120, 20, 0.6f);
         }
 
         // Sideways into the stop: the snow flies into the lens, and the summit comes out behind it.
@@ -435,40 +468,45 @@ namespace RetroDeck
             Rays(34, 9, 8, s, 0.5f);
             Place(range, 0, 22, 0.7, 99, 1); Place(massif, -40, 0, 0.95, 99, 1);
             Beacon(34, massif.Top[74] - 1, 0.4 + 0.6 * Kick);
+            Clouds(s * 26, 2, 26, 0.45, 0.4f); Hut(228, 53, 0.9, s, 1);
+            ink = Silver; Rect(63, 33, 2, 22, 0.8f); Rect(168, 33, 2, 22, 0.8f); Pennants(64, 34, 168, 34, 3, s);
             for (int x = 0; x < W; x++)
                 for (int y = 53 + (int)(Math.Sin(x * 0.02) * 2); y < H; y++) { ink = y < 57 ? Silver : Glow; Set(x, y, (float)Math.Max(0.1, 0.95 - (y - 52) * 0.08)); }
-            double k = Ease(s / 1.15), x0 = -30 + k * 232;
-            Skier(x0, 53, 1.3, s < 1.15 ? -0.28 : -0.28 * (1 - Ease((s - 1.15) / 0.3)), s < 1.15 ? 0.9 : 0.9 - 0.7 * Ease((s - 2.4) / 0.4), s > 3 ? -5 * Math.Abs(Math.Sin(s * 3)) : 0);
-            double wall = s < 0.75 ? 0 : s < 1.5 ? Ease((s - 0.75) / 0.55) : 1 - Ease((s - 1.8) / 1.3);
+            double k = Ease(s / 0.8), x0 = -30 + k * 232;
+            for (int q = 0; q < 7; q++) Walker(72 + q * 14, 55 - Math.Abs(Math.Sin(s * 8 + q * 1.3)) * 4, 0.52 + q % 3 * 0.05, 0.2, 0, 1, 0, 0, 0);      // everybody came to see it
+            Skier(x0, 53, 1.3, s < 0.8 ? -0.35 : -0.35 * (1 - Ease((s - 0.8) / 0.2)), s < 0.8 ? 0.95 : 0.95 - 0.75 * Ease((s - 1.6) / 0.3), s > 1.9 ? -7 * Math.Abs(Math.Sin(s * 6)) : 0);
+            double wall = s < 0.55 ? 0 : s < 1.05 ? Ease((s - 0.55) / 0.35) : 1 - Ease((s - 1.15) / 0.8);
             if (wall > 0)
             {
                 ink = Silver;
                 for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
                 {
-                    double near = Rough(x * 0.05 + y * 0.021 + 3, 61) * 0.55 + (Hash(x * 91 + y * 7) & 255) / 255.0 * 0.5 + (s > 1.5 ? 0 : Math.Abs(x - x0) / 420);
-                    if (near < wall * 1.12) Set(x, (y + (int)(Math.Max(0, s - 1.8) * 9)) % H, 0.72f + (Hash(x + y * 300) & 63) / 230f);
+                    double near = Rough(x * 0.05 + y * 0.021 + 3, 61) * 0.55 + (Hash(x * 91 + y * 7) & 255) / 255.0 * 0.5 + (s > 1.05 ? 0 : Math.Abs(x - x0) / 420);
+                    if (near < wall * 1.12) Set(x, (y + (int)(Math.Max(0, s - 1.15) * 22)) % H, 0.72f + (Hash(x + y * 300) & 63) / 230f);
                 }
             }
-            FilmEnd(s - 2.9, 80, 5);
-            Blizzard(s, 30, 8, 12, 0.7f);
+            Firework(s, 2.0, 196, 16, 17, Hot); Firework(s, 2.7, 230, 22, 14, Glow); Firework(s, 3.5, 204, 12, 18, Glow); Firework(s, 4.2, 234, 18, 15, Hot);
+            FilmEnd(s - 2.1, 66, 1);
+            Blizzard(s, 44, 20, 26, 0.7f);
         }
 
         // ================= Flight of the eagle =================
         Shot[] Eagle()
         {
             return new[] {
-                new Shot(5.6, s => { Approach(s, 5.3, 1); CloudSea(s, 58); FilmTitle(3, s); }),
-                new Shot(4.2, EagleHead), new Shot(5.0, EagleSun), new Shot(9.0, EagleChase), new Shot(6.2, EagleLake), new Shot(9.0, EagleHome) };
+                new Shot(5.6, s => { Approach(s, 5.3, 1); CloudSea(s * 4, 58); EagleSide(-60 + s * 62, 50 - s * 5, 0.4 + s * 0.05, Flap(s, 11), false); FilmTitle(3, s); }),
+                new Shot(3.0, EagleHead), new Shot(3.4, EagleSun), new Shot(9.0, EagleChase), new Shot(3.6, EagleDive), new Shot(5.4, EagleLake), new Shot(9.0, EagleHome) };
         }
 
         void EagleHead(double s)
         {
-            Dusk(64, 0, 0.9);
-            Place(middle, 60 - (int)(s * 3), 6, 0.45, 99, 1);
-            double cry = Math.Max(0, Math.Sin(Part(s, 1.9, 1.2) * Math.PI)), cx = 108, cy = 28 - cry * 3;
-            EagleHeadAt(cx, cy, cry, s, s > 1.2 && s < 1.32);
-            if (cry > 0.2) for (int r = 0; r < 4; r++) { double far = 12 + r * 14 + s * 60 % 14; ink = Silver; for (int i = -16; i <= 16; i++) Dot((int)(cx + 40 + Math.Cos(i * 0.028) * far), (int)(cy + 6 + Math.Sin(i * 0.028) * far), (float)(cry * 0.8 * (1 - far / 80))); }
-            Blizzard(s, 30, 70, 10, 0.7f);
+            // the land rushes by behind it
+            camX = World.Top + 70; camY = World.Top - 70 + s * 46; camYaw = 2.5; camRow = 22; camH = Math.Max(62, Ground(camX, camY) + 14);
+            Heaven(s * 2, 2.1, 0.07, 0.9, 0); Clouds(s * 90, 1, 26, 0.5, 0.4f); Land(s, 0.75, 50, 0);
+            double cry = Math.Max(0, Math.Sin(Part(s, 1.25, 1.0) * Math.PI)), cx = 108 + Math.Sin(s * 2.6) * 3, cy = 29 - cry * 4 + Math.Sin(s * 7) * 1.2;
+            EagleHeadAt(cx, cy, cry, s * 2, s > 0.7 && s < 0.8);
+            if (cry > 0.2) for (int r = 0; r < 4; r++) { double far = 12 + r * 14 + s * 110 % 14; ink = Silver; for (int i = -16; i <= 16; i++) Dot((int)(cx + 40 + Math.Cos(i * 0.028) * far), (int)(cy + 6 + Math.Sin(i * 0.028) * far), (float)(cry * 0.8 * (1 - far / 80))); }
+            Blizzard(s, 70, 300, 20, 0.7f);
         }
 
         void EagleHeadAt(double cx, double cy, double cry, double s, bool wink)
@@ -479,8 +517,10 @@ namespace RetroDeck
                 {
                     double dx = x - cx, dy = y - cy, head = Math.Sqrt(dx * dx + dy * dy * 1.15), back = cx - 19 - Math.Max(0, y - 30) * 1.05, front = cx + 15 + Math.Max(0, y - 40) * 0.85;
                     if (head > 21 && !(y > cy && x > back && x < front)) continue;
-                    double row = (x + Math.Sin(y * 0.5 + s * 6) * 0.9) * 0.55 + (y % 5) * 0.8, v = 0.42 + 0.34 * Math.Sin(row) * (y % 5 == 0 ? 0.2 : 1) + 0.25 * Math.Max(0, 1 - (dx + 8) * (dx + 8) / 500 - (dy + 12) * (dy + 12) / 400);
-                    if (y > 46 + Math.Sin(x * 0.7) * 2) { ink = Glow; v *= 0.8; } else ink = Silver;
+                    // feathers lie over each other like shingles, small on the head and large on the breast
+                    double fh = y < cy + 8 ? 3.4 : 5.6, fw = fh * 1.5, yy = (y + dx * 0.25 + 40) / fh, line = Math.Floor(yy), u = (x + Math.Sin(y * 0.4 + s * 6) * 0.8) / fw + (((int)line & 1) == 0 ? 0 : 0.5), fx = Fraction(u) - 0.5, tip = yy - line + fx * fx * 2.2;
+                    double v = 0.30 + 0.55 * Math.Min(1, tip) - (tip > 1 ? 0.55 : 0) - (Math.Abs(fx) < 0.07 ? 0.10 : 0) + 0.28 * Math.Max(0, 1 - (dx + 8) * (dx + 8) / 500 - (dy + 12) * (dy + 12) / 400) - (dx > 6 && dy > 8 ? 0.12 : 0);
+                    if (y > 46 + Math.Sin(x * 0.7) * 2) { ink = Glow; v *= 0.9; } else ink = Silver;
                     Set(x, y, (float)Math.Max(0.06, Math.Min(1, v)));
                 }
             ink = Silver;
@@ -506,7 +546,14 @@ namespace RetroDeck
                 float v = q == 1 ? 0.38f : 0.62f;
                 Polygon(new[] { x + 7 * k, ex + 8 * k, tx + 3 * k, tx - 4 * k, ex - 9 * k, x - 7 * k }, new[] { y - 1 * k, ey - 1 * k, ty, ty + up * 2 * k, ey + up * 1 * k, y + 1 * k }, v * 0.6f);
                 Bone(x + 6 * k, y - k, ex + 8 * k, ey - k, 1.6 * k, v * 1.5f); Bone(ex + 8 * k, ey - k, tx + 3 * k, ty, 1.3 * k, v * 1.5f);
-                for (int f = 0; f < 5; f++) Line(ex + (5 - f * 3) * k, ey, tx + (2 - f * 2.4) * k, ty + up * f * 1.6 * k, v * 1.3f);       // quills
+                for (int f = 0; f < 5; f++) Line(ex + (5 - f * 3) * k, ey, tx + (2 - f * 2.4) * k, ty + up * f * 1.6 * k, v * (f % 2 == 0 ? 1.4f : 0.6f));       // quills
+                if (k < 0.8) continue;
+                for (int f = 0; f < 5; f++) Line(x + (4 - f * 3.2) * k, y - up * 1.5 * k, ex + (4 - f * 3.6) * k, ey + up * 1.2 * k, v * (f % 2 == 0 ? 1.25f : 0.4f));
+                for (int f = 0; f < 5; f++)                           // the spread fingers of the wing
+                {
+                    double fx = tx + (3 - f * 1.9) * k, w = (up >= 0 ? -1 : 1) * (Math.PI / 2 + 0.27 * (f - 1));
+                    Bone(fx, ty, fx + Math.Cos(w) * 5 * k, ty + Math.Sin(w) * (6 - f * 0.6) * k * (0.3 + 0.7 * Math.Abs(up)), 0.9 * k, v * 1.5f);
+                }
             }
             ink = Glow; Polygon(new[] { x - 10 * k, x - 21 * k, x - 22 * k, x - 20 * k, x - 9 * k }, new[] { y - 1.5 * k, y - 4 * k, y, y + 3.5 * k, y + 2 * k }, 0.5f);
             ink = Silver; Line(x - 10 * k, y - 1.5 * k, x - 21 * k, y - 4 * k, 0.9f);
@@ -514,6 +561,12 @@ namespace RetroDeck
             ink = Silver; Bone(x - 8 * k, y - 2 * k, x + 8 * k, y - 2.5 * k, 1, 0.9f);
             Ball(x + 12 * k, y - 2 * k, 3.2 * k, 1f);
             ink = Hot; Bone(x + 15 * k, y - 2 * k, x + 17.5 * k, y - 0.6 * k, 1.5 * k, 1f);
+            if (k >= 0.8)                                             // eye, feathered breast and tail
+            {
+                ink = Silver; Bone(x + 8 * k, y - 1.5 * k, x + 11 * k, y - 2 * k, 4 * k, 0.8f); Set((int)(x + 13 * k), (int)(y - 3 * k), 0.03f);
+                for (int f = 0; f < 5; f++) Line(x + (6 - f * 3.4) * k, y + 0.5 * k, x + (4 - f * 3.4) * k, y + 2.2 * k, 0.6f);
+                for (int f = 0; f < 4; f++) Line(x - 11 * k, y, x - 22 * k, y + (f * 2.3 - 3.6) * k, f % 2 == 0 ? 0.8f : 0.25f);
+            }
             if (claws) { ink = Hot; Bone(x - 1 * k, y + 2 * k, x + 3 * k, y + 9 * k, 1.5, 0.9f); Bone(x + 3 * k, y + 2 * k, x + 7 * k, y + 9 * k, 1.5, 0.9f); }
             ink = Glow;
         }
@@ -525,26 +578,33 @@ namespace RetroDeck
             Dusk(64, 0, 1);
             Rays(128, 34, 29, s, 0.5f);
             SunDisc(128, 34, 28 + Kick, 0.85f, Hot);
-            Place(range, 0, 30, 0.6, 99, 1);
-            CloudSea(s, 58);
-            EagleSide(-40 + s * 64, 38 - Math.Sin(s * 0.7) * 10 - Math.Sin(s * 6.2 + 1.2) * 2, 1.15, Flap(s, 6.2), false);
+            Clouds(s * 60, 10, 50, 0.55, 0.6f);
+            Place(range, -(int)(s * 8), 30, 0.75, 99, 1);
+            CloudSea(s * 4, 56);
+            for (int i = 0; i < 13; i++) { int h = Hash(i * 9 + 4); double go = Math.Max(0, s - 0.5); Gull(110 + i * 11 + go * (60 + h % 50), 30 + h % 15 - go * (h / 50 % 24), s * 22 + i, 0.9f); }      // the small ones had better leave
+            EagleSide(-46 + s * 104, 38 - Math.Sin(s * 1.3) * 13 - Math.Sin(s * 11 + 1.2) * 2, 1.5, Flap(s, 11), false);
+            Clouds(s * 210 + 300, 46, 64, 0.5, 0.8f);
         }
 
         // Behind the eagle through the valleys, around the summit.
         void EagleChase(double s)
         {
-            double an = 1.1 + s * 0.17, far = 118 - s * 4 + Math.Sin(s * 0.9) * 26;
-            Func<double, double> px = q => World.Top + Math.Cos(1.1 + q * 0.17) * (118 - q * 4 + Math.Sin(q * 0.9) * 26), py = q => World.Top + Math.Sin(1.1 + q * 0.17) * (118 - q * 4 + Math.Sin(q * 0.9) * 26);
+            double real = s; s *= 2.0;                                // twice the pace
+            double an = 1.1 + s * 0.17;
+            Func<double, double> px = q => World.Top + Math.Cos(1.1 + q * 0.17) * (112 - q * 2.4 + Math.Sin(q * 0.9) * 26), py = q => World.Top + Math.Sin(1.1 + q * 0.17) * (112 - q * 2.4 + Math.Sin(q * 0.9) * 26);
             Func<double, double> way = q => Math.Atan2(py(q + 0.6) - py(q), px(q + 0.6) - px(q));
             camX = px(s); camY = py(s);
             double floor = 0; for (int i = 0; i < 12; i++) floor += Ground(px(s + i * 0.12 - 0.4), py(s + i * 0.12 - 0.4)) / 12;
-            camH = Math.Max(floor, Ground(camX, camY)) + 15; camYaw = way(s);
+            camH = Math.Max(floor, Ground(camX, camY)) + 12; camYaw = way(s);
             double turn = Math.Atan2(Math.Sin(way(s + 0.5) - way(s)), Math.Cos(way(s + 0.5) - way(s))), bank = Math.Max(-0.6, Math.Min(0.6, turn * 2.6));
-            camRow = 25;
+            camRow = 25 + Math.Sin(real * 5) * 1.2;
             Heaven(s, an + 2.2, 0.08, 0.85, 0.15f);
+            Clouds(camYaw * 150 + s * 10, 1, 28, 0.5, 0.45f);
             Land(s, 1, 50, 0);
-            double ex = 128 + bank * 46, ey = 40 + Math.Sin(s * 1.7) * 2, flap = s % 3.2 < 1.7 ? Math.Sin(s * 7.5) * 0.45 : 0.10;      // some beats, then gliding
+            SpeedLines(128, 26, real, 1.7, 40, 0.45f);
+            double ex = 128 + bank * 46, ey = 40 + Math.Sin(s * 1.7) * 2, flap = real % 2.2 < 1.3 ? Math.Sin(real * 13) * 0.5 : 0.10;      // some beats, then gliding
             EagleWide(ex, ey, 1, bank, flap, false);
+            Whiteout(Math.Sin(Part(real, 4.2, 0.9) * Math.PI) * 0.95, real);      // straight through a cloud
         }
 
         // Low over the lake: one grab, one fish.
@@ -553,24 +613,39 @@ namespace RetroDeck
             const int water = 46;
             Dusk(water, 0, 1);
             SunDisc(206, 30, 12, 0.9f, Hot);
-            Place(massif, 0, -10, 0.85, 99, 1);
+            Clouds(s * 34, 1, 24, 0.5, 0.5f);
+            Place(massif, -(int)(s * 3), -10, 0.85, 99, 1);
+            for (int i = 0; i < 26; i++) Pine(i * 11 + Hash(i) % 8 - 4, water, 4 + Hash(i * 3) % 7, 0.5f);      // the wood on the far shore
+            Hut(226, water - 1, 0.9, s, 1);
+            double bob = Math.Sin(s * 4) * 0.8; bool seen = s > 2.2;  // an angler, and he will not believe his eyes
+            ink = Silver; Polygon(new[] { 168.0, 198, 193, 173 }, new[] { 42 + bob, 42 + bob, 46, 46 }, 0.6f); Line(168, 42 + bob, 198, 42 + bob, 1f);
+            ink = Hot; Bone(183, 42 + bob, 183, 36 + bob, 3.6, 0.85f);
+            ink = Silver; Ball(seen ? 183 : 184, 33 + bob - (seen && s < 3.6 ? Math.Abs(Math.Sin(s * 14)) * 2 : 0), 2, 1f);
+            if (!seen) Line(184, 38 + bob, 168, 29 + bob + Math.Sin(s * 5), 0.8f);
+            else { ink = Hot; Line(183, 37 + bob, 178, 30 + bob + Math.Sin(s * 20), 0.9f); Line(183, 37 + bob, 189, 30 + bob - Math.Sin(s * 20), 0.9f); }
             Rect(0, water, W, H - water, 0f);
-            double x = -36 + s * 50, dive = Ease(s / 2.2) * (1 - Ease((s - 3.0) / 2.2)), y = 14 + dive * 28;
-            bool got = s > 2.75;
-            EagleSide(x, y, 1, s > 1.2 && s < 2.8 ? 0.55 + Math.Sin(s * 4) * 0.1 : Flap(s, 7), s > 1.6);
-            Mirror(water, s, 0.75f);
+            double x = -46 + s * 66, dive = Ease(s / 1.8) * (1 - Ease((s - 2.4) / 1.5)), y = 12 + dive * 30;
+            bool got = s > 2.15;
+            EagleSide(x, y, 1, s > 0.9 && s < 2.2 ? 0.6 + Math.Sin(s * 9) * 0.1 : Flap(s, 13), s > 1.2);
+            Mirror(water, s * 2.4, 0.8f);
             ink = Silver;
-            double hit = -36 + 2.7 * 50 + 4;                         // where the claws meet the water
-            if (s > 2.2 && s < 3.2) for (int i = 0; i < 50; i++) Dot((int)(x - i * 1.6), 52 + Hash(i) % 3, (float)(0.95 * (1 - i / 50.0)));
-            Burst(hit, 52, (s - 2.65) / 1.1, 24, 80, 6);
-            if (s > 2.7) for (int r = 0; r < 3; r++) { double far = (s - 2.7 - r * 0.35) * 22; if (far > 0 && far < 60) for (int i = 0; i < 90; i++) Dot((int)(hit + Math.Cos(i * 0.07) * far * 1.5), (int)(54 + Math.Sin(i * 0.07) * far * 0.28), (float)(0.8 * (1 - far / 60))); }
-            if (dive > 0.9 || got) EagleSide(x, y, 1, s < 2.8 ? 0.55 + Math.Sin(s * 4) * 0.1 : Flap(s, 7), true);
+            double hit = -46 + 2.1 * 66 + 4;                         // where the claws meet the water
+            if (s > 1.7 && s < 2.6) for (int i = 0; i < 90; i++) Dot((int)(x - i * 0.9), 52 - Hash(i + (int)(s * 30)) % 5, (float)(0.95 * (1 - i / 90.0)));
+            Burst(hit, 52, (s - 2.05) / 0.9, 36, 170, 6); Burst(hit + 14, 53, (s - 2.15) / 0.8, 24, 90, 7);
+            if (s > 2.1) for (int r = 0; r < 5; r++) { double far = (s - 2.1 - r * 0.22) * 34; if (far > 0 && far < 60) for (int i = 0; i < 90; i++) Dot((int)(hit + Math.Cos(i * 0.07) * far * 1.5), (int)(54 + Math.Sin(i * 0.07) * far * 0.28), (float)(0.8 * (1 - far / 60))); }
+            if (dive > 0.9 || got) EagleSide(x, y, 1, s < 2.2 ? 0.6 + Math.Sin(s * 9) * 0.1 : Flap(s, 13), true);
             if (got)
             {
-                double wag = Math.Sin(s * 22) * 1.5;
+                double wag = Math.Sin(s * 40) * 2.2;
                 ink = Silver; Bone(x + 1, y + 11, x + 9, y + 11 + wag * 0.3, 3.6, 0.95f); Line(x + 1, y + 11, x - 3, y + 9 + wag, 1f); Line(x + 1, y + 11, x - 3, y + 13 + wag, 1f);
                 ink = Hot; Set((int)x + 9, (int)y + 10, 1f);
                 ink = Silver; for (int i = 0; i < 7; i++) { double k = Fraction(s * 1.6 + i / 7.0); Dot((int)(x + 2 - k * 14), (int)(y + 13 + k * k * 24), (float)(0.8 * (1 - k))); }
+            }
+            for (int i = 0; i < 34; i++)                              // reeds close to the camera
+            {
+                int h = Hash(i * 5 + 3), x1 = i < 17 ? i * 3 - 4 : 256 - (i - 17) * 3; double bend = Math.Sin(s * 3.4 + i * 0.5) * 2.5 + h % 5 - 2, tall = 10 + h % 17;
+                ink = Glow; Line(x1, 64, x1 + bend, 64 - tall, 0.55f);
+                if (h % 3 == 0) { ink = Silver; Bone(x1 + bend, 64 - tall, x1 + bend, 61 - tall, 1.6, 0.6f); }
             }
             ink = Glow;
         }
@@ -579,15 +654,16 @@ namespace RetroDeck
         void EagleHome(double s)
         {
             double far = 27 + Ease(s / 8.5) * 24;
-            Circle(5.2 + s * 0.08, far, Summit + 1.5 + far * 0.05, 29);
+            Circle(5.2 + s * 0.2, far, Summit + 1.5 + far * 0.05, 29);
             camYaw += 0.42 * Ease((s - 3.2) / 2.2);
-            Heaven(s, 5.2 + Math.PI + 0.48, 0.06, 0.95, 0.2f);
-            Land(s, 1, 50, 94);
-            double sx, sy, size, k = Ease(s / 4.6), w = 1.0 + s * 1.5, r = 20 * (1 - k);
+            Heaven(s, 5.2 + Math.PI + 0.95, 0.06, 0.95, 0.2f);
+            Clouds(s * 30, 2, 24, 0.45, 0.4f);
+            Land(s * 2, 1, 44, 50);
+            double sx, sy, size, k = Ease(s / 4.6), w = 1.0 + s * 3.1, r = 22 * (1 - k);
             double ex = World.Top + Math.Cos(w) * r, ey = World.Top + Math.Sin(w) * r, eh = Summit + 5.8 + (1 - k) * 5;
             bool behind = Project(ex, ey, eh, out sx, out sy, out size) && Math.Cos(w - camYaw) > 0;
             if (!behind) SummitFlag(s, false);
-            if (s < 4.6) EagleSide(sx, sy, Math.Max(0.35, size * 0.13), Flap(s, 8), false);
+            if (s < 4.6) EagleSide(sx, sy, Math.Max(0.5, size * 0.15), Flap(s, 13), false);
             if (behind) SummitFlag(s, false);
             if (s >= 4.6) { Project(World.Top, World.Top, Summit + 5.0, out sx, out sy, out size); ink = Silver; Rect((int)sx - 1, (int)sy - 5, 3, 5, 0.9f); Rect((int)sx, (int)sy - 7, 2, 2, 1f); ink = Hot; Set((int)sx + 2, (int)sy - 6, 1f); ink = Glow; Line(sx - 2, sy - 1, sx - 3, sy + 2, 0.7f); }
             FilmEnd(s - 5.2, 138, 10);
@@ -597,9 +673,9 @@ namespace RetroDeck
         Shot[] Pass()
         {
             return new[] {
-                new Shot(5.6, s => { Far(1.5 - s * 0.03, 220 - s * 12); Heaven(s, 0, -1, 0.35, 0.95f); Moon(40, 46, 7, 0.95f); Land(s, 0.62, 56, 0); FilmTitle(4, s); }),
-                new Shot(6.0, CliffShot), new Shot(7.0, DriverShot), new Shot(6.4, HairpinShot),
-                new Shot(3.6, s => { Tunnel(sound, s, filmStep * 1.6f); double white = Ease((s - 2.6) / 0.9); if (white > 0) { ink = Silver; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { double r = Math.Sqrt((x - 128) * (x - 128) / 4.0 + (y - 30) * (y - 30)); if (r < white * 78) Set(x, y, (float)Math.Min(1, 0.4 + white * 0.6)); } } }),
+                new Shot(5.6, s => { Far(1.5 - s * 0.06, 235 - s * 23); Heaven(s, 0, -1, 0.35, 0.95f); Moon(40, 46, 7, 0.95f); Clouds(s * 30, 2, 34, 0.5, 0.35f); Land(s, 0.7, 56, 0); TownLights(0, 110, 56, 63, 60, s, 3); FilmTitle(4, s); }),
+                new Shot(5.0, CliffShot), new Shot(6.0, DriverShot), new Shot(3.4, BridgeShot), new Shot(5.6, HairpinShot),
+                new Shot(3.0, s => { Tunnel(sound, s * 1.6, filmStep * 3.4f); SpeedLines(128, 30, s, 2.4, 40, 0.5f); double white = Ease((s - 2.3) / 0.6); if (white > 0) { ink = Silver; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { double r = Math.Sqrt((x - 128) * (x - 128) / 4.0 + (y - 30) * (y - 30)); if (r < white * 78) Set(x, y, (float)Math.Min(1, 0.4 + white * 0.6)); } } }),
                 new Shot(9.5, ViewShot) };
         }
 
@@ -607,19 +683,33 @@ namespace RetroDeck
         void CliffShot(double s)
         {
             const int road_ = 51;
-            double way = s * 74;
-            Stars(s, 36, 50, 0.8f); Moon(52, 11, 7, 0.95f);
-            Place(middle, (int)(40 - s * 7), 0, 0.62, 99, 1); Place(range, (int)(20 - s * 10), 22, 0.5, 99, 1);
+            double way = s * 205;
+            Stars(s, 36, 50, 0.8f); Moon(52, 11, 7, 0.95f); Clouds(s * 40, 2, 28, 0.55, 0.4f);
+            Place(massif, (int)(80 - s * 12), -4, 0.62, 99, 1); Place(middle, (int)(-40 - s * 20), 8, 0.5, 99, 1);
+            TownLights(0, W, 40, 50, 50, s, 21);
+            Express(way * 0.2, 31, 60 + s * 44, 0.42f);
             for (int x = 0; x < W; x++) for (int y = 45; y < road_; y++) { ink = Glow; Dot(x, y, ((x + y) & 1) == 0 ? 0.10f : 0.02f); }
+            for (int n = 0; n < 12; n++) Pine((int)(Fraction(n / 12.0 + Hash(n) % 40 / 700.0 - way * 0.45 / 330) * 330 - 30), 47, 10 + Hash(n + 5) % 10, 0.5f);
             ink = Silver;                                             // the crash barrier
             Rect(0, 44, W, 1, 0.75f); Rect(0, 45, W, 2, 0.35f);
             for (double x = -Fraction(way / 26) * 26; x < W; x += 26) { ink = Silver; Rect((int)x, 44, 2, 7, 0.55f); ink = Hot; Rect((int)x, 45, 2, 1, 0.9f); }
             Rect(0, road_, W, H - road_, 0.03f); ink = Silver; Rect(0, road_, W, 1, 0.5f); Rect(0, 62, W, 1, 0.4f);
             for (double x = -Fraction(way * 1.15 / 34) * 34; x < W; x += 34) Rect((int)x, 57, 16, 1, 0.7f);
-            Coupe(112 + (int)(Math.Sin(s * 0.8) * 10), 49 - (Kick > 0.45f ? 1 : 0), way * 0.25);
-            for (int n = 0; n < 3; n++)                               // rocks and snow banks close to the camera
+            double come = Fraction((s - 0.9) / 1.9), ox = W + 90 - come * 900;      // traffic the other way
+            if (s > 0.9 && ox > -80)
             {
-                double x0 = W + 90 - Fraction(way * 2.1 / 640 + n / 3.0) * 640;
+                ink = Silver; Glare(ox - 30, 52, 9, 1f); for (int i = 0; i < 46; i++) Dot((int)ox - 32 - i, 52 + i % 3, 0.7f * (1 - i / 46f));
+                Polygon(new[] { ox - 28, ox - 16, ox - 6, ox + 14, ox + 24, ox + 28, ox + 28, ox - 28 }, new[] { 50.0, 49, 44, 44, 49, 50, 55, 55 }, 0.35f); Line(ox - 28, 50, ox + 28, 50, 0.9f);
+                ink = Hot; for (int i = 0; i < 40; i++) Dot((int)ox + 28 + i, 51 + i % 2, 0.9f * (1 - i / 40f));
+            }
+            ink = Silver;                                             // snow off the tyres
+            for (int i = 0; i < 60; i++) { int h = Hash(i * 7 + 2); double k = Fraction(h % 71 / 71.0 + s * 4.5); Dot((int)(92 - k * 70), (int)(59 - Math.Sin(k * 3) * (2 + h % 8)), (float)(0.8 * (1 - k))); }
+            Coupe(118 + (int)(Math.Sin(s * 1.9) * 16), 49 - (Kick > 0.45f ? 1 : 0), way * 0.2);
+            double post = W + 40 - Fraction(way * 1.5 / 330) * 330;   // street lamps
+            ink = Silver; Rect((int)post, 8, 2, 56, 0.3f); Rect((int)post - 12, 8, 14, 1, 0.5f); Glare(post - 11, 10, 7, 0.8f);
+            for (int n = 0; n < 2; n++)                               // rocks and snow banks close to the camera
+            {
+                double x0 = W + 90 - Fraction(way * 2.1 / 1100 + n * 0.55) * 1100;
                 for (int i = 0; i < 64; i++)
                 {
                     int x = (int)x0 + i; if (x < 0 || x >= W) continue;
@@ -627,17 +717,18 @@ namespace RetroDeck
                     for (int y = Math.Max(0, top); y < H; y++) { ink = y < top + 4 ? Silver : Glow; Set(x, y, y < top + 2 ? 0.8f : y < top + 4 ? 0.4f : (float)(0.16 * Rough(x * 0.2 + y * 0.3, 9))); }
                 }
             }
-            Blizzard(s, 30, 90, 14, 0.6f);
+            Blizzard(s, 60, 320, 24, 0.6f);
         }
 
         // Behind the wheel. The radio in the dashboard is ours.
         void DriverShot(double s)
         {
             const int sky = 17, dash = 41;
-            Func<double, double> bend = q => Math.Sin(q * 0.9) * 1.1 + Math.Sin(q * 0.43 + 1) * 0.6;
-            double way = s * 1.9, now_ = bend(way);
+            Func<double, double> bend = q => Math.Sin(q * 0.62) * 1.25 + Math.Sin(q * 0.31 + 1) * 0.6;
+            double way = s * 3.9, now_ = bend(way);
             Stars(s, sky, 30, 0.8f);
-            Place(range, (int)(-now_ * 26), -12, 0.6, 99, 1);
+            Clouds(now_ * 40 + s * 14, 0, 15, 0.55, 0.35f);
+            Place(middle, (int)(-now_ * 26), -36, 0.7, 99, 1); Place(range, (int)(-now_ * 34), -13, 0.6, 99, 1);
             Rect(0, sky, W, H - sky, 0f);
             for (int y = sky; y < dash; y++)
             {
@@ -645,7 +736,7 @@ namespace RetroDeck
                 double beam = Math.Max(0, 1 - z / 13) * 0.6;
                 for (int x = 0; x < W; x++)
                 {
-                    double off = (x - mid) / half; bool far = Fraction(dist * 3.4) < 0.5;
+                    double off = (x - mid) / half; bool far = Fraction(dist * 2.1) < 0.5;
                     if (Math.Abs(off) < 1)
                     {
                         ink = Silver;
@@ -658,12 +749,28 @@ namespace RetroDeck
             }
             for (int i = 7; i >= 0; i--)                              // snow poles at both sides
             {
-                double z = 1 + (i + 1 - Fraction(way * 4)) * 1.35, k = 1 / z; if (k > 1 || k < 0.05) continue;
+                double z = 1 + (i + 1 - Fraction(way * 2.2)) * 1.35, k = 1 / z; if (k > 1 || k < 0.05) continue;
                 double mid = 128 + (bend(way + z * 0.22) - now_) * z * 7 - now_ * 4, y = sky + k * (dash - sky);
                 for (int q = -1; q <= 1; q += 2) { int x = (int)(mid + q * (5 + k * 102)), tall = (int)(2 + k * 30); ink = Silver; Rect(x, (int)y - tall, 1 + (int)(k * 3), tall, (float)(0.35 + k * 0.6)); ink = Hot; Rect(x, (int)y - tall + 1, 1 + (int)(k * 3), 1 + (int)(k * 7), (float)(0.5 + k * 0.5)); }
             }
+            for (int i = 9; i >= 0; i--)                              // the wood behind the poles
+            {
+                int h = Hash(((int)Math.Floor(way * 1.3) + i) * 3 + 1); double z = 1.1 + (i + 1 - Fraction(way * 1.3)) * 1.5, k = 1 / z; if (k > 0.9) continue;
+                double mid = 128 + (bend(way + z * 0.22) - now_) * z * 7 - now_ * 4, y = sky + k * (dash - sky), x = mid + (h % 2 == 0 ? 1 : -1) * (16 + k * (135 + h % 50));
+                if (x > -40 && x < W + 40) Pine((int)x, (int)y + 1, (int)(3 + k * 44), (float)(0.25 + k * 0.7));
+            }
+            double meet = Fraction((s - 0.8) / 2.1) / 0.62;           // somebody comes towards us
+            if (s > 0.8 && meet < 1)
+            {
+                double k = 0.06 + meet * meet * meet * 1.3, z = 1 / k, mid = 128 + (bend(way + z * 0.22) - now_) * z * 7 - now_ * 4, x = mid - (5 + k * 92) * 0.5, y = sky + k * (dash - sky) - k * 7, w = 1 + k * 15;
+                ink = Glow; Pill((int)(x - w * 1.5), (int)(y - w * 0.9), (int)(w * 3), (int)Math.Max(1, w * 1.1), 2, 0.25f);
+                ink = Silver; Glare(x - w, y, 2 + k * 13, 1f); Glare(x + w, y, 2 + k * 13, 1f);
+            }
             ink = Silver;                                             // snow in the head lamps
-            for (int i = 0; i < 46; i++) { int h = Hash(i * 19 + 7); double w = h % 628 / 100.0, k = Fraction(h / 628 % 100 / 100.0 + s * 0.9), r = 6 + k * k * 170; int x = (int)(128 - now_ * 14 + Math.Cos(w) * r), y = (int)(sky + 4 + Math.Sin(w) * r * 0.45); if (y < dash) Dot(x, y, (float)(0.2 + 0.7 * k)); }
+            for (int i = 0; i < 110; i++) { int h = Hash(i * 19 + 7); double w = h % 628 / 100.0, k = Fraction(h / 628 % 100 / 100.0 + s * 2.2), r = 6 + k * k * 170; int x = (int)(128 - now_ * 14 + Math.Cos(w) * r), y = (int)(sky + 4 + Math.Sin(w) * r * 0.45); if (y < dash) Dot(x, y, (float)(0.2 + 0.7 * k)); }
+            double swipe = Math.Abs(Math.Sin(s * 3.6)) * 1.9 + 0.6;   // wipers, and a mirror with somebody behind us
+            ink = Silver; for (int q = 0; q < 2; q++) Line(86 + q * 84, dash + 1, 86 + q * 84 - Math.Cos(swipe) * 62, dash + 1 - Math.Sin(swipe) * 34, 0.5f);
+            Pill(112, 0, 40, 9, 3, 0.45f); Pill(113, 1, 38, 7, 2, 0.04f); Glare(128 + now_ * 4, 4, 3, 0.9f); Glare(134 + now_ * 4, 4, 3, 0.9f);
             // the dashboard
             for (int x = 0; x < W; x++)
             {
@@ -710,11 +817,13 @@ namespace RetroDeck
 
         void HairpinShot(double s)
         {
-            Stars(s, 40, 60, 0.9f); ShootingStar((s - 3.6) / 0.8, 70, 3);
-            Place(middle, 0, -6, 0.34, 99, 1);
+            Stars(s * 2, 40, 60, 0.9f); ShootingStar((s - 1.6) / 0.5, 70, 3); ShootingStar((s - 3.9) / 0.5, 250, 2);
+            Clouds(s * 46, 2, 26, 0.5, 0.35f);
+            Place(massif, 84, 4, 0.3, 99, 1); Place(middle, 0, -6, 0.55, 99, 1);
+            for (int i = 0; i < 46; i++) { int h = Hash(i * 29 + 3); double y = 34 + h % 26, half = 20 + (y - 20) * 2.6, x = 128 + (h / 36 % 200 / 100.0 - 1) * half; Pine((int)x, (int)y, 4 + (int)(y / 12), 0.22f); }      // wooded slopes
             for (int x = 0; x < W; x++) for (int y = 50; y < H; y++) if (draw[y * W + x] < 0.03f) { ink = Glow; Set(x, y, ((x + y) & 1) == 0 ? 0.10f : 0.03f); }
             double all = 0; for (int i = 1; i < BendX.Length; i++) all += Math.Abs(BendX[i] - BendX[i - 1]) * 0.5 + 14;
-            double went = Ease(s / 6.6) * all * 1.02, sum = 0, cx = 0, cy = 0, way = 1;
+            double went = Ease(s / 5.2) * all * 1.02, sum = 0, cx = 0, cy = 0, way = 1;
             for (int i = 1; i < BendX.Length; i++)
             {
                 double part = Math.Abs(BendX[i] - BendX[i - 1]) * 0.5 + 14, k = Math.Max(0, Math.Min(1, (went - sum) / part)), w = i < 6 ? 2 : 1.3;
@@ -728,10 +837,20 @@ namespace RetroDeck
                 }
                 sum += part;
             }
+            for (int q = 0; q < 5; q++)                               // others on their way, up and down
+            {
+                double part = Fraction(q / 5.0 + s * (q % 2 == 0 ? 0.07 : -0.07)) * (BendX.Length - 1); int i = Math.Min(BendX.Length - 2, (int)part);
+                double u = part - i, x = BendX[i] + (BendX[i + 1] - BendX[i]) * u, y = BendY[i] + (BendY[i + 1] - BendY[i]) * u, d = Math.Sign(BendX[i + 1] - BendX[i]) * (q % 2 == 0 ? 1 : -1);
+                ink = Silver; for (int j = 0; j < 9; j++) Dot((int)(x + d * j), (int)y - 1, 0.8f - j * 0.08f); ink = Hot; Dot((int)(x - d), (int)y - 1, 0.9f);
+            }
+            ink = Silver; Line(22, 44, 126, 13, 0.4f);                // a cable car to the top
+            for (int q = 0; q < 3; q++) { double u = Fraction(s * 0.14 + q / 3.0), x = 22 + 104 * u, y = 44 - 31 * u; ink = Silver; Rect((int)x - 2, (int)y + 2, 5, 4, 0.8f); ink = Hot; Rect((int)x - 1, (int)y + 3, 3, 1, 1f); }
             double near = 0.4 + cy / 64.0;
             ink = Silver; Ball(cx, cy - 1, 1 + near, 1f);
             for (int i = 2; i < 34 * near; i++) for (int j = (int)(-i * 0.2); j <= i * 0.2; j++) if (((i + j) & 1) == 0) Dot((int)(cx + way * i), (int)cy - 1 + j, (float)(0.8 * (1 - i / (34 * near))));
-            Hut(204, 52, 0.7 + 0.3 * Kick, s, 0.8); Hut(16, 44, 0.7, s + 2, 0.6);
+            Hut(204, 52, 0.7 + 0.3 * Kick, s, 0.8); Hut(16, 44, 0.7, s + 2, 0.6); Hut(226, 59, 0.9, s + 1, 0.9); Hut(184, 60, 0.8, s + 3, 0.8);
+            TownLights(150, W, 54, 63, 60, s, 31);
+            ink = Silver; Rect(246, 42, 5, 18, 0.35f); Polygon(new[] { 244.0, 249, 253 }, new[] { 42.0, 33, 42 }, 0.7f); ink = Hot; Rect(248, 46, 1, 3, 1f);      // the church
             Beacon(129, 11, 0.3 + 0.7 * Kick);
             for (int i = 0; i < 9; i++) Pine(6 + i * 31, 67, 9 + Hash(i) % 8, 0.6f);
         }
@@ -739,15 +858,17 @@ namespace RetroDeck
         // Up there: the engine is off, the radio plays, the valley glows and the sky dances.
         void ViewShot(double s)
         {
-            Stars(s, 40, 70, 0.9f);
+            Stars(s * 2, 40, 70, 0.9f); ShootingStar((s - 0.8) / 0.5, 190, 3); ShootingStar((s - 2.2) / 0.5, 250, 8);
             for (int b = 0; b < 3; b++)                               // northern lights, moved by the music
                 for (int x = 0; x < W; x++)
                 {
-                    double foot = 21 + b * 4 + Math.Sin(x * 0.022 + s * 0.35 + b * 2) * 8 + Math.Sin(x * 0.06 - s * 0.5) * 3, tall = 9 + 15 * sound.Level[(x / 9 + b * 7) % 32] + 5 * Math.Sin(x * 0.11 + s);
+                    double foot = 21 + b * 4 + Math.Sin(x * 0.022 + s * 1.1 + b * 2) * 8 + Math.Sin(x * 0.06 - s * 1.7) * 3, tall = 9 + 15 * sound.Level[(x / 9 + b * 7) % 32] + 5 * Math.Sin(x * 0.11 + s);
                     for (int y = (int)(foot - tall); y < foot; y++) { double v = (y - foot + tall) / tall; ink = b == 1 ? Hot : Glow; if (((x + y) & 1) == 0 || b == 0) Dot(x, y, (float)(v * v * (b == 1 ? 0.28 : 0.45) * (0.55 + 0.45 * Math.Sin(x * 0.35 + b)))); }
                 }
-            Place(range, 0, 18, 0.7, 99, 1);
-            for (int i = 0; i < 150; i++)                             // the lights of the town far below
+            Place(range, 0, 18, 0.85, 99, 1);
+            double[] when = { 1.0, 1.9, 2.8, 3.3, 5.0, 6.1, 7.0 }, where = { 150, 206, 172, 236, 124, 244, 122 }, high = { 18, 13, 24, 20, 13, 44, 18 };
+            for (int i = 0; i < when.Length; i++) Firework(s, when[i], where[i], high[i], i < 4 ? 17 : 11, i % 2 == 0 ? Hot : Glow);      // the town celebrates
+            for (int i = 0; i < 240; i++)                             // the lights of the town far below
             {
                 int h = Hash(i * 7 + 5), x = 118 + h % 138, y = 52 + (int)(h / 138 % 100 / 100.0 * 11);
                 ink = i % 7 == 0 ? Hot : i % 3 == 0 ? Silver : Glow; Set(x, y, 0.35f + 0.4f * (float)Math.Abs(Math.Sin(s * 0.8 + i)) + (i % 5 == Count % 5 ? 0.3f * Kick : 0));
@@ -758,19 +879,20 @@ namespace RetroDeck
                 for (int y = top; y < H; y++) { ink = y == top ? Silver : Glow; Set(x, y, y == top ? 0.85f : 0.10f * (float)Rough(x * 0.2 + y * 0.4, 5)); }
             }
             Coupe(56, 46, 0);
-            double nod = Kick * 1.2;                                  // two friends sit on the bonnet
-            for (int q = 0; q < 2; q++)
+            double nod = Kick * 1.2;                                  // two friends sit on the bonnet, then they dance
+            for (int q = 0; q < 2 && s > 2.4; q++) { double own = s * 7.5 + q * 1.6; Walker(90 + q * 12 + Math.Sin(own * 0.5) * 2, 55 - Math.Abs(Math.Sin(own)) * 3 - nod, 0.62, 0.2, Math.Sin(own * 0.5 + q) * 0.25, 1, 0, 0, 0); }
+            for (int q = 0; q < 2 && s <= 2.4; q++)
             {
                 double x = 76 + q * 10, y = 44;
                 ink = Silver; Bone(x, y, x + 5, y + 1, 2.6, 0.6f); Bone(x + 5, y + 1, x + 6, y + 8, 2.2, 0.6f);
                 ink = q == 0 ? Hot : Glow; Bone(x, y, x + 0.5, y - 7, 4.4, 0.85f);
                 ink = Silver; Ball(x + 1 + nod * 0.5, y - 11 + nod, 2.7, 1f);
-                if (q == 1) { ink = Glow; double up = s > 3 && s < 6 ? Ease((s - 3) / 0.5) : 0; Bone(x + 1, y - 6, x + 6, y - 5 - up * 7, 1.8, 0.85f); }
+                if (q == 1) { ink = Glow; double up = Ease((s - 0.9) / 0.2); Bone(x + 1, y - 6, x + 6, y - 5 - up * 7, 1.8, 0.85f); }
             }
             string[] note = { "  ##", "  # ", "  # ", "### ", "### " };
-            for (int i = 0; i < 4; i++) { double k = Fraction(s * 0.28 + i / 4.0); ink = i % 2 == 0 ? Silver : Hot; Stamp(note, (int)(44 + Math.Sin(k * 7 + i) * 5 + i * 3), (int)(34 - k * 32), (float)(Math.Sin(k * Math.PI) * 0.9)); }
-            ink = Silver; Rect(108, 34, 1, 22, 0.9f); ink = Hot;      // the flag stands here too
-            for (int i = 1; i < 13; i++) Rect(108 + i, 34 + (int)Math.Round(Math.Sin(i * 0.6 - s * 7) * i / 9.0), 1, 7, 0.75f + 0.2f * (float)Math.Cos(i * 0.6 - s * 7));
+            for (int i = 0; i < 7; i++) { double k = Fraction(s * 0.6 + i / 7.0); ink = i % 2 == 0 ? Silver : Hot; Stamp(note, (int)(44 + Math.Sin(k * 7 + i) * 5 + i * 3), (int)(34 - k * 32), (float)(Math.Sin(k * Math.PI) * 0.9)); }
+            ink = Silver; Rect(118, 34, 1, 24, 0.9f); ink = Hot;      // the flag stands here too
+            for (int i = 1; i < 13; i++) Rect(118 + i, 34 + (int)Math.Round(Math.Sin(i * 0.6 - s * 13) * i / 9.0), 1, 7, 0.75f + 0.2f * (float)Math.Cos(i * 0.6 - s * 13));
             ink = Glow;
             if (s > 4.2) { double show = Ease((s - 4.2) / 0.7); var m = Logo(); int lx = 138, ly = 8; Clearing(m, lx, ly, 2); Chrome(m, lx, ly, show, 110 + (s - 4.5) * 130, 0, W); }
         }
