@@ -24,7 +24,7 @@ namespace RetroDeck
             var ear = radio.Ear;
             var menu = Item("Song recognition|Songerkennung", ear.Ready && ear.Auto, null);
             menu.Items.Add(Item("Which song is this? (H)|Welcher Song ist das? (H)", false, Identify));
-            var auto = Item("Recognize automatically when the station does not tell|Automatisch erkennen, wenn der Sender nichts anzeigt", ear.Auto, () => { ear.Auto = settings.Ear = !ear.Auto; });
+            var auto = Flip("Recognize automatically when the station does not tell|Automatisch erkennen, wenn der Sender nichts anzeigt", ear.Auto, () => { ear.Auto = settings.Ear = !ear.Auto; });
             auto.IsEnabled = ear.Ready;
             menu.Items.Add(auto);
             menu.Items.Add(new Separator());

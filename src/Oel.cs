@@ -636,8 +636,10 @@ namespace RetroDeck
             style = f.Style;
             frame = f;
             now = f.Time;
+            if (f.Menu == null) lastMenu = null;
             if (f.Boot < IntroLength) Intro(f.Intro, f.Boot);
             else if (f.Closing >= 0) Outro(f.Outro, f.Closing);
+            else if (f.Menu != null) MenuScreen(f);
             else if (f.View == View.Clock) BigClock(f);
             else if (f.View == View.List || f.View == View.Library) QueueList(f);
             else if (f.View == View.Eq) EqScreen(f);
@@ -653,9 +655,9 @@ namespace RetroDeck
 
             bool changed = Change(f);
             bool ready = f.Boot >= IntroLength && f.Closing < 0;
-            if (ready && f.Flash != null && f.FlashAge < 0.6) Symbol(f.Flash, f.FlashAge / 0.6);
-            if (ready && f.Tuning >= 0) TunerBox(f);
-            else if (ready && f.Wind != 0) WindBox(f);
+            if (ready && f.Menu == null && f.Flash != null && f.FlashAge < 0.6) Symbol(f.Flash, f.FlashAge / 0.6);
+            if (ready && f.Menu == null && f.Tuning >= 0) TunerBox(f);
+            else if (ready && f.Menu == null && f.Wind != 0) WindBox(f);
             else if (f.Message != null && ready)
             {
                 double open = Math.Min(Ease(f.MessageAge / 0.16), Ease(f.MessageLeft / 0.14));
@@ -679,7 +681,7 @@ namespace RetroDeck
 
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
-            float keep = changed || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
@@ -727,6 +729,7 @@ namespace RetroDeck
     public class Frame
     {
         public Track Track;
+        public MenuPicture Menu;    // null = closed
         public double[] Eq;         // the equalizer screen: gains, chosen band, name, a remark
         public int EqAt;
         public bool EqOn;

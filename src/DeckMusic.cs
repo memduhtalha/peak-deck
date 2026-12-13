@@ -149,7 +149,7 @@ namespace RetroDeck
 
         MenuItem MusicMenu()
         {
-            var menu = Item("My music|Eigene Musik", music.On, null);
+            var menu = Item("Music|Musik", music.On, null);
             menu.Items.Add(Item("Play my music|Eigene Musik hören", music.On, () => { if (music.On) { MusicOff(); media.Send("wake"); } else if (music.Count == 0) OpenFolder(); else MusicOn(true); }));
             menu.Items.Add(Item("Open a folder ... (O)|Ordner öffnen ... (O)", false, OpenFolder));
             menu.Items.Add(Item("Add files ...|Dateien hinzufügen ...", false, AddFiles));
@@ -163,11 +163,13 @@ namespace RetroDeck
             menu.Items.Add(lists);
             menu.Items.Add(Item(T("Show the songs (L)|Songs anzeigen (L)") + "  " + music.Count, false, ShowSongs));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Shuffle (X)|Zufällige Reihenfolge (X)", music.Shuffle, ShuffleMusic));
+            menu.Items.Add(Flip("Shuffle (X)|Zufällige Reihenfolge (X)", music.Shuffle, ShuffleMusic));
             var repeat = Item("Repeat (R)|Wiederholen (R)", music.Repeat > 0, null);
             string[] modes = { "Off|Aus", "All songs|Alle Songs", "This song|Diesen Song" };
-            for (int i = 0; i < 3; i++) { int n = i; repeat.Items.Add(Item(modes[i], music.Repeat == i, () => SetRepeat(n))); }
+            for (int i = 0; i < 3; i++) { int n = i; repeat.Items.Add(Pick(modes[i], music.Repeat == i, () => SetRepeat(n))); }
             menu.Items.Add(repeat);
+            menu.Items.Add(Item("Search for a song (Ctrl+F)|Song suchen (Strg+F)", searching, StartSearch));
+            menu.Items.Add(Item("Recently played (P)|Zuletzt gespielt (P)", InLib(), ToggleLibrary));
             menu.Items.Add(Item("Empty the list (files stay)|Liste leeren (Dateien bleiben)", false, () => { music.Clear(); selected = firstRow = 0; Say(T("LIST IS EMPTY|LISTE GELEERT")); }));
             return menu;
         }
@@ -253,14 +255,5 @@ namespace RetroDeck
             return true;
         }
 
-        MenuItem EqMenu()
-        {
-            var menu = Item("Equalizer", settings.EqOn, null);
-            menu.Items.Add(Item("Show the faders (E)|Regler anzeigen (E)", InEq(), ToggleEq));
-            menu.Items.Add(Item("Equalizer on|Equalizer an", settings.EqOn, SwitchEq));
-            menu.Items.Add(new Separator());
-            for (int i = 0; i < Equalizer.Names.Length; i++) { int n = i; menu.Items.Add(Item(Equalizer.Names[i], settings.EqPreset == i, () => PickPreset(n))); }
-            return menu;
-        }
     }
 }

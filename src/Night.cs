@@ -484,8 +484,8 @@ namespace RetroDeck
         MenuItem SleepMenu()
         {
             var menu = Item("Sleep timer (Z)|Sleep-Timer (Z)", sleepAt >= 0, null);
-            menu.Items.Add(Item("Off|Aus", sleepAt < 0, () => SetSleep(0)));
-            foreach (int m in SleepSteps) { int n = m; menu.Items.Add(Item(n + T(" minutes| Minuten"), sleepAt >= 0 && sleepStep >= 0 && SleepSteps[sleepStep] == n, () => SetSleep(n))); }
+            menu.Items.Add(Pick("Off|Aus", sleepAt < 0, () => SetSleep(0)));
+            foreach (int m in SleepSteps) { int n = m; menu.Items.Add(Pick(n + T(" minutes| Minuten"), sleepAt >= 0 && sleepStep >= 0 && SleepSteps[sleepStep] == n, () => SetSleep(n))); }
             return menu;
         }
 
@@ -493,22 +493,22 @@ namespace RetroDeck
         {
             var menu = Item("Alarm clock|Wecker", AlarmWaits, null);
             menu.Items.Add(Item("Set the alarm (W)|Wecker stellen (W)", InAlarm(), () => { if (!InAlarm()) ToggleAlarmScreen(); }));
-            menu.Items.Add(Item(T("Alarm at |Wecken um ") + Alarm.Time(settings.AlarmTime), AlarmWaits, SwitchAlarm));
+            menu.Items.Add(Flip(T("Alarm at |Wecken um ") + Alarm.Time(settings.AlarmTime), AlarmWaits, SwitchAlarm));
             menu.Items.Add(new Separator());
             var days = Item("Days|Tage", false, null);
-            for (int i = 0; i < Alarm.Days.Length; i++) { int n = i; days.Items.Add(Item(Alarm.Days[i], settings.AlarmDays == i, () => { settings.AlarmDays = n; AlarmChanged(); })); }
+            for (int i = 0; i < Alarm.Days.Length; i++) { int n = i; days.Items.Add(Pick(Alarm.Days[i], settings.AlarmDays == i, () => { settings.AlarmDays = n; AlarmChanged(); })); }
             menu.Items.Add(days);
             var with = Item("Wake me with|Wecken mit", false, null);
             var all = AlarmStations();
-            for (int i = 0; i < all.Count; i++) { int n = i; with.Items.Add(Item(all[i].Name.Replace('|', ' ').Replace("_", "__"), settings.AlarmWith == 0 && AlarmStation.Url == all[i].Url, () => WakeWith(n, all))); }
+            for (int i = 0; i < all.Count; i++) { int n = i; with.Items.Add(Pick(all[i].Name.Replace('|', ' ').Replace("_", "__"), settings.AlarmWith == 0 && AlarmStation.Url == all[i].Url, () => WakeWith(n, all))); }
             if (all.Count > 0) with.Items.Add(new Separator());
-            with.Items.Add(Item("My music|Eigene Musik", settings.AlarmWith == 1, () => WakeWith(all.Count, all)));
-            with.Items.Add(Item("Tone|Weckton", settings.AlarmWith == 2, () => WakeWith(all.Count + 1, all)));
+            with.Items.Add(Pick("My music|Eigene Musik", settings.AlarmWith == 1, () => WakeWith(all.Count, all)));
+            with.Items.Add(Pick("Tone|Weckton", settings.AlarmWith == 2, () => WakeWith(all.Count + 1, all)));
             menu.Items.Add(with);
             var loud = Item("Volume|Lautstärke", false, null);
-            foreach (int v in Loudness) { int n = v; loud.Items.Add(Item(n + " %", settings.AlarmVolume == n, () => { settings.AlarmVolume = n; settings.Save(); })); }
+            foreach (int v in Loudness) { int n = v; loud.Items.Add(Pick(n + " %", settings.AlarmVolume == n, () => { settings.AlarmVolume = n; settings.Save(); })); }
             menu.Items.Add(loud);
-            menu.Items.Add(Item("Wake the PC from standby|PC aus dem Standby wecken", settings.AlarmWake, () => { settings.AlarmWake = !settings.AlarmWake; PlanWake(); settings.Save(); }));
+            menu.Items.Add(Flip("Wake the PC from standby|PC aus dem Standby wecken", settings.AlarmWake, () => { settings.AlarmWake = !settings.AlarmWake; PlanWake(); settings.Save(); }));
             return menu;
         }
     }

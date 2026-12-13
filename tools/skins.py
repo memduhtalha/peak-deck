@@ -3,7 +3,8 @@
 # Writes assets/<name>.png and assets/<name>-down.png (all keys pressed).
 import sys
 import numpy as np
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, zoom
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, zoom, map_coordinates
+from scipy.spatial import cKDTree
 import faceplate as F
 X, Y, K, W, H = F.X, F.Y, F.K, F.W, F.H
 cover, ramp, smooth, box, disc = F.cover, F.ramp, F.smooth, F.box, F.disc
@@ -27,6 +28,7 @@ METAL = {
     'gold': [(0, (.05, .025, 0)), (.3, (.36, .215, .055)), (.6, (.80, .57, .21)), (.85, (1, .85, .48)), (1.1, (1, .98, .85))],
     'champagne': [(0, (.04, .032, .025)), (.3, (.32, .27, .21)), (.6, (.70, .62, .50)), (.85, (.94, .88, .77)), (1.1, (1, .98, .93))],
     'rose': [(0, (.05, .02, .02)), (.3, (.38, .22, .18)), (.6, (.79, .55, .47)), (.85, (1, .82, .74)), (1.1, (1, .97, .94))],
+    'copper': [(0, (.045, .016, .008)), (.3, (.34, .145, .075)), (.6, (.76, .40, .25)), (.85, (.98, .67, .50)), (1.1, (1, .92, .84))],
     'black': [(0, (.015, .015, .02)), (.4, (.055, .057, .063)), (.75, (.20, .205, .22)), (1.1, (.62, .63, .66))],
 }
 
@@ -126,6 +128,131 @@ def red():
     return rgb + (flake * 0.26 * np.clip(t, .2, 1))[..., None] * np.array([1.0, .42, .34]) + (0.16 * lacquer())[..., None] * np.array([1, .93, .92])
 
 
+def flakes(seed):
+    f = gaussian_filter(np.random.default_rng(seed).normal(0, 1, (H * K, W * K)).astype(np.float32), 0.55)
+    return np.clip(f / f.std() - 1.5, 0, 2.2)
+
+
+def coat(stops, glitter, seed):    # metallic paint under clear varnish, like the red one
+    t = room(12)
+    inside = box(*F.BODY, 178, 138, 0.055) - 17
+    tone = (0.14 + 0.85 * (t - 0.30)) * (0.55 + 0.45 * smooth(0, 70, inside)) + 0.06
+    return colours(tone, stops) + (flakes(seed) * 0.26 * np.clip(t, .2, 1))[..., None] * np.array(glitter) + (0.16 * lacquer())[..., None]
+
+
+def blue():
+    return coat([(0, (.0, .008, .05)), (.25, (.004, .035, .16)), (.5, (.012, .10, .37)), (.8, (.07, .27, .70)), (1.1, (.36, .60, 1))], [.45, .68, 1.0], 41)
+
+
+def green():
+    return coat([(0, (.0, .022, .012)), (.25, (.004, .075, .040)), (.5, (.010, .175, .095)), (.8, (.06, .36, .20)), (1.1, (.34, .68, .48))], [.55, .90, .62], 43)
+
+
+def chameleon():                   # the paint changes its colour with the angle of the light
+    t = room(12)
+    n = 0.52 + 0.46 * np.sin(U * 2.5 + V * 1.15 + 0.9 * t - 0.5) + 0.03 * noise(160, 70, 51)
+    wheel = colours(n, [(0, (.02, .52, .56)), (.28, (.05, .27, .70)), (.52, (.24, .12, .70)), (.76, (.54, .08, .56)), (1.05, (.80, .20, .32))])
+    tone = 0.10 + 1.15 * np.clip(t - 0.22, 0, 1)
+    bits = flakes(53)
+    return wheel * tone[..., None] + (bits * 0.22 * np.clip(t, .2, 1))[..., None] * (0.4 + 0.8 * wheel) + (0.16 * lacquer())[..., None]
+
+
+def brushed(seed, long_):
+    g = np.random.default_rng(seed).normal(0, 1, (H * K, W * K)).astype(np.float32)
+    b = gaussian_filter1d(g, long_, axis=1) + 0.5 * gaussian_filter1d(g[::-1], long_ / 4, axis=1)
+    return b / b.std()
+
+
+def copper():
+    s_ = U + 0.10 * V
+    sheen = 0.40 + 0.36 * np.exp(-((s_ + 0.45) / 0.24) ** 2) + 0.34 * np.exp(-((s_ - 0.42) / 0.22) ** 2) + 0.24 * np.exp(-((s_ - 0.97) / 0.08) ** 2)
+    t = sheen + 0.10 * smooth(0.9, -0.9, V) + brushed(61, 100) * 0.042 + 0.10 * (room(8) - 0.6)
+    age = np.clip(0.55 * noise(260, 90, 62) + 0.45 * noise(70, 30, 63) - 1.0, 0, 1.4)       # a breath of darker, older copper
+    return colours(t, METAL['copper']) * (1 - 0.22 * age)[..., None]
+
+
+def bent(field, strength, seed):   # the same field, flowing
+    a, b = noise(260, 150, seed), noise(230, 140, seed + 1)
+    yy, xx = np.mgrid[0:H * K, 0:W * K].astype(np.float32)
+    return map_coordinates(field, [yy + a * strength * K, xx + b * strength * K], order=1, mode='reflect')
+
+
+def veins(sx, sy, seed, width, lean):
+    f = bent(noise(sx, sy, seed) + lean * (U * 1.5 + V), 26, seed + 100)
+    gy, gx = np.gradient(f)
+    away = np.abs(np.mod(f + 0.5, 1.0) - 0.5) / np.maximum(np.hypot(gx, gy), 1e-4) / K      # how far to the nearest vein
+    strong = np.clip(0.5 + 0.6 * noise(130, 90, seed + 7), 0, 1.2)
+    return np.exp(-(away / (width * (0.35 + strong))) ** 1.3) * strong
+
+
+def marble():
+    cloud = noise(330, 150, 71) * 0.5 + noise(110, 60, 72) * 0.3 + noise(36, 22, 73) * 0.2
+    grey, thin, gold_ = veins(300, 170, 74, 2.6, 1.3), veins(130, 90, 75, 0.8, 1.2), veins(420, 260, 76, 1.3, 1.6)
+    haze = gaussian_filter(grey, 9 * K)
+    v = 0.865 + 0.035 * cloud - 0.30 * haze - 0.24 * grey - 0.13 * thin + 0.10 * (room(12) - 0.6)
+    rgb = v[..., None] * np.array([1.0, .99, .975])
+    rgb = rgb * (1 - 0.85 * np.clip(gold_, 0, 1))[..., None] + np.array([.72, .53, .25]) * (0.85 * np.clip(gold_, 0, 1) * (0.75 + 0.4 * room(6)))[..., None]
+    return np.clip(rgb, 0, .985) + (0.10 * lacquer())[..., None]
+
+
+def nero():
+    cloud = noise(260, 120, 81)
+    white, thin, gold_ = veins(330, 190, 84, 1.5, 1.4), veins(150, 100, 85, 0.55, 1.3), veins(400, 230, 86, 1.9, 1.6)
+    base = 0.030 + 0.010 * cloud + 0.035 * room(8)
+    rgb = base[..., None] * np.array([1, 1.01, 1.06]) + (0.42 * white + 0.22 * thin + 0.05 * gaussian_filter(white, 7 * K))[..., None] * np.array([.95, .95, .97])
+    g_ = np.clip(gold_, 0, 1)
+    rgb = rgb * (1 - 0.9 * g_)[..., None] + np.array([.86, .62, .26]) * (0.9 * g_ * (0.6 + 0.6 * room(6)))[..., None]
+    return rgb + (0.17 * lacquer())[..., None]
+
+
+def around(d, at):                 # the way along the edge, at this distance from it
+    cx, cy = W / 2, H / 2
+    turn = np.linspace(-np.pi, np.pi, 3600)
+    far = np.linspace(0, np.hypot(W, H) / 2, 2400)
+    px, py = cx + np.cos(turn)[:, None] * far, cy + np.sin(turn)[:, None] * far
+    inside = map_coordinates(d, [py * K, px * K], order=1, mode='constant', cval=-99) > at
+    last = far[np.maximum(0, inside.shape[1] - 1 - np.argmax(inside[:, ::-1], axis=1))]
+    x, y = cx + np.cos(turn) * last, cy + np.sin(turn) * last
+    way = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+    return np.interp(np.arctan2(Y - cy, X - cx), turn, way).astype(np.float32), way[-1]
+
+
+def leather():
+    g = np.random.default_rng(91)
+    n = int(W * H / 22)
+    tree = cKDTree(np.column_stack([g.random(n) * W, g.random(n) * H]))
+    near, _ = tree.query(np.column_stack([X.ravel(), Y.ravel()]), k=2, workers=-1)
+    gap = (near[:, 1] - near[:, 0]).reshape(X.shape).astype(np.float32)          # folds between small cushions
+    h = smooth(0, 2.3, gap) * 1.0 + 0.35 * noise(16, 12, 92) + 0.10 * noise(3, 3, 93)
+    nx, ny, _ = F.slope(gaussian_filter(h, 0.9))
+    tone = 0.52 + 0.10 * noise(300, 130, 94) - 0.55 * ny * 0.5 - 0.10 * nx + 0.10 * smooth(0, 1.6, gap) + 0.30 * (room(26) - 0.6)
+    d = box(*F.BODY, 178, 138, 0.055) - 17
+    if W > 1000:                   # a seam along the edge
+        at = 11.0
+        tone = tone - 0.20 * np.exp(-((d - at) / 3.2) ** 2) + 0.10 * np.exp(-((d - at - 7) / 4) ** 2)
+        way, all_ = around(d, at)
+        step = all_ / round(all_ / 11.0)
+        part = np.mod(way, step) / step
+        mid = (part - 0.5) * step
+        thread = np.clip(1.6 - np.hypot(np.maximum(np.abs(mid) - 2.7, 0), d - at), 0, 1)
+        hole = np.clip(1.7 - np.hypot(np.abs(mid) - 4.9, d - at), 0, 1)
+    rgb = colours(tone, [(0, (.07, .024, .010)), (.3, (.27, .115, .045)), (.55, (.50, .245, .105)), (.8, (.70, .40, .20)), (1.1, (.92, .66, .42))])
+    if W > 1000:
+        rgb = rgb * (1 - 0.75 * hole)[..., None]
+        shade = 0.72 + 0.28 * np.sin((d - at) * 1.0 + 1.2)
+        rgb = rgb * (1 - thread)[..., None] + np.array([.93, .84, .66]) * (thread * shade)[..., None]
+    return rgb
+
+
+def damascus():                    # folded steel: layers, forged and etched
+    f = bent(Y / 7.5 + 1.9 * noise(150, 70, 95) + 0.8 * noise(52, 30, 96) + X / 600.0, 12, 97)
+    wave, fine = 0.5 + 0.5 * np.sin(2 * np.pi * f), 0.5 + 0.5 * np.sin(2 * np.pi * f * 2 + 1.4 * noise(90, 40, 98))
+    line = smooth(0.12, 0.90, 0.62 * wave + 0.38 * fine)
+    depth = 0.45 + 0.35 * np.clip(0.5 + 0.5 * noise(240, 110, 93), 0, 1)        # some places are etched deeper
+    t = (0.335 - 0.21 * depth * (1 - line)) * (0.42 + 0.80 * room(14)) + brushed(99, 26) * 0.010 + 0.07 * lacquer()
+    return np.dstack([t * .97, t * 1.0, t * 1.05])
+
+
 # front, metal of bars and knob, key caps, lettering (lit = a window, lit from behind in the colour of the display)
 SKINS = {
     'carbon': (carbon, 'black', 'ink', 'lit'),
@@ -134,6 +261,14 @@ SKINS = {
     'piano': (piano, 'silver', 'ink', 'white'),
     'pearl': (pearl, 'rose', 'pearl', 'dark'),
     'red': (red, 'silver', 'silver', 'dark'),
+    'blue': (blue, 'silver', 'silver', 'dark'),
+    'green': (green, 'champagne', 'champagne', 'dark'),
+    'chameleon': (chameleon, 'silver', 'ink', 'white'),
+    'copper': (copper, 'copper', 'copper', 'dark'),
+    'marble': (marble, 'gold', 'pearl', 'dark'),
+    'nero': (nero, 'gold', 'ink', 'white'),
+    'leather': (leather, 'champagne', 'champagne', 'dark'),
+    'damascus': (damascus, 'black', 'ink', 'lit'),
 }
 CAP = dict(METAL)
 CAP['ink'] = [(0, (.006, .006, .009)), (.65, (.022, .023, .028)), (.85, (.060, .062, .070)), (1.02, (.24, .245, .26)), (1.2, (.5, .5, .52))]

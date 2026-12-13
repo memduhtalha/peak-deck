@@ -12,7 +12,11 @@ und einem Lautstärkeregler.
 
 ![Gehäuse in Rauchchrom](docs/screenshot-dark.png)
 
+![Menü auf dem Display](docs/menu.gif)
+
 ![Acht Gehäuse](docs/housings.png)
+
+![Acht weitere Gehäuse](docs/housings-2.png)
 
 ![PEAK-Filme](docs/films.gif)
 
@@ -34,7 +38,8 @@ und einem Lautstärkeregler.
 - Landschaften aus Musik (`J`): Alpen, Vulkan, Wüste, Sturmsee, Polarlicht, Palmenstrand, Wasserfälle, Mondbasis, Fuji, Gewitter, Drachenburg oder eine Rundreise durch alle
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
 - PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
-- Acht Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe
+- Ein richtiges Menü auf dem Display mit sieben Kategorien (Radio, Musik, Klang, Anzeige, Design, Zeit, System); Gehäuse und Farben siehst du schon beim Blättern
+- 16 Gehäuse (Menü: *Design*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic, Mitternachtsblau, Racing-Grün, Chamäleon-Lack, Kupfer, weißer und schwarzer Marmor, Leder, Damaststahl; bei Rauchchrom, Carbon und Damaststahl leuchten die Tasten in der Displayfarbe
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
 - Reißt die Verbindung ab, spielt das Radio ohne Lücke weiter
@@ -48,7 +53,7 @@ und einem Lautstärkeregler.
 - Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
 - Alles bewegt sich im Takt: Palmen, Laternen, Leuchtturm, Fische und Sterne
 - Der Songtitel kommt in den Animationen immer wieder ins Bild, jedes Mal mit einer anderen Bewegung
-- 16 Farben, drei davon in Bewegung (Polarlicht, Regenbogen, Tanzfläche), Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
+- 28 Farben, fünf davon in Bewegung (Polarlicht, Regenbogen, Tanzfläche, langsamer Farbwechsel, Lava), dazu eine selbst gemischte, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
 - Aktualisiert sich selbst über GitHub-Releases
 
 ## Bilder
@@ -141,6 +146,7 @@ C#-Compiler, der in Windows steckt.
 | `H` | Welcher Song läuft im Radio? |
 | `Q`, `Rücktaste` | Radio: diesen Song von vorn, zurück zu Live |
 | `Umschalt` + `←`, `→` | 10 Sekunden zurück oder vor |
+| `Tab` | Menü auf dem Display |
 | `D`, `C` | Anzeigemodus, Farbe |
 | `I` | Songtitel in den Animationen: alle 20 (Standard), 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
 | `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PeakDeck) |
@@ -153,7 +159,8 @@ Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VI
 Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` öffnet
 den Equalizer, gehalten wechselt es die Voreinstellung.
 
-Alle Einstellungen findest du per Rechtsklick auf das Radio oder mit `MENU`.
+Mit `MENU` oder `Tab` öffnest du das Menü auf dem Display. Blättern mit Drehknopf, Mausrad, Pfeiltasten oder Maus,
+auswählen mit Druck auf den Knopf, `Enter` oder Klick, zurück mit `MENU` oder `Esc`. Ein Rechtsklick auf das Radio zeigt dieselben Punkte als Schnellmenü.
 Das Radio startet auf Deutsch, Englisch stellst du unter *Language / Sprache* ein.
 
 ## Eigene Musik

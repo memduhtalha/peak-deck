@@ -142,6 +142,8 @@ namespace RetroDeck
         {
             if (theme.Flow == 1) return new Theme(theme.Name, Hue(148 + 34 * Math.Sin(t * 0.23), 0.62, 1), Hue(205 + 78 * Math.Sin(t * 0.14 + 1), 0.72, 1), 0xFF5AA8);
             if (theme.Flow == 2) return new Theme(theme.Name, Hue(t * 10, 0.62, 1), Hue(t * 10 + 60, 0.78, 1), Hue(t * 10 + 200, 0.7, 1));
+            if (theme.Flow == 4) return new Theme(theme.Name, Hue(t * 1.5 + 200, 0.58, 1), Hue(t * 1.5 + 222, 0.76, 1), Hue(t * 1.5 + 20, 0.75, 1));
+            if (theme.Flow == 5) return new Theme(theme.Name, Hue(34 + 10 * Math.Sin(t * 0.9) + 6 * Math.Sin(t * 2.3), 0.78, 1), Hue(6 + 8 * Math.Sin(t * 0.6 + 2), 0.92, 0.86 + 0.14 * Math.Sin(t * 1.7)), 0xFFE87C);
             flowHue += (200 + t * 2 + a.Beats * 17 - flowHue) * (flowHue == 0 ? 1 : 0.3);
             return new Theme(theme.Name, Hue(flowHue, 0.58, 1), Hue(flowHue + 42, 0.80, 1), Hue(flowHue + 170, 0.72, 1));
         }

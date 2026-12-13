@@ -11,7 +11,11 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 
 ![Smoked chrome housing](docs/screenshot-dark.png)
 
+![Menu on the display](docs/menu.gif)
+
 ![Eight housings](docs/housings.png)
+
+![Eight more housings](docs/housings-2.png)
 
 ![PEAK films](docs/films.gif)
 
@@ -33,7 +37,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Landscapes made of music (`J`): Alps, volcano, desert, stormy sea, northern lights, palm beach, waterfalls, moon base, Mount Fuji, thunderstorm, dragon castle, or a round trip through all of them
 - Cities at night: Istanbul, New York, Tokyo, Paris, London, Berlin, or a world tour through all of them
 - PEAK films: four short stories around the summit (a climb with a flag at the top, a ski run ahead of an avalanche, an eagle, a night drive over the pass); they also start by themselves after three minutes without music (menu: *Films in pauses*)
-- Eight housings (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color
+- A real menu on the display with seven categories (radio, music, sound, display, design, time, system); housings and colors are shown live while you browse
+- Sixteen housings (menu: *Design*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic, midnight blue, racing green, chameleon paint, copper, white and black marble, leather, Damascus steel; smoked chrome, carbon and Damascus steel light their keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites; a lost connection is joined again without a gap
 - Soft change of stations: the old one plays on until the new one is heard, then they cross
@@ -45,7 +50,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
 - Everything moves with the beat: palms, street lamps, lighthouse, fish and stars
 - The song title comes back over the visualizers every now and then, each time with another movement
-- Sixteen color themes, three of them in motion (northern lights, rainbow, dance floor), nine start and nine end animations about the summit and the eagle, smooth up to 180+ fps
+- 28 color themes, five of them in motion (northern lights, rainbow, dance floor, slow color change, lava), plus your own mixed color, nine start and nine end animations about the summit and the eagle, smooth up to 180+ fps
 - Updates itself from GitHub releases
 
 ## Screenshots
@@ -138,6 +143,7 @@ compiler that comes with Windows.
 | `H` | Which song is on the radio? |
 | `Q`, `Backspace` | Radio: this song from the beginning, back to live |
 | `Shift` + `←`, `→` | 10 seconds back or forward |
+| `Tab` | Menu on the display |
 | `D`, `C` | Display mode, color |
 | `I` | Song title over the visualizers: every 20 (standard), 45 or 90 seconds, for new songs only, always, never |
 | `Home` | Standard screen: the song with its spectrum (PeakDeck starts with it) |
@@ -150,7 +156,8 @@ On the radio itself: turn the knob for volume and press it to mute. `VIS` shows 
 hold it for another style of the same one (for example whales instead of dolphins). `EQ` opens the
 equalizer, hold it for the next preset.
 
-Right-click the radio or press `MENU` for all settings. The interface starts in
+Press `MENU` or `Tab` for the menu on the display. Turn the knob, use the mouse wheel, the arrow keys or simply the mouse;
+press the knob, `Enter` or click to choose, `MENU` or `Esc` to go back. A right-click on the radio opens the same entries as a quick menu. The interface starts in
 German; switch it to English under *Language / Sprache*.
 
 ## Your own music

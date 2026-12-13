@@ -36,7 +36,30 @@ namespace RetroDeck
             new Theme("Vaporwave", 0x6FF2FF, 0xFF5FD2, 0xFFE45C),
             new Theme("Northern lights|Polarlicht", 0x6CFFB4, 0x5C8CFF, 0xFF5AA8) { Flow = 1 },
             new Theme("Rainbow|Regenbogen", 0xFF8C5C, 0xC8FF4A, 0x5C9CFF) { Flow = 2 },
-            new Theme("Dance floor (with the beat)|Tanzfläche (im Takt)", 0x6ED8FF, 0x5C6CFF, 0xFF9C4A) { Flow = 3 } };
+            new Theme("Dance floor (with the beat)|Tanzfläche (im Takt)", 0x6ED8FF, 0x5C6CFF, 0xFF9C4A) { Flow = 3 },
+            new Theme("Warm white (bulb)|Warmweiß (Glühlampe)", 0xFFF0D0, 0xFFC27A, 0xFF4438),
+            new Theme("Polar white|Polarweiß", 0xF4FAFF, 0xBFD8FF, 0x3FA0FF),
+            new Theme("Deep sea|Tiefsee", 0x3FA8FF, 0x2440FF, 0x40FFC8),
+            new Theme("Mint", 0xC8FFE4, 0x5CE8C0, 0xFF6A8C),
+            new Theme("Lavender|Lavendel", 0xEAD6FF, 0xB08CF8, 0xFFB45C),
+            new Theme("Coral|Koralle", 0xFFB49C, 0xFF6A6A, 0x4FE0E8),
+            new Theme("Copper glow|Kupferglut", 0xFFB27C, 0xE0603C, 0x6CD8FF),
+            new Theme("Cherry blossom|Kirschblüte", 0xFFDCE8, 0xFF90B8, 0x8CFFB0),
+            new Theme("Lemon and lime|Zitrone und Limette", 0xFFF45C, 0x8CF03C, 0xFF5C3C),
+            new Theme("Cyberpunk", 0xFFF03C, 0xFF2C9C, 0x3CF0FF),
+            new Theme("Slow color change|Langsamer Farbwechsel", 0x6ED8FF, 0x8A6CFF, 0xFF9C4A) { Flow = 4 },
+            new Theme("Lava", 0xFFB03C, 0xE01C10, 0xFFE87C) { Flow = 5 },
+            new Theme("My own color|Eigene Farbe", 0x6ED8FF, 0x3F9BFF, 0xFF4438) };
+        public static int Own { get { return Themes.Length - 1; } }
+
+        // The colour the user mixed: lighter at the top, a little further round the circle at the bottom.
+        public static void Mix(int hue, double rich)
+        {
+            Themes[Own].Top = Hue(hue, rich * 0.72, 1);
+            Themes[Own].Bottom = Hue(hue + 14, Math.Min(1, rich * 1.05), 1);
+            Themes[Own].Hot = Hue(hue + 175, 0.75, 1);
+        }
+
         static readonly double[] lift = Enumerable.Range(0, 256).Select(i => Math.Pow(i / 255.0, 0.65)).ToArray();
 
         // Every dot is written with one of three inks: the theme colour, silver like the faceplate, or hot.
@@ -87,7 +110,7 @@ namespace RetroDeck
             {'0',"0E11131519110E"},{'1',"040C040404040E"},{'2',"0E11010204081F"},{'3',"1F02040201110E"},{'4',"02060A121F0202"},{'5',"1F101E0101110E"},
             {'6',"0608101E11110E"},{'7',"1F010204080808"},{'8',"0E11110E11110E"},{'9',"0E11110F01020C"},{'.',"0000000000000C"},{',',"00000000000408"},
             {'-',"0000000E000000"},{'+',"0004041F040400"},{'/',"01010204081010"},{':',"00040000000400"},{'*',"00150E1F0E1500"},{'(',"02040808080402"},
-            {')',"08040202020408"},{'!',"04040404040004"},{'?',"0E110102040004"},{'&',"0C12140815120D"},{'\'',"04040800000000"},{'_',"0000000000001F"} };
+            {')',"08040202020408"},{'!',"04040404040004"},{'?',"0E110102040004"},{'&',"0C12140815120D"},{'\'',"04040800000000"},{'_',"0000000000001F"},{'%',"18190204081303"},{'°',"06090906000000"} };
 
         static readonly Dictionary<char, string> Font5 = new Dictionary<char, string> {
             {'0',"75557"},{'1',"26227"},{'2',"71747"},{'3',"71717"},{'4',"55711"},{'5',"74717"},{'6',"74757"},{'7',"71111"},{'8',"75757"},{'9',"75717"},
