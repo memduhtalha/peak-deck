@@ -52,7 +52,7 @@ namespace RetroDeck
         void FilmTitle(int film, double s)
         {
             double show = Math.Min(Ease((s - 0.8) / 0.5), 1 - Ease((s - 4.1) / 0.5));
-            if (show <= 0.02) return;
+            if (show < 0.2) return;
             string name = Lang.T(FilmStyles[film]).ToUpperInvariant();
             var m = Text(name, 18, true);
             for (int size = 16; m.W > 146 && size > 9; size--) m = Text(name, size, true);
@@ -63,12 +63,14 @@ namespace RetroDeck
         }
 
         // Darkens the picture around letters; k = 1 makes it black there.
-        void Dim(Mask m, int x, int y, int wide, double k)
+        void Dim(Mask m, int x, int y, int wide, double k) { Dim(m, x, y, wide, k, W); }
+
+        void Dim(Mask m, int x, int y, int wide, double k, int right)
         {
             for (int j = -wide; j < m.H + wide; j++)
                 for (int i = -wide; i < m.W + wide; i++)
                 {
-                    if (x + i < 0 || x + i >= W || y + j < 0 || y + j >= H) continue;
+                    if (x + i < 0 || x + i >= right || y + j < 0 || y + j >= H) continue;
                     bool near = false;
                     for (int b = Math.Max(0, j - wide); b <= Math.Min(m.H - 1, j + wide) && !near; b++)
                         for (int a = Math.Max(0, i - wide); a <= Math.Min(m.W - 1, i + wide) && !near; a++) near = m.Bits[b * m.W + a];

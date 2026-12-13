@@ -34,6 +34,7 @@ namespace RetroDeck
         public int RadioVolume = 50;
         public int AlarmTime = 7 * 60, AlarmDays, AlarmWith, AlarmVolume = 55;      // minutes after midnight; with 0 = station, 1 = my music, 2 = tone
         public bool AlarmOn, AlarmWake = true, Ear = true;
+        public int Rest = 3;       // minutes without music until the films start, 0 = never
         public int Titles;          // 0, 3, 4 = every 20, 45, 90 seconds, 5 = only for a new song, 1 = always, 2 = never
 
         static string File
@@ -79,6 +80,7 @@ namespace RetroDeck
                     if (p[0] == "top") s.Top = v != 0;
                     if (p[0] == "glow") s.Glow = v != 0;
                     if (p[0] == "titles") s.Titles = Math.Max(0, Math.Min(5, v));
+                    if (p[0] == "rest") s.Rest = Math.Max(0, Math.Min(60, v));
                     if (p[0] == "fps") s.Fps = v;
                     if (p[0] == "style") s.Styles[0] = s.Styles[2] = s.Styles[3] = Math.Max(0, v);       // up to 1.0.0
                     for (int i = 0; i < s.Styles.Length; i++) if (p[0] == "style" + i) s.Styles[i] = Math.Max(0, v);
@@ -107,7 +109,7 @@ namespace RetroDeck
                 System.IO.File.WriteAllLines(File, new[] {
                     "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
-                    "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
+                    "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
             }
             catch (IOException) { }
@@ -584,6 +586,7 @@ namespace RetroDeck
                 Select(firstRow + row - selected);
                 if (InLib()) PlayLib(Keyboard.Modifiers == ModifierKeys.Shift); else PlaySelected();
             };
+            screen.PreviewMouseLeftButtonDown += (s, e) => { if (woken) e.Handled = true; };        // what lies under the film was not meant
             screen.MouseMove += (s, e) => { if (eqDrag && InEq()) EqMouse(0, e.GetPosition(screen).Y / Dot, false); };
             screen.MouseLeftButtonUp += (s, e) => { eqDrag = false; screen.ReleaseMouseCapture(); };
             screen.MouseWheel += (s, e) => {
@@ -824,6 +827,9 @@ namespace RetroDeck
             MouseRightButtonUp += (s, e) => OpenMenu();
             MouseWheel += (s, e) => Turn(e.Delta > 0 ? 0.02f : -0.02f);
             KeyDown += OnKey;
+            PreviewKeyDown += (s, e) => StopRest();
+            PreviewMouseWheel += (s, e) => StopRest();
+            PreviewMouseDown += (s, e) => woken = StopRest();
             TextInput += OnText;
             Closed += (s, e) => {
                 EndNight();
@@ -1504,6 +1510,9 @@ namespace RetroDeck
             foreach (int i in Oel.TitleOrder) { int n = i; titles.Items.Add(Item(Oel.TitleNames[i], settings.Titles == i, () => settings.Titles = n)); }
             menu.Items.Add(titles);
             menu.Items.Add(Item("Switch visualizers automatically|Animationen automatisch wechseln", settings.Auto, ToggleAuto));
+            var rest = Item("Films in pauses|Filme in Pausen", false, null);
+            foreach (int m in new[] { 0, 1, 3, 10 }) { int n = m; rest.Items.Add(Item(n == 0 ? "Off|Aus" : n == 1 ? "After 1 minute without music|Nach 1 Minute ohne Musik" : "After " + n + " minutes without music|Nach " + n + " Minuten ohne Musik", settings.Rest == n, () => { settings.Rest = n; settings.Save(); })); }
+            menu.Items.Add(rest);
             menu.Items.Add(Item("Glow|Leuchteffekt (Glow)", settings.Glow, ToggleGlow));
             menu.Items.Add(Item("Knob controls the player (otherwise Windows)|Drehknopf regelt den Player (sonst Windows)", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
             menu.Items.Add(Item("Visualizers react to all PC sound|Anzeigen reagieren auf allen PC-Ton", settings.AllSound, () => settings.AllSound = !settings.AllSound));
@@ -1594,6 +1603,34 @@ namespace RetroDeck
             e.Handled = true;
         }
 
+        // ---------- films while nothing plays ----------
+        double quietFrom;               // since when there is no music and no hand on the radio
+        bool woken;                     // this click ended a film
+        bool resting;                   // a film covers the display; the settings stay as they are
+
+        void FollowRest(double t)
+        {
+            var track = Source_;
+            bool busy = (track != null && track.Playing) || analyzer.Energy > 0.03 || ringing || asleep || sleepAt >= 0 || closingAt >= 0 || previewAt >= 0 && t - previewAt < Oel.OutroLength || t - bootAt < Oel.IntroLength
+                || searching || (openMenu != null && openMenu.IsOpen) || WindowState == WindowState.Minimized || (settings.View != View.Info && settings.View != View.Movie);
+            if (busy || settings.Rest == 0) { StopRest(); return; }
+            if (resting || t - quietFrom < settings.Rest * 60) return;
+            resting = true;
+            oel.Wipe();
+        }
+
+        // Music, a key or the mouse: the display is back at once.
+        bool StopRest()
+        {
+            double t = clock.Elapsed.TotalSeconds;
+            quietFrom = t;
+            if (!resting) return false;
+            resting = false;
+            sceneSince = t; filmsSeen = oel.FilmsDone;
+            oel.Wipe();
+            return true;
+        }
+
         // ---------- the loop ----------
         void OnRender(object sender, EventArgs e)
         {
@@ -1669,7 +1706,8 @@ namespace RetroDeck
             if (track != null) oel.SetCover(track.Cover, track.CoverId);
             else oel.SetCover(null, 0);
 
-            if (settings.Auto && settings.View == View.Movie && (settings.Scene == Scene.Films ? oel.FilmsDone != filmsSeen : t - sceneSince > 22))
+            FollowRest(t);
+            if (!resting && settings.Auto && settings.View == View.Movie && (settings.Scene == Scene.Films ? oel.FilmsDone != filmsSeen : t - sceneSince > 22))
             {
                 sceneSince = t; filmsSeen = oel.FilmsDone;
                 if (settings.Scene == Scene.Clips) { clips.Open(clips.Index + 1); settings.Clip = clips.Index; }
@@ -1694,6 +1732,7 @@ namespace RetroDeck
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",
                 Queue = ActiveList(), Header = radio.On ? "STATIONS|SENDER" : music.On ? "MY MUSIC|EIGENE MUSIK" : InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : ListQuery) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince };
+            if (resting) { picture.Scene = Scene.Films; picture.View = View.Movie; picture.Style = 0; picture.Titles = 2; }
             FillNight(picture);
             FlowColor(t);
             Draw(picture);

@@ -27,7 +27,7 @@ und einem Lautstärkeregler.
 - Drehknopf für die Lautstärke des Players
 - Visualisierungen, die nur den Player hören: zehn Spektrum-Stile, VU-Meter, Oszilloskop, Filme
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
-- PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass)
+- PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
 - Acht Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
@@ -35,7 +35,7 @@ und einem Lautstärkeregler.
 - Türkische Songtitel mit den richtigen Buchstaben, auch wenn der Sender sie ohne schickt
 - Tasten für Zufall und Wiederholen: für eigene Musik und für Player, die es erlauben
 - Songerkennung für Sender, die keinen Titel anzeigen (braucht einen eigenen AudD-Schlüssel)
-- Sechs Start- und sechs End-Animationen rund um den Gipfel
+- Neun Start- und neun End-Animationen rund um Gipfel und Adler
 - Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
 - Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
 - Alles bewegt sich im Takt: Palmen, Laternen, Leuchtturm, Fische und Sterne

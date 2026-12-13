@@ -26,7 +26,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Volume knob for the player's own volume
 - Visualizers that hear only the player: ten spectrum styles, VU meters, oscilloscope, films
 - Cities at night: Istanbul, New York, Tokyo, Paris, London, Berlin, or a world tour through all of them
-- PEAK films: four short stories around the summit (a climb with a flag at the top, a ski run ahead of an avalanche, an eagle, a night drive over the pass)
+- PEAK films: four short stories around the summit (a climb with a flag at the top, a ski run ahead of an avalanche, an eagle, a night drive over the pass); they also start by themselves after three minutes without music (menu: *Films in pauses*)
 - Eight housings (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites; a lost connection is joined again without a gap
@@ -37,7 +37,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
 - Everything moves with the beat: palms, street lamps, lighthouse, fish and stars
 - The song title comes back over the visualizers every now and then, each time with another movement
-- Sixteen color themes, three of them in motion (northern lights, rainbow, dance floor), six start and six end animations about the summit, smooth up to 180+ fps
+- Sixteen color themes, three of them in motion (northern lights, rainbow, dance floor), nine start and nine end animations about the summit and the eagle, smooth up to 180+ fps
 - Updates itself from GitHub releases
 
 ## Screenshots

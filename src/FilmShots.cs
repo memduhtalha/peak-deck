@@ -466,9 +466,16 @@ namespace RetroDeck
             Dusk(64, 0, 0.9);
             Place(middle, 60 - (int)(s * 3), 6, 0.45, 99, 1);
             double cry = Math.Max(0, Math.Sin(Part(s, 1.9, 1.2) * Math.PI)), cx = 108, cy = 28 - cry * 3;
+            EagleHeadAt(cx, cy, cry, s, s > 1.2 && s < 1.32);
+            if (cry > 0.2) for (int r = 0; r < 4; r++) { double far = 12 + r * 14 + s * 60 % 14; ink = Silver; for (int i = -16; i <= 16; i++) Dot((int)(cx + 40 + Math.Cos(i * 0.028) * far), (int)(cy + 6 + Math.Sin(i * 0.028) * far), (float)(cry * 0.8 * (1 - far / 80))); }
+            Blizzard(s, 30, 70, 10, 0.7f);
+        }
+
+        void EagleHeadAt(double cx, double cy, double cry, double s, bool wink)
+        {
             // neck and breast: rows of feathers in the wind
             for (int y = 8; y < H; y++)
-                for (int x = 40; x < 170; x++)
+                for (int x = Math.Max(0, (int)cx - 68); x < Math.Min(W, cx + 62); x++)
                 {
                     double dx = x - cx, dy = y - cy, head = Math.Sqrt(dx * dx + dy * dy * 1.15), back = cx - 19 - Math.Max(0, y - 30) * 1.05, front = cx + 15 + Math.Max(0, y - 40) * 0.85;
                     if (head > 21 && !(y > cy && x > back && x < front)) continue;
@@ -484,12 +491,9 @@ namespace RetroDeck
             Polygon(new[] { cx + 14, cx + 33, cx + 32, cx + 14 }, new[] { cy + 6, cy + 6 + drop, cy + 9 + drop, cy + 10 }, 0.6f);
             if (cry > 0.1) { ink = Hot; Polygon(new[] { cx + 15, cx + 30, cx + 28, cx + 15 }, new[] { cy + 5, cy + 5, cy + 5 + drop, cy + 7 }, 0.7f); }
             ink = Silver; Line(cx + 16, cy - 7, cx + 34, cy - 6, 1f); Line(cx + 34, cy - 6, cx + 43, cy + 2, 1f); Bone(cx + 23, cy - 2, cx + 26, cy - 2, 1.5, 0.05f);
-            bool wink = s > 1.2 && s < 1.32;
             ink = Hot; if (!wink) Ball(cx + 6, cy - 4, 4.2, 1f); ink = Silver;
             if (wink) Bone(cx + 2, cy - 4, cx + 10, cy - 4, 2, 0.5f); else { Ball(cx + 7, cy - 4, 2, 0.02f); Set((int)cx + 6, (int)cy - 6, 1f); }
             Bone(cx - 1, cy - 10, cx + 14, cy - 7, 2.4, 0.15f);      // the stern brow
-            if (cry > 0.2) for (int r = 0; r < 4; r++) { double far = 12 + r * 14 + s * 60 % 14; ink = Silver; for (int i = -16; i <= 16; i++) Dot((int)(cx + 40 + Math.Cos(i * 0.028) * far), (int)(cy + 6 + Math.Sin(i * 0.028) * far), (float)(cry * 0.8 * (1 - far / 80))); }
-            Blizzard(s, 30, 70, 10, 0.7f);
         }
 
         // From the side. flap: -1 wings down, 1 wings up.
@@ -540,20 +544,7 @@ namespace RetroDeck
             Heaven(s, an + 2.2, 0.08, 0.85, 0.15f);
             Land(s, 1, 50, 0);
             double ex = 128 + bank * 46, ey = 40 + Math.Sin(s * 1.7) * 2, flap = s % 3.2 < 1.7 ? Math.Sin(s * 7.5) * 0.45 : 0.10;      // some beats, then gliding
-            double c = Math.Cos(bank), n = Math.Sin(bank);
-            for (int q = -1; q <= 1; q += 2)
-            {
-                Func<double, double, double> wx = (a, b) => ex + (a * q * c - b * n), wy = (a, b) => ey + (a * q * n + b * c);
-                double u1 = -flap * 13, u2 = -flap * 30 - 2;
-                ink = Glow; Polygon(new[] { wx(2, -2), wx(18, u1 - 2), wx(43, u2), wx(38, u2 + 5), wx(19, u1 + 7), wx(2, 5) }, new[] { wy(2, -2), wy(18, u1 - 2), wy(43, u2), wy(38, u2 + 5), wy(19, u1 + 7), wy(2, 5) }, 0.45f);
-                ink = Silver; Bone(wx(2, -2), wy(2, -2), wx(18, u1 - 2), wy(18, u1 - 2), 2, 0.95f); Bone(wx(18, u1 - 2), wy(18, u1 - 2), wx(43, u2), wy(43, u2), 1.6, 0.95f);
-                for (int f = 0; f < 5; f++) Line(wx(36, u2 + 1), wy(36, u2 + 1), wx(45 - f * 2, u2 - 3 + f * 2.6), wy(45 - f * 2, u2 - 3 + f * 2.6), 0.9f);
-                for (int f = 0; f < 6; f++) Line(wx(5 + f * 5, u1 * f / 4.0), wy(5 + f * 5, u1 * f / 4.0), wx(4 + f * 5, u1 * f / 4.0 + 6), wy(4 + f * 5, u1 * f / 4.0 + 6), 0.25f);
-            }
-            ink = Silver; Polygon(new[] { ex - 2, ex + 2, ex + 7 - n * 12, ex - 7 - n * 12 }, new[] { ey + 4, ey + 4, ey + 14, ey + 14 }, 0.7f);
-            ink = Glow; Bone(ex, ey - 3, ex - n * 4, ey + 7, 6, 0.7f);
-            ink = Silver; Ball(ex + n * 3, ey - 5, 3, 1f);
-            ink = Glow;
+            EagleWide(ex, ey, 1, bank, flap, false);
         }
 
         // Low over the lake: one grab, one fish.

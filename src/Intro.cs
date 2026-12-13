@@ -7,8 +7,8 @@ namespace RetroDeck
     public partial class Oel
     {
         public const double IntroLength = 3.4, OutroLength = 3.6;
-        public static readonly string[] IntroNames = { "Summit|Gipfel", "Sunrise|Sonnenaufgang", "Tuning dial|Senderskala", "Ignition|Zündung", "The climb|Der Aufstieg", "System check|Systemstart" };
-        public static readonly string[] OutroNames = { "Sunset at the hut|Abend an der Hütte", "Drive home|Heimfahrt", "End of the tape|Band zu Ende", "Tube off|Röhre aus", "Snowfall|Schneefall", "Dial lights out|Skala aus" };
+        public static readonly string[] IntroNames = { "Summit|Gipfel", "Sunrise|Sonnenaufgang", "Tuning dial|Senderskala", "Ignition|Zündung", "The climb|Der Aufstieg", "System check|Systemstart", "Eagle landing|Adlerlandung", "Cry of the eagle|Adlerruf", "Wings|Schwingen" };
+        public static readonly string[] OutroNames = { "Sunset at the hut|Abend an der Hütte", "Drive home|Heimfahrt", "End of the tape|Band zu Ende", "Tube off|Röhre aus", "Snowfall|Schneefall", "Dial lights out|Skala aus", "The eagle flies home|Heimflug des Adlers", "Eye of the eagle|Adlerauge", "The feather|Die Feder" };
 
         static double Ease(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
         static double Part(double t, double from, double length) { return Math.Max(0, Math.Min(1, (t - from) / length)); }
@@ -55,6 +55,9 @@ namespace RetroDeck
             else if (style == 4) Ignition(t);
             else if (style == 5) Climb(t);
             else if (style == 6) SystemCheck(t);
+            else if (style == 7) EagleLanding(t);
+            else if (style == 8) EagleCry(t);
+            else if (style == 9) EagleWings(t);
             else Gipfel(t);
         }
 
@@ -371,6 +374,9 @@ namespace RetroDeck
             else if (style == 4) TubeOff(t);
             else if (style == 5) Snowfall(t);
             else if (style == 6) DialOff(t);
+            else if (style == 7) EagleLeaves(t);
+            else if (style == 8) EagleEye(t);
+            else if (style == 9) EagleFeather(t);
             else HutEvening(t);
             ink = Glow;
         }
