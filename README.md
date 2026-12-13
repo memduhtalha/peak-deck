@@ -11,6 +11,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 
 ![Smoked chrome housing](docs/screenshot-dark.png)
 
+![Eight housings](docs/housings.png)
+
 ![Equalizer](docs/screenshot-eq.png)
 
 ![Alarm clock](docs/screenshot-alarm.png)
@@ -21,7 +23,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Queue, search and recently played for Apple Music and Spotify
 - Volume knob for the player's own volume
 - Visualizers that hear only the player: ten spectrum styles, VU meters, oscilloscope, films
-- Silver or smoked chrome housing (menu: *Housing*), the dark one lights its keys in the display color
+- Cities at night: Istanbul, New York, Tokyo, Paris, London, Berlin, or a world tour through all of them
+- Eight housings (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites; a lost connection is joined again without a gap
 - Turkish song titles with their proper letters, even when the station sends them without
@@ -43,6 +46,18 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 | Peak | Ring |
 |---|---|
 | ![Peak](docs/screens/peak.png) | ![Ring](docs/screens/ring.png) |
+
+| Istanbul | New York |
+|---|---|
+| ![Istanbul](docs/screens/istanbul.png) | ![New York](docs/screens/newyork.png) |
+
+| Tokyo | Paris |
+|---|---|
+| ![Tokyo](docs/screens/tokyo.png) | ![Paris](docs/screens/paris.png) |
+
+| London | Berlin |
+|---|---|
+| ![London](docs/screens/london.png) | ![Berlin](docs/screens/berlin.png) |
 
 | Highway | Skyline drive |
 |---|---|
@@ -96,7 +111,7 @@ compiler that comes with Windows.
 
 | Key | Action |
 |---|---|
-| `1`-`8` | Visualizer (press again: full screen) |
+| `1`-`9` | Visualizer (press again: full screen); `9` are the cities |
 | `V` | Next style |
 | `Space`, `←`, `→` | Play / pause, previous, next |
 | Hold `←`, `→` or the skip buttons | Rewind, fast forward (gets faster) |
@@ -206,8 +221,8 @@ powershell -ExecutionPolicy Bypass -File Get-Clips.ps1
 
 ## Development
 
-Plain C# 5 in `src/`, built by `Start.bat build`. `tools/faceplate.py` renders the faceplate
-(Python with numpy, scipy, pillow). `PeakDeck.exe --snapshot <folder>` renders test pictures.
+Plain C# 5 in `src/`, built by `Start.bat build`. `tools/faceplate.py` renders the faceplate,
+`tools/skins.py` the other materials (Python with numpy, scipy, pillow). `PeakDeck.exe --snapshot <folder>` renders test pictures.
 
 To publish a new version: raise the number in `VERSION`, set `Repository` in `src/Updater.cs` if
 you forked, push, and create a GitHub release with the tag `v` + that number (for example `v1.1.0`).

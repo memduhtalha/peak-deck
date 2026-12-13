@@ -119,14 +119,14 @@ namespace RetroDeck
             var from = PresentationSource.FromVisual(this);
             double k = settings.Scale / 1000.0 * (from != null && from.CompositionTarget != null ? from.CompositionTarget.TransformToDevice.M11 : 1);
             if (k > 1.9) k = 2;                     // the originals
-            bool dark = settings.Dark;
+            var look = Finishes[settings.Finish];
             int w = (int)Math.Ceiling(DeckW * k), h = (int)Math.Ceiling(DeckH * k);
             Action work = () => {
-                var names = new[] { dark ? "dark.png" : "face.png", dark ? "dark-down.png" : "face-down.png", "glass.png", "letters.png" };
+                var names = new[] { look.File + ".png", look.File + "-down.png", "glass.png", "letters.png" };
                 var plates = new Plate[names.Length];
                 for (int i = 0; i < names.Length; i++)
                 {
-                    if (names[i] == "letters.png" && !dark) continue;
+                    if (names[i] == "letters.png" && !look.Lit) continue;
                     plates[i] = Plate.From(Picture(names[i]));
                     if (k < 2) plates[i] = plates[i].Shrink(k / 2, w, h);
                 }
@@ -165,9 +165,9 @@ namespace RetroDeck
         // The lit lettering of the dark housing, in the colour of the display.
         void PaintLetters()
         {
-            letters.Visibility = settings.Dark ? Visibility.Visible : Visibility.Hidden;
+            letters.Visibility = Finishes[settings.Finish].Lit ? Visibility.Visible : Visibility.Hidden;
             var shape = letterPlate;
-            if (!settings.Dark || shape == null) return;
+            if (!Finishes[settings.Finish].Lit || shape == null) return;
             var pixels = new byte[shape.Data.Length];
             var c = light.Color;
             for (int i = 0; i < pixels.Length; i += 4)

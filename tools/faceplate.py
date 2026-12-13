@@ -3,6 +3,7 @@
 # Writes assets/face.png, face-down.png (all keys pressed), glass.png and grip.png at twice the size,
 # and the same in smoked chrome: dark.png, dark-down.png, and letters.png with the lit lettering
 # (only its strength; the program gives it the colour of the display).
+# The housings in other materials come from skins.py.
 # The positions below must match BuildFaceplate() in src/Deck.cs.
 import os
 import numpy as np
@@ -96,6 +97,14 @@ class Picture:
 
     def light(self, amount):
         self.rgb = self.rgb + (amount * (self.a > 0))[..., None]
+
+    def only_keys(self):           # a picture of pressed keys needs nothing else: much smaller
+        near = np.zeros((H * K, W * K), bool)
+        for _, cx, cy, r in ROUND: near |= np.hypot(X - cx, Y - cy) < r + 9
+        for _, x0, y0, x1, y1 in PILLS: near |= (X > x0 - 9) & (X < x1 + 9) & (Y > y0 - 9) & (Y < y1 + 9)
+        self.rgb[~near] = 0
+        self.a[~near] = 0
+        return self
 
     def save(self, name):
         pixels = np.dstack([np.clip(self.rgb, 0, 1), np.clip(self.a, 0, 1)])
@@ -215,7 +224,10 @@ def window(p):
     # inner step the other way round: light falls on its lower half
     step = d - 13
     p.put(ramp((Y - BEZEL[1]) / (BEZEL[3] - BEZEL[1]), [(0, 0.05), (0.5, 0.16), (0.93, 0.55), (1, 0.8)]), cover(step))
-    g = d - 17
+    panel(p, d - 17)
+
+
+def panel(p, g):                   # behind the glass: black, with the logo and small lettering
     black = 0.022 + 0.05 * np.exp(-np.maximum(g, 0) / 12) * smooth(0.4, 1, (Y - 38) / 276)
     p.put(np.dstack([black, black * 1.06, black * 1.25]), cover(g))
     logo = Image.open(os.path.join(ASSETS, 'logo.png')).convert('RGBA')
@@ -333,11 +345,11 @@ def face(down):
 
 if __name__ == '__main__':
     face(False).save('face.png')
-    face(True).save('face-down.png')
+    face(True).only_keys().save('face-down.png')
     g = Picture(); glass(g); g.save('glass.png')
     grip()
     DARK = True
-    face(True).save('dark-down.png')
+    face(True).only_keys().save('dark-down.png')
     LIT[:] = 0                     # only the keys at rest
     face(False).save('dark.png')
     glow = np.clip(gaussian_filter(LIT, 4.5 * K / 2) * 1.2, 0, 1) * 0.42         # more glow makes small letters soft

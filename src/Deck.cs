@@ -21,13 +21,14 @@ namespace RetroDeck
     class Settings
     {
         public int Color, Scale, Opacity = 100, Clip, ClipFps = 16, Fps, Intro, Outro;
-        public readonly int[] Styles = new int[8];          // every animation remembers its own
+        public readonly int[] Styles = new int[9];          // every animation remembers its own
         public int Style { get { return Styles[(int)Scene]; } set { Styles[(int)Scene] = value; } }
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
-        public bool Auto, Top, Glow = true, Click = true, German = true, Radio, Music, Dark, EqOn = true;
+        public int Finish;                                 // the housing, see Finishes
+        public bool Auto, Top, Glow = true, Click = true, German = true, Radio, Music, EqOn = true;
         public int EqPreset;
         public readonly double[] EqBands = new double[10];      // the curve the user made
         public int RadioVolume = 50;
@@ -55,7 +56,8 @@ namespace RetroDeck
                     if (p[0] == "size" && s.Scale == 0) s.Scale = v == 0 ? 750 : v == 2 ? 1250 : v == 3 ? 1500 : 1000;      // up to 1.0.0
                     if (p[0] == "scale") s.Scale = v;
                     if (p[0] == "opacity") s.Opacity = Math.Max(30, Math.Min(100, v));
-                    if (p[0] == "dark") s.Dark = v != 0;
+                    if (p[0] == "dark" && v != 0) s.Finish = 1;        // up to 1.2.0
+                    if (p[0] == "finish") s.Finish = Math.Max(0, Math.Min(Deck.Finishes.Length - 1, v));
                     if (p[0] == "english") s.German = v == 0;
                     if (p[0] == "radio") s.Radio = v != 0;
                     if (p[0] == "music") s.Music = v != 0;
@@ -71,7 +73,7 @@ namespace RetroDeck
                     if (p[0] == "alarmwake") s.AlarmWake = v != 0;
                     if (p[0] == "ear") s.Ear = v != 0;
                     if (p[0] == "click") s.Click = v != 0;
-                    if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 8);
+                    if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 9);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
                     if (p[0] == "auto") s.Auto = v != 0;
                     if (p[0] == "top") s.Top = v != 0;
@@ -79,7 +81,7 @@ namespace RetroDeck
                     if (p[0] == "titles") s.Titles = Math.Max(0, Math.Min(5, v));
                     if (p[0] == "fps") s.Fps = v;
                     if (p[0] == "style") s.Styles[0] = s.Styles[2] = s.Styles[3] = Math.Max(0, v);       // up to 1.0.0
-                    for (int i = 0; i < 8; i++) if (p[0] == "style" + i) s.Styles[i] = Math.Max(0, v);
+                    for (int i = 0; i < s.Styles.Length; i++) if (p[0] == "style" + i) s.Styles[i] = Math.Max(0, v);
                     if (p[0] == "intro") s.Intro = Math.Max(0, Math.Min(Oel.IntroNames.Length, v));
                     if (p[0] == "outro") s.Outro = Math.Max(0, Math.Min(Oel.OutroNames.Length, v));
                     if (p[0] == "clip") s.Clip = v;
@@ -103,7 +105,7 @@ namespace RetroDeck
             try
             {
                 System.IO.File.WriteAllLines(File, new[] {
-                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "dark=" + (Dark ? 1 : 0), "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
+                    "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
@@ -115,7 +117,9 @@ namespace RetroDeck
 
     partial class Deck : Window
     {
-        static readonly string[] SceneNames = { "Spectrum|Spektrum", "VU meter|VU-Meter", "Oscilloscope|Oszilloskop", "Highway", "Dolphins|Delfine", "Warp", "Cover", "Original clips|Original-Clips" };
+        static readonly string[] SceneNames = { "Spectrum|Spektrum", "VU meter|VU-Meter", "Oscilloscope|Oszilloskop", "Highway", "Dolphins|Delfine", "Warp", "Cover", "Original clips|Original-Clips", "Cities|Städte" };
+        // The order in the menu and for VIS: the clips come last. The numbers stay as they are in the settings.
+        static readonly Scene[] SceneOrder = { Scene.Spectrum, Scene.Meters, Scene.Scope, Scene.Highway, Scene.Dolphins, Scene.Warp, Scene.Cover, Scene.Cities, Scene.Clips };
         static readonly double[] Sizes = { 0.5, 0.75, 1.0, 1.25, 1.5 };
 
         const double DeckW = 1240, DeckH = 476;      // includes room for the shadow; see tools/faceplate.py
@@ -804,7 +808,7 @@ namespace RetroDeck
             clips.Open(settings.Clip);
             Content = new Viewbox { Child = deck, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
             SourceInitialized += (s, e) => Sharpen();
-            SetFinish(settings.Dark, false);
+            SetFinish(settings.Finish, false);
             SetColor(settings.Color, false);
             SetScale(settings.Scale / 1000.0, false);
             Opacity = settings.Opacity / 100.0;
@@ -1231,9 +1235,9 @@ namespace RetroDeck
 
         void NextScene()
         {
-            int next = ((int)settings.Scene + 1) % SceneNames.Length;
-            if (next == (int)Scene.Clips) { clips.Scan(); if (clips.Files.Count == 0) next = 0; }
-            PickScene((Scene)next);
+            var next = SceneOrder[(Array.IndexOf(SceneOrder, settings.Scene) + 1) % SceneOrder.Length];
+            if (next == Scene.Clips) { clips.Scan(); if (clips.Files.Count == 0) next = Scene.Spectrum; }
+            PickScene(next);
         }
 
         void PickScene(Scene s)
@@ -1258,7 +1262,7 @@ namespace RetroDeck
         static int StyleCount(Scene scene)
         {
             return scene == Scene.Spectrum ? Oel.SpectrumStyles.Length : scene == Scene.Scope ? Oel.ScopeStyles.Length : scene == Scene.Highway ? Oel.RoadStyles.Length
-                : scene == Scene.Dolphins ? Oel.SeaStyles.Length : scene == Scene.Warp ? Oel.WarpStyles.Length : scene == Scene.Cover ? Oel.CoverStyles.Length : 1;
+                : scene == Scene.Dolphins ? Oel.SeaStyles.Length : scene == Scene.Warp ? Oel.WarpStyles.Length : scene == Scene.Cover ? Oel.CoverStyles.Length : scene == Scene.Cities ? Oel.CityStyles.Length : 1;
         }
 
         void NextStyle()
@@ -1279,7 +1283,7 @@ namespace RetroDeck
         string[] StyleNames()
         {
             return settings.Scene == Scene.Scope ? Oel.ScopeStyles : settings.Scene == Scene.Highway ? Oel.RoadStyles
-                : settings.Scene == Scene.Dolphins ? Oel.SeaStyles : settings.Scene == Scene.Warp ? Oel.WarpStyles : settings.Scene == Scene.Cover ? Oel.CoverStyles : Oel.SpectrumStyles;
+                : settings.Scene == Scene.Dolphins ? Oel.SeaStyles : settings.Scene == Scene.Warp ? Oel.WarpStyles : settings.Scene == Scene.Cover ? Oel.CoverStyles : settings.Scene == Scene.Cities ? Oel.CityStyles : Oel.SpectrumStyles;
         }
 
         void NextTitles()
@@ -1303,17 +1307,30 @@ namespace RetroDeck
             Say(settings.Auto ? "AUTO ON" : "AUTO OFF");
         }
 
-        // Two housings: polished silver, or smoked chrome whose keys shine in the colour of the display.
-        void SetFinish(bool dark, bool announce)
+        // The housings. Lit: the keys shine in the colour of the display. Grip: how strong the ribs of the
+        // knob are. Lines: the three lines in the corner, on a light or a dark front.
+        public class Finish { public string Name, File, Lines; public bool Lit; public double Grip, Lip; }
+        public static readonly Finish[] Finishes = {
+            new Finish { Name = "Silver|Silber", File = "face", Grip = 1, Lip = 1, Lines = "#50555F" },
+            new Finish { Name = "Smoked chrome|Rauchchrom", File = "dark", Grip = 0.4, Lip = 0.15, Lines = "#8A919E", Lit = true },
+            new Finish { Name = "Carbon", File = "carbon", Grip = 0.45, Lip = 0.12, Lines = "#8A919E", Lit = true },
+            new Finish { Name = "Walnut|Walnussholz", File = "walnut", Grip = 1, Lip = 0.15, Lines = "#E2CFA8" },
+            new Finish { Name = "Brushed gold|Gebürstetes Gold", File = "gold", Grip = 1, Lip = 0.6, Lines = "#5C3C0C" },
+            new Finish { Name = "Piano black|Klavierlack", File = "piano", Grip = 1, Lip = 0.12, Lines = "#B4BAC4" },
+            new Finish { Name = "Mother of pearl|Perlmutt", File = "pearl", Grip = 1, Lip = 1, Lines = "#8A5A50" },
+            new Finish { Name = "Red metallic|Rot metallic", File = "red", Grip = 1, Lip = 0.2, Lines = "#F0D8D8" } };
+
+        void SetFinish(int n, bool announce)
         {
-            settings.Dark = dark;
-            gripPicture.Opacity = dark ? 0.4 : 1;
-            cornerLip.Opacity = dark ? 0.15 : 1;
-            cornerRest = Solid(dark ? "#8A919E" : "#50555F");
+            settings.Finish = n;
+            var look = Finishes[n];
+            gripPicture.Opacity = look.Grip;
+            cornerLip.Opacity = look.Lip;
+            cornerRest = Solid(look.Lines);
             cornerLines.Stroke = cornerRest;
-            if (!dark) letters.Visibility = Visibility.Hidden;
+            if (!look.Lit) letters.Visibility = Visibility.Hidden;
             Sharpen();
-            if (announce) Say(dark ? T("SMOKED CHROME|RAUCHCHROM") : T("SILVER|SILBER"));
+            if (announce) Say(T(look.Name).ToUpperInvariant());
         }
 
         double flowAt, flowLetters;
@@ -1327,7 +1344,7 @@ namespace RetroDeck
             theme = oel.Moment(theme, t, analyzer);
             oel.SetTheme(theme);
             light.Color = knobGlow.Color = Rgb(theme.R, theme.G, theme.B);
-            if (settings.Dark && t - flowLetters > 0.5) { flowLetters = t; PaintLetters(); }
+            if (Finishes[settings.Finish].Lit && t - flowLetters > 0.5) { flowLetters = t; PaintLetters(); }
         }
 
         void SetColor(int index, bool announce)
@@ -1417,7 +1434,7 @@ namespace RetroDeck
             var colors = Item("Color|Farbe", false, null);
             for (int i = 0; i < Oel.Themes.Length; i++) { int n = i; colors.Items.Add(Item(Oel.Themes[i].Name, settings.Color == i, () => SetColor(n, true))); }
             var scenes = Item("Visualizer|Animation", false, null);
-            for (int i = 0; i < SceneNames.Length; i++) { int n = i; scenes.Items.Add(Item(SceneNames[i], (int)settings.Scene == i, () => PickScene((Scene)n))); }
+            foreach (var scene in SceneOrder) { var s = scene; scenes.Items.Add(Item(SceneNames[(int)s], settings.Scene == s, () => PickScene(s))); }
             var sizes = Item("Size|Größe", false, null);
             for (int i = 0; i < Sizes.Length; i++) { int n = i; sizes.Items.Add(Item((int)(Sizes[i] * 100) + " %", Math.Abs(settings.Scale - Sizes[i] * 1000) < 5, () => SetScale(Sizes[n], true))); }
             var see = Item("Opacity|Deckkraft", false, null);
@@ -1455,8 +1472,7 @@ namespace RetroDeck
             menu.Items.Add(originals);
             menu.Items.Add(colors);
             var finish = Item("Housing|Gehäuse", false, null);
-            finish.Items.Add(Item("Silver|Silber", !settings.Dark, () => SetFinish(false, true)));
-            finish.Items.Add(Item("Smoked chrome|Rauchchrom", settings.Dark, () => SetFinish(true, true)));
+            for (int i = 0; i < Finishes.Length; i++) { int n = i; finish.Items.Add(Item(Finishes[i].Name, settings.Finish == i, () => SetFinish(n, true))); }
             menu.Items.Add(finish);
             menu.Items.Add(sizes);
             menu.Items.Add(new Separator());
@@ -1526,8 +1542,8 @@ namespace RetroDeck
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
             if (EqKey(e) || AlarmKey(e)) { e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
-            else if (e.Key >= Key.D1 && e.Key <= Key.D8) PickScene((Scene)(e.Key - Key.D1));
-            else if (e.Key >= Key.NumPad1 && e.Key <= Key.NumPad8) PickScene((Scene)(e.Key - Key.NumPad1));
+            else if (e.Key >= Key.D1 && e.Key <= Key.D9) PickScene((Scene)(e.Key - Key.D1));
+            else if (e.Key >= Key.NumPad1 && e.Key <= Key.NumPad9) PickScene((Scene)(e.Key - Key.NumPad1));
             else if (e.Key == Key.L) ToggleList();
             else if (e.Key == Key.Enter && InLib()) PlayLib(Keyboard.Modifiers == ModifierKeys.Shift);
             else if (e.Key == Key.Enter && settings.View == View.List) PlaySelected();
@@ -1655,9 +1671,9 @@ namespace RetroDeck
                 if (settings.Scene == Scene.Clips) { clips.Open(clips.Index + 1); settings.Clip = clips.Index; }
                 else
                 {
-                    settings.Scene = (Scene)(((int)settings.Scene + 1) % 7);
+                    settings.Scene = SceneOrder[(Array.IndexOf(SceneOrder, settings.Scene) + 1) % 8];        // all but the clips
                     // each round shows another drive, sea, flight or disc
-                    if (settings.Scene >= Scene.Highway) settings.Style = (settings.Style + 1) % StyleCount(settings.Scene);
+                    if (settings.Scene >= Scene.Highway) settings.Style = (settings.Style + 1) % (settings.Scene == Scene.Cities ? 6 : StyleCount(settings.Scene));
                 }
                 oel.Wipe();
             }
@@ -1703,7 +1719,7 @@ namespace RetroDeck
             double size_ = double.Parse(Environment.GetEnvironmentVariable("DECK_SCALE") ?? "1", CultureInfo.InvariantCulture);
             string finish = Environment.GetEnvironmentVariable("DECK_DARK");
             SetScale(size_, false);
-            SetFinish(finish == "1", false);
+            SetFinish(int.Parse(finish ?? "0"), false);
             var track = new Track { Title = "Night Cruising (Long Highway Mix)", Artist = "Demo Artist", Source = "DEMO",
                 Playing = Environment.GetEnvironmentVariable("DECK_TITLES") == "1", Position = 83, Length = 241, Shuffle = true, CanShuffle = true, CanRepeat = true, Repeat = 2 };
             var shots = new List<Tuple<string, Scene, View, double, int>>();
@@ -1733,6 +1749,11 @@ namespace RetroDeck
                 shots.Add(Tuple.Create("v-big", Scene.Meters, View.Movie, 10.0, 0)); shots.Add(Tuple.Create("v-small", Scene.Meters, View.Info, 10.0, 0));
                 for (int i = 0; i < 4; i++) { shots.Add(Tuple.Create("rd" + i, Scene.Dolphins, View.Movie, 10.0, i)); if (i < 3) shots.Add(Tuple.Create("rw" + i, Scene.Warp, View.Movie, 10.0, i)); shots.Add(Tuple.Create("rx" + i, Scene.Cover, View.Movie, 10.0, i)); }
                 for (int i = 0; i < Oel.RoadStyles.Length; i++) shots.Add(Tuple.Create("r" + i + "-big", Scene.Highway, View.Movie, 10.0, i));
+            }
+            if (Environment.GetEnvironmentVariable("DECK_CITIES") == "1")
+            {
+                shots.Clear();
+                for (int i = 0; i < 6; i++) shots.Add(Tuple.Create("y" + i, Scene.Cities, View.Movie, 10.0, i));
             }
             if (Environment.GetEnvironmentVariable("DECK_TITLES") == "1")
             {
@@ -1772,7 +1793,7 @@ namespace RetroDeck
                     analyzer.Update(48000, 1.0 / 60);
                     Draw(new Frame { Track = track, Audio = analyzer, Scene = shot.Item2, View = shot.Item3,
                         Time = t, Delta = 1f / 60, TrackAge = shot.Item1[0] == 't' ? shot.Item4 - (89 - n) / 60.0 : shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, SleepLeft = shot.Item1 == "9-night" ? 1380 : -1, AlarmOn = shot.Item1[0] == '9', Ringing = shot.Item1 == "9-ring", AlarmText = "06:45", AlarmTime = 405, AlarmAt = 0, AlarmDays = Alarm.Days[1], AlarmWith = "Demo FM", AlarmNote = Remaining(TimeSpan.FromMinutes(452)),
-                        Eq = Equalizer.Presets[2], EqAt = 6, EqOn = true, EqName = Equalizer.Names[2], Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 3.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' ? shot.Item5 : 0,
+                        Eq = Equalizer.Presets[2], EqAt = 6, EqOn = true, EqName = Equalizer.Names[2], Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 3.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' || shot.Item1[0] == 'y' ? shot.Item5 : 0,
                         Intro = shot.Item1[0] == 'i' ? shot.Item1[1] - '0' : 1, Outro = shot.Item1[0] == 'o' ? shot.Item1[1] - '0' : 1,
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });
                 }

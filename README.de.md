@@ -12,6 +12,8 @@ und einem Lautstärkeregler.
 
 ![Gehäuse in Rauchchrom](docs/screenshot-dark.png)
 
+![Acht Gehäuse](docs/housings.png)
+
 ![Equalizer](docs/screenshot-eq.png)
 
 ![Wecker](docs/screenshot-alarm.png)
@@ -22,7 +24,8 @@ und einem Lautstärkeregler.
 - Warteliste, Suche und zuletzt gespielt für Apple Music und Spotify
 - Drehknopf für die Lautstärke des Players
 - Visualisierungen, die nur den Player hören: zehn Spektrum-Stile, VU-Meter, Oszilloskop, Filme
-- Gehäuse in Silber oder Rauchchrom (Menü: *Gehäuse*), beim dunklen leuchten die Tasten in der Displayfarbe
+- Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
+- Acht Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
 - Reißt die Verbindung ab, spielt das Radio ohne Lücke weiter
@@ -46,6 +49,18 @@ und einem Lautstärkeregler.
 | Gipfel | Kreis |
 |---|---|
 | ![Gipfel](docs/screens/peak.png) | ![Kreis](docs/screens/ring.png) |
+
+| Istanbul | New York |
+|---|---|
+| ![Istanbul](docs/screens/istanbul.png) | ![New York](docs/screens/newyork.png) |
+
+| Tokio | Paris |
+|---|---|
+| ![Tokio](docs/screens/tokyo.png) | ![Paris](docs/screens/paris.png) |
+
+| London | Berlin |
+|---|---|
+| ![London](docs/screens/london.png) | ![Berlin](docs/screens/berlin.png) |
 
 | Highway | Skyline-Fahrt |
 |---|---|
@@ -99,7 +114,7 @@ C#-Compiler, der in Windows steckt.
 
 | Taste | Funktion |
 |---|---|
-| `1`-`8` | Visualisierung (nochmal drücken: Vollbild) |
+| `1`-`9` | Visualisierung (nochmal drücken: Vollbild); `9` sind die Städte |
 | `V` | Nächster Stil |
 | `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
 | `←`, `→` oder die Skip-Tasten halten | Zurück- und vorspulen (wird schneller) |
@@ -212,8 +227,8 @@ powershell -ExecutionPolicy Bypass -File Get-Clips.ps1
 
 ## Entwicklung
 
-Reines C# 5 in `src/`, gebaut mit `Start.bat build`. `tools/faceplate.py` rendert die Frontblende
-(Python mit numpy, scipy, pillow). `PeakDeck.exe --snapshot <Ordner>` erzeugt Testbilder.
+Reines C# 5 in `src/`, gebaut mit `Start.bat build`. `tools/faceplate.py` rendert die Frontblende,
+`tools/skins.py` die anderen Materialien (Python mit numpy, scipy, pillow). `PeakDeck.exe --snapshot <Ordner>` erzeugt Testbilder.
 
 Neue Version veröffentlichen: Zahl in `VERSION` erhöhen, bei einem Fork `Repository` in
 `src/Updater.cs` anpassen, pushen und auf GitHub ein Release mit dem Tag `v` + Zahl anlegen
