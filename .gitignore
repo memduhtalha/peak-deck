@@ -20,5 +20,7 @@ music.txt
 playlists/
 # what you heard
 history.txt
+# words of songs, kept for the next time
+lyrics/
 # your access key for the song recognition
 recognition.txt

@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 namespace RetroDeck
 {
     public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips, Cities, Films, Landscapes }
-    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm, Review }
+    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm, Review, Lyrics }
 
     public class Mask { public int W, H; public bool[] Bits; public int[] Piece; }
 
@@ -645,6 +645,7 @@ namespace RetroDeck
             else if (f.View == View.Eq) EqScreen(f);
             else if (f.View == View.Alarm) AlarmScreen(f);
             else if (f.View == View.Review) ReviewScreen(f);
+            else if (f.View == View.Lyrics) LyricScreen(f);
             else if (f.View == View.Movie) Movie(f);
             else if (f.Track != null) Info(f);
             else
@@ -682,7 +683,7 @@ namespace RetroDeck
 
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
-            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || f.View == View.Lyrics || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
@@ -732,6 +733,7 @@ namespace RetroDeck
         public Track Track;
         public MenuPicture Menu;    // null = closed
         public ReviewPicture Review;
+        public LyricPicture Words;
         public double[] Eq;         // the equalizer screen: gains, chosen band, name, a remark
         public int EqAt;
         public bool EqOn;

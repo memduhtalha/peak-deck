@@ -285,6 +285,8 @@ namespace RetroDeck
         // Where the song that plays stands in the shown list.
         public int Row() { var now = current; return Math.Max(0, List.Entries.FindIndex(e => ((SongEntry)e).Song == now)); }
 
+        public string PathNow { get { var s = current; return s == null ? null : s.Path; } }
+
         public Song SongLike(string title, string artist)
         {
             title = Diary.Same(title); artist = Diary.Same(artist);

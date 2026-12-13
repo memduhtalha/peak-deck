@@ -14,6 +14,8 @@ und einem Lautstärkeregler.
 
 ![Menü auf dem Display](docs/menu.gif)
 
+![Liedtexte zum Mitsingen](docs/lyrics.gif)
+
 ![Verlauf und Charts](docs/charts.png)
 
 ![Acht Gehäuse](docs/housings.png)
@@ -40,6 +42,7 @@ und einem Lautstärkeregler.
 - Landschaften aus Musik (`J`): Alpen, Vulkan, Wüste, Sturmsee, Polarlicht, Palmenstrand, Wasserfälle, Mondbasis, Fuji, Gewitter, Drachenburg oder eine Rundreise durch alle
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
 - PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
+- Liedtexte zum Mitsingen (`Y`), Zeile für Zeile im Takt, aus einer `.lrc`-Datei neben deiner Musik oder vom kostenlosen Dienst [LRCLIB](https://lrclib.net). Aus, bis du zustimmst: Titel und Künstler werden dorthin geschickt, und nur solange der Text offen ist. `Hoch`/`Runter` und `Enter` springen zu einer Zeile; im Radio sagt `Enter`, welche Zeile gerade läuft; `,` und `.` verschieben den Text
 - Rückblick (`U`): was du gehört hast, deine eigenen Charts für Songs, Künstler und Sender mit Pfeilen wie in der Hitparade, und wie viele Stunden es waren. `Enter` spielt es noch einmal; ein Song, der gerade im Radio lief, kommt aus der Zeitmaschine zurück. Alles bleibt in `history.txt` auf deinem PC und lässt sich im Menü abschalten oder löschen
 - Ein richtiges Menü auf dem Display mit sieben Kategorien (Radio, Musik, Klang, Anzeige, Design, Zeit, System); Gehäuse und Farben siehst du schon beim Blättern
 - 16 Gehäuse (Menü: *Design*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic, Mitternachtsblau, Racing-Grün, Chamäleon-Lack, Kupfer, weißer und schwarzer Marmor, Leder, Damaststahl; bei Rauchchrom, Carbon und Damaststahl leuchten die Tasten in der Displayfarbe
@@ -150,6 +153,7 @@ C#-Compiler, der in Windows steckt.
 | `Q`, `Rücktaste` | Radio: diesen Song von vorn, zurück zu Live |
 | `Umschalt` + `←`, `→` | 10 Sekunden zurück oder vor |
 | `Tab` | Menü auf dem Display |
+| `Y` | Liedtext (`Hoch`/`Runter`, `Enter` = hinspringen, `,` `.` = später, früher) |
 | `U` | Rückblick: Verlauf, Charts, Bilanz (Pfeile = Seite, `Tab` = Zeitraum) |
 | `D`, `C` | Anzeigemodus, Farbe |
 | `I` | Songtitel in den Animationen: alle 20 (Standard), 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
