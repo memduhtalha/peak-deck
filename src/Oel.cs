@@ -23,6 +23,8 @@ namespace RetroDeck
         readonly float[] previous = new float[W * H];
         public readonly int[] Pixels = new int[W * Cell * H * Cell];
         public readonly int[] Halo = new int[W * H];     // premultiplied, only lit dots glow
+        // the rows of dots that changed since the window last took them over; none when DirtyTop > DirtyBottom
+        public int DirtyTop = 0, DirtyBottom = H - 1;
         readonly Dictionary<string, Mask> texts = new Dictionary<string, Mask>();
         readonly Random random = new Random(7);
         readonly float[] starX = new float[220], starY = new float[220], starZ = new float[220];
@@ -693,20 +695,19 @@ namespace RetroDeck
                         else if (changing) { v = 1f; colour = Silver; }
                     }
                     int c = (colour * H + y) * 256 + (int)(Math.Max(0, Math.Min(1, v)) * 255);
-                    Halo[i] = halo[c];
-                    int own = changing ? 0 : tint[i];
-                    if (own != 0) Halo[i] = ((int)(v * 255) << 24) | (((int)(((own >> 16) & 255) * v)) << 16) | (((int)(((own >> 8) & 255) * v)) << 8) | (int)((own & 255) * v);
-                    int row = y * Cell * W * Cell + x * Cell;
+                    int shine = halo[c], own = changing ? 0 : tint[i];
+                    if (own != 0) shine = ((int)(v * 255) << 24) | (((int)(((own >> 16) & 255) * v)) << 16) | (((int)(((own >> 8) & 255) * v)) << 8) | (int)((own & 255) * v);
+                    int row = y * Cell * W * Cell + x * Cell, full = palette[c], side = edge[c];
+                    if (own != 0) { full = unchecked((int)0xFF000000) | own; side = unchecked((int)0xFF000000) | ((own >> 1) & 0x7F7F7F); }
+                    // most dots look like they did a moment ago: leave them alone
+                    if (Pixels[row] == full && Pixels[row + 2] == side && Halo[i] == shine) continue;
+                    Halo[i] = shine;
+                    if (y < DirtyTop) DirtyTop = y;
+                    if (y > DirtyBottom) DirtyBottom = y;
                     for (int j = 0; j < Cell - 1; j++)
                     {
                         int p = row + j * W * Cell;
-                        if (own != 0)
-                        {
-                            int full = unchecked((int)0xFF000000) | own;
-                            Pixels[p] = full; Pixels[p + 1] = full;
-                            Pixels[p + 2] = unchecked((int)0xFF000000) | ((own >> 1) & 0x7F7F7F);
-                        }
-                        else { Pixels[p] = palette[c]; Pixels[p + 1] = palette[c]; Pixels[p + 2] = edge[c]; }
+                        Pixels[p] = full; Pixels[p + 1] = full; Pixels[p + 2] = side;
                     }
                 }
         }
@@ -715,6 +716,7 @@ namespace RetroDeck
         public void ClearGaps()
         {
             for (int i = 0; i < Pixels.Length; i++) Pixels[i] = unchecked((int)0xFF010409);
+            DirtyTop = 0; DirtyBottom = H - 1;
         }
     }
 

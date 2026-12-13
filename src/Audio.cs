@@ -311,25 +311,44 @@ namespace RetroDeck
         readonly double[] calm = new double[Bands];
         double usual, sinceBeat = 9, lastRise;
         double gain = 0.05;
+        readonly double[] raw = new double[Bands];
+        readonly int[] from = new int[Bands], to = new int[Bands];
+        int rateBefore;
+        static readonly double[] window = Window();
+        public bool Silent;             // not a single sound in the samples
+
+        static double[] Window()
+        {
+            var w = new double[LoopbackCapture.Size];
+            for (int i = 0; i < w.Length; i++) w[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (w.Length - 1));
+            return w;
+        }
 
         public void Update(int rate, double dt)
         {
             int n = LoopbackCapture.Size;
-            for (int i = 0; i < n; i++)
+            if (rate != rateBefore)
             {
-                double w = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (n - 1));
-                re[i] = (Left[i] + Right[i]) * 0.5 * w;
-                im[i] = 0;
+                rateBefore = rate;
+                for (int b = 0; b < Bands; b++)
+                {
+                    double f0 = 40 * Math.Pow(400, b / (double)Bands), f1 = 40 * Math.Pow(400, (b + 1) / (double)Bands);
+                    from[b] = Math.Max(1, (int)(f0 * n / rate));
+                    to[b] = Math.Min(n / 2 - 1, Math.Max(from[b] + 1, (int)(f1 * n / rate)));
+                }
             }
-            Fft(re, im);
-            var raw = new double[Bands];
-            double max = 0;
-            for (int b = 0; b < Bands; b++)
+            Silent = true;
+            for (int i = 0; i < n && Silent; i++) Silent = Left[i] == 0 && Right[i] == 0;
+            if (Silent) Array.Clear(raw, 0, Bands);
+            else
             {
-                double f0 = 40 * Math.Pow(400, b / (double)Bands);
-                double f1 = 40 * Math.Pow(400, (b + 1) / (double)Bands);
-                int i0 = Math.Max(1, (int)(f0 * n / rate));
-                int i1 = Math.Min(n / 2 - 1, Math.Max(i0 + 1, (int)(f1 * n / rate)));
+                for (int i = 0; i < n; i++) { re[i] = (Left[i] + Right[i]) * 0.5 * window[i]; im[i] = 0; }
+                Fft(re, im);
+            }
+            double max = 0;
+            for (int b = 0; b < Bands && !Silent; b++)
+            {
+                int i0 = from[b], i1 = to[b];
                 double m = 0;
                 for (int i = i0; i < i1; i++) m = Math.Max(m, Math.Sqrt(re[i] * re[i] + im[i] * im[i]));
                 raw[b] = m / (n / 4) * (1 + b * 0.12);   // lift the highs a little

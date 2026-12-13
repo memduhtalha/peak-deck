@@ -683,7 +683,7 @@ namespace RetroDeck
                 while (beating)
                 {
                     if (DwmFlush() != 0) Thread.Sleep(8);       // the monitor is off
-                    if (beatPending) continue;
+                    if (beatPending || clock.Elapsed.TotalSeconds < nextFrame - 0.002) continue;
                     if (moving && (++skipped % 3) != 0) continue;
                     beatPending = true;
                     try { sync.BeginInvoke(new Action(() => { beatPending = false; if (beating) OnRender(null, EventArgs.Empty); }), System.Windows.Threading.DispatcherPriority.Render); }
@@ -871,6 +871,7 @@ namespace RetroDeck
                 else if (settings.Music) MusicOn(false);
                 ReadVolume();
                 StartNight();
+                PreviewKeyDown += (a, b) => Hurry(); PreviewMouseDown += (a, b) => Hurry(); PreviewMouseWheel += (a, b) => Hurry(); MouseEnter += (a, b) => Hurry(); StateChanged += (a, b) => Hurry();
                 StartBeat();
                 updater.CleanUp();
                 if (settings.Update) CheckForUpdate(false);
@@ -1656,11 +1657,27 @@ namespace RetroDeck
         }
 
         // ---------- the loop ----------
+        double busyUntil;               // the last reason to draw as fast as possible, and a moment more
+
+        // Without music and without a hand on the radio nobody needs 180 pictures a second.
+        double Pause(double t)
+        {
+            var track = Source_;
+            bool ending = closingAt >= 0 || previewAt >= 0 && t - previewAt < Oel.OutroLength;
+            if (WindowState == WindowState.Minimized && !ending) return 0.1;
+            if (ending || (track != null && track.Playing) || !analyzer.Silent || analyzer.Energy > 0.01 || IsMouseOver || Turning || windDir != 0 || resizing || ringing
+                || t < messageUntil || t - bootAt < Oel.IntroLength + 1 || t - flashAt < 1) busyUntil = t + 2;
+            return t < busyUntil ? 0 : settings.View == View.Movie || resting || track != null ? 1.0 / 60 : 1.0 / 30;
+        }
+
+        // A key, the mouse, the window comes back: do not wait for the next slow picture.
+        void Hurry() { busyUntil = clock.Elapsed.TotalSeconds + 2; nextFrame = 0; }
+
         void OnRender(object sender, EventArgs e)
         {
             double t = clock.Elapsed.TotalSeconds;
             // Draw at the chosen rate (0 = every frame the screen shows).
-            double step = moving ? 1.0 / 60 : settings.Fps <= 0 ? 0 : 1.0 / settings.Fps;
+            double step = Math.Max(moving ? 1.0 / 60 : settings.Fps <= 0 ? 0 : 1.0 / settings.Fps, Pause(t));
             if (t < nextFrame - step * 0.07) return;
             nextFrame = Math.Max(nextFrame + step, t - step);
             callbacks++;
@@ -1759,7 +1776,7 @@ namespace RetroDeck
             if (resting) { picture.Scene = Scene.Films; picture.View = View.Movie; picture.Style = 0; picture.Titles = 2; }
             FillNight(picture);
             FlowColor(t);
-            Draw(picture);
+            if (WindowState != WindowState.Minimized || closingAt >= 0) Draw(picture);
 
             frames++;
             TotalFrames++;
@@ -1775,8 +1792,11 @@ namespace RetroDeck
         void Draw(Frame f)
         {
             oel.Render(f);
-            bitmap.WritePixels(new Int32Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight), oel.Pixels, bitmap.PixelWidth * 4, 0);
-            halo.WritePixels(new Int32Rect(0, 0, Oel.W, Oel.H), oel.Halo, Oel.W * 4, 0);
+            int top = oel.DirtyTop, rows = oel.DirtyBottom - top + 1, wide = bitmap.PixelWidth;
+            if (rows <= 0) return;                                    // the very same picture
+            bitmap.WritePixels(new Int32Rect(0, top * Oel.Cell, wide, rows * Oel.Cell), oel.Pixels, wide * 4, top * Oel.Cell * wide);
+            halo.WritePixels(new Int32Rect(0, top, Oel.W, rows), oel.Halo, Oel.W * 4, top * Oel.W);
+            oel.DirtyTop = Oel.H; oel.DirtyBottom = -1;
         }
 
         // ---------- test pictures ----------
