@@ -251,6 +251,7 @@ namespace RetroDeck
             menu.Items.Add(lands);
             menu.Items.Add(kinds);
             menu.Items.Add(new Separator());
+            menu.Items.Add(TapeMenu());
             menu.Items.Add(EarMenu());
             return menu;
         }
@@ -454,13 +455,19 @@ namespace RetroDeck
 
         void Wind(int direction, double seconds)
         {
-            if (radio.On) return;               // live: nothing to wind, a long press skips like a short one
             if (seconds < 0.42) return;
             double t = clock.Elapsed.TotalSeconds;
             var track = Source_;
             if (!wound)
             {
                 wound = true;
+                if (radio.On)
+                {
+                    if (!CanWindRadio()) return;
+                    windDir = direction; windFrom = t; windPos = 0;
+                    radio.StartWind();
+                    return;
+                }
                 if (track == null || track.Length <= 0) { Say(T("CANNOT WIND|KEIN SPULEN MÖGLICH")); return; }
                 windDir = direction; windFrom = t; windSent = t; windPos = track.Now(); windTrack = trackKey;
             }
@@ -476,6 +483,7 @@ namespace RetroDeck
                 else { arrowKey = 0; if (!wound) SkipKey(direction); }
             }
             bool holding = arrowKey != 0 || prevKey.Pressed || nextKey.Pressed;
+            if (radio.On) { FollowRadioWind(t, dt, holding); if (!holding) wound = false; return; }
             if (windDir != 0)
             {
                 var track = Source_;
@@ -585,6 +593,7 @@ namespace RetroDeck
                     e.Handled = true;
                     return;
                 }
+                if (settings.View == View.Info && RadioBar(pos.X / Dot, pos.Y / Dot)) { e.Handled = true; return; }
                 if (settings.View == View.Info && playing != null && !radio.On && pos.Y / Dot < 9 && pos.X / Dot > 174 && pos.X / Dot < 212) { e.Handled = true; if (pos.X / Dot < 191) ToggleShuffle(); else NextRepeat(); return; }
                 if (InAlarm()) { e.Handled = true; AlarmMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InEq()) { e.Handled = true; screen.CaptureMouse(); EqMouse(pos.X / Dot, pos.Y / Dot, true); return; }
@@ -626,7 +635,7 @@ namespace RetroDeck
             Key_("Switch source: Apple Music, Spotify, my music, radio (S)|Quelle wechseln: Apple Music, Spotify, eigene Musik, Radio (S)", 136, 337, 26, 26, false, SwitchSource);
             Key_("All settings (right-click)|Alle Einstellungen (Rechtsklick)", 212, 367, 26, 26, false, OpenMenu);
 
-            prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
+            prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind, also live radio|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen, auch beim Radio", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
             playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
             nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", 497, 367, 34, 19, false, () => { if (!wound) Skip("next"); });
             shuffleKey = Key_("Shuffle (X)|Zufällige Reihenfolge (X)", 272, 367, 17, 17, false, ToggleShuffle);
@@ -1128,6 +1137,7 @@ namespace RetroDeck
 
         void Seek(int seconds)
         {
+            if (radio.On) { JumpRadio(seconds); return; }
             var t = Source_;
             if (t == null || t.Length <= 0) { Say(T("CANNOT WIND|KEIN SPULEN MÖGLICH")); return; }
             Send("seek:" + seconds);
@@ -1164,7 +1174,7 @@ namespace RetroDeck
             if (radio.On)
             {
                 if (radio.Station == null) { if (!InLib()) ToggleLibrary(); return; }
-                if (radio.Playing) radio.Stop(); else Tune(radio.Station);
+                if (radio.Playing) radio.Hold(); else if (radio.Held) { media.Send("hush"); radio.Resume(); } else Tune(radio.Station);
                 radioTrack = null;
                 Pop(radio.Playing ? "play" : "pause");
                 return;
@@ -1589,6 +1599,8 @@ namespace RetroDeck
             else if (e.Key == Key.E) ToggleEq();
             else if (e.Key == Key.H) Identify();
             else if (e.Key == Key.Home) GoHome();
+            else if (e.Key == Key.Back && radio.On) RadioLive();
+            else if (e.Key == Key.Q && radio.On) SongFromStart();
             else if (e.Key == Key.W) ToggleAlarmScreen();
             else if (e.Key == Key.Z) NextSleep();
             else if (e.Key == Key.X) ToggleShuffle();
@@ -1768,7 +1780,8 @@ namespace RetroDeck
                 Delta = (float)dt, TrackAge = t - trackSince, Boot = t - bootAt, Blink = (t % 1.0) < 0.6,
                 Closing = closingAt >= 0 ? t - closingAt : (previewAt >= 0 && t - previewAt < Oel.OutroLength ? t - previewAt : -1), Intro = introStyle, Outro = outroStyle, Style = settings.Style, MeterStyle = settings.Styles[0], Titles = settings.Auto && settings.Titles == 0 ? 1 : settings.Titles,        // the automatic show always says what is playing
                 Message = t < messageUntil ? message : null, Bar = bar, MessageAge = t - messageSince, MessageLeft = messageUntil - t,
-                Flash = flash, FlashAge = t - flashAt, Wind = windDir, WindSpeed = windDir == 0 ? 0 : WindSpeed(t),
+                Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
+                TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",

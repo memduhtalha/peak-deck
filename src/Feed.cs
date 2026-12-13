@@ -2,6 +2,7 @@
 // reach. The player of Windows loses some stations after a few minutes; here a lost connection is made
 // again at once and joined to the last sound we have, so that the reserve in between hides the gap.
 // Stations that send in small pieces (HLS) are unpacked on the way.
+// The last half hour stays in memory: that is what the time machine plays from.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -53,12 +54,16 @@ namespace RetroDeck
         }
 
         // ---------- the sound we have ----------
-        const int Keep = 5000000;               // some minutes: a player that starts again goes on where it was
+        public static double Memory = 1800;     // seconds
+        const long Most = 90000000, Little = 5000000;       // bytes; the little one when the sound cannot be measured
+        class Piece { public byte[] Data; public long At; public double When; public DateTime Came; }
+
         readonly object gate = new object();
-        readonly List<byte[]> store = new List<byte[]>();
+        readonly List<Piece> store = new List<Piece>();
         long first, total;                      // the place of the first byte we still have, and of the next one
+        double seconds;                         // how long everything is that ever came
         long cameAt;                            // when the last sound arrived
-        double rate;                            // bytes per second
+        byte[] rest = new byte[0];              // the beginning of a frame that is not complete yet
 
         static double Since(long stamp) { return (Stopwatch.GetTimestamp() - stamp) / (double)Stopwatch.Frequency; }
 
@@ -69,11 +74,15 @@ namespace RetroDeck
             if (from > 0) { var rest = new byte[size]; Buffer.BlockCopy(data, from, rest, 0, size); data = rest; }
             lock (gate)
             {
-                if (rate <= 0) rate = RateOf(data);
-                store.Add(data);
+                store.Add(new Piece { Data = data, At = total, When = seconds, Came = DateTime.UtcNow });
                 total += size;
+                seconds += Measure(data);
                 cameAt = Stopwatch.GetTimestamp();
-                while (total - first - store[0].Length > Keep) { first += store[0].Length; store.RemoveAt(0); }
+                int old = 0;
+                while (old < store.Count - 1 && (seconds - store[old + 1].When > Memory || total - store[old + 1].At > (seconds > 0 ? Most : Little))) old++;
+                if (old > 0) store.RemoveRange(0, old);
+                first = store[0].At;
+                while (notes.Count > 1 && notes[1].When < store[0].When) notes.RemoveAt(0);
                 Monitor.PulseAll(gate);
             }
         }
@@ -87,18 +96,12 @@ namespace RetroDeck
                 int size = (int)Math.Min(most, total - at);
                 if (size <= 0) return new byte[0];
                 var result = new byte[size];
-                long place = first;
                 int done = 0;
-                foreach (var piece in store)
+                for (int i = IndexAt(at); done < size; i++)
                 {
-                    if (done == size) break;
-                    if (place + piece.Length > at + done)
-                    {
-                        int skip = (int)(at + done - place), n = Math.Min(piece.Length - skip, size - done);
-                        Buffer.BlockCopy(piece, skip, result, done, n);
-                        done += n;
-                    }
-                    place += piece.Length;
+                    int skip = (int)(at + done - store[i].At), n = Math.Min(store[i].Data.Length - skip, size - done);
+                    Buffer.BlockCopy(store[i].Data, skip, result, done, n);
+                    done += n;
                 }
                 at += size;
                 return result;
@@ -108,21 +111,100 @@ namespace RetroDeck
         // Seconds without anything new from the station.
         public double Waiting { get { lock (gate) return total == 0 ? 999 : Since(cameAt); } }
 
-        // Seconds of sound that were not to be heard yet.
-        public double Reserve(double silence)
+        // ---------- places in the sound, counted in seconds since the station was switched on ----------
+        // The piece with this byte, or the last one that begins before this second. Call with the gate locked.
+        int IndexAt(long at)
         {
-            lock (gate) return rate <= 0 || sentSince == 0 ? 99 : (total - begin) / rate - Math.Max(0, Since(sentSince) - silence - 0.8);
+            int low = 0, high = store.Count - 1;
+            while (low < high) { int middle = (low + high + 1) / 2; if (store[middle].At <= at) low = middle; else high = middle - 1; }
+            return low;
         }
 
-        // The player starts again: go on with what was to be heard now.
-        public void Again(double silence)
+        int IndexOf(double when)
+        {
+            int low = 0, high = store.Count - 1;
+            while (low < high) { int middle = (low + high + 1) / 2; if (store[middle].When <= when) low = middle; else high = middle - 1; }
+            return low;
+        }
+
+        double LengthOf(int i) { return (i + 1 < store.Count ? store[i + 1].When : seconds) - store[i].When; }
+
+        double SecondAt(long at)
+        {
+            if (store.Count == 0) return 0;
+            int i = IndexAt(at);
+            return store[i].When + LengthOf(i) * Math.Max(0, Math.Min(1, (at - store[i].At) / (double)store[i].Data.Length));
+        }
+
+        public double First { get { lock (gate) return store.Count == 0 ? 0 : store[0].When; } }
+        public double End { get { lock (gate) return seconds; } }
+
+        public Func<double> Played;             // the player tells how many seconds it has played since it began
+        double beginWhen;
+
+        // What is to be heard now.
+        public double Here { get { var played = Played; return beginWhen + (played == null ? 0 : played()); } }
+
+        // When the station sent this.
+        public DateTime Came(double when) { lock (gate) return store.Count == 0 ? DateTime.UtcNow : store[IndexOf(when)].Came; }
+
+        // No room for more without losing the sound from here on.
+        public bool Full(double here) { lock (gate) return store.Count > 1 && (seconds - here > Memory - 20 || total - store[IndexOf(here)].At > Most - 2000000); }
+
+        // The next player begins here.
+        public void Go(double when)
         {
             lock (gate)
             {
-                if (sentSince == 0) return;
-                double played = Math.Max(0, Since(sentSince) - silence - 0.8);
-                begin = rate > 0 ? Math.Max(first, Math.Min(begin + (long)(played * rate), total - (long)(rate * 2))) : sent;
+                if (store.Count == 0) return;
+                when = Math.Max(store[0].When, Math.Min(seconds, when));
+                int i = IndexOf(when);
+                double part = LengthOf(i) <= 0 ? 0 : Math.Min(1, (when - store[i].When) / LengthOf(i));
+                begin = store[i].At + (long)(part * store[i].Data.Length);
+                beginWhen = when;
                 sentSince = 0;
+            }
+        }
+
+        // The radio is paused and the memory is full: nothing more from the station until the music goes on.
+        volatile bool halted;
+        public bool Halted
+        {
+            get { return halted; }
+            set { if (halted && !value) Interlocked.Exchange(ref cameAt, Stopwatch.GetTimestamp()); halted = value; }
+        }
+
+        // Seconds of sound that were not to be heard yet.
+        public double Reserve { get { lock (gate) return seconds <= 0 || sentSince == 0 ? 99 : seconds - Here; } }
+
+        // The player starts again: go on with what was to be heard now.
+        public void Again() { if (Interlocked.Read(ref sentSince) != 0) Go(Math.Min(Here, End - 2)); }
+
+        // ---------- what the station writes between the sound ----------
+        class Note { public double When; public byte[] Text; }
+        readonly List<Note> notes = new List<Note>();
+        bool anyNote;                           // the very first one belongs to a song that had begun before
+        bool asks = true;                       // we ask for the notes; very few servers cannot stand that
+        public volatile bool Tells;
+
+        void Hear(byte[] text)
+        {
+            lock (gate)
+            {
+                if (notes.Count > 0 && notes[notes.Count - 1].Text.SequenceEqual(text)) return;
+                notes.Add(new Note { When = anyNote ? seconds : 0, Text = text });
+                anyNote = true;
+            }
+        }
+
+        // The note that belongs to this second, null = none. step -1 = the one before, and so on.
+        public byte[] NoteAt(double when, int step, out double from)
+        {
+            lock (gate)
+            {
+                int i = notes.FindLastIndex(n => n.When <= when + 0.2) + step;
+                from = i < 0 || i >= notes.Count ? -1 : notes[i].When;
+                return from < 0 ? null : notes[i].Text;
             }
         }
 
@@ -164,13 +246,25 @@ namespace RetroDeck
             return -1;
         }
 
-        static double RateOf(byte[] d)
+        // How many seconds these bytes last, together with what was left over from the ones before.
+        double Measure(byte[] data)
         {
+            var d = new byte[rest.Length + data.Length];
+            Buffer.BlockCopy(rest, 0, d, 0, rest.Length);
+            Buffer.BlockCopy(data, 0, d, rest.Length, data.Length);
             double all = 0, s;
-            int start = Sync(d, 0), at = start, size;
-            if (start < 0) return 0;
-            while ((size = Frame(d, at, out s)) > 0 && at + size <= d.Length) { at += size; all += s; }
-            return all > 0.2 ? (at - start) / all : 0;
+            int at = 0;
+            while (at + 7 <= d.Length)
+            {
+                int size = Frame(d, at, out s);
+                if (size == 0) { at++; continue; }
+                if (at + size > d.Length) break;
+                at += size;
+                all += s;
+            }
+            rest = new byte[d.Length - at];
+            Buffer.BlockCopy(d, at, rest, 0, rest.Length);
+            return all;
         }
 
         static int Find(byte[] data, int size, byte[] what)
@@ -217,12 +311,13 @@ namespace RetroDeck
             int troubles = 0;
             while (running)
             {
+                if (halted) { over.WaitOne(200); continue; }
                 long before = total;
                 try { if (!Stream()) { if (running) Pieces(); return; } }
                 catch (WebException ex)
                 {
                     // very old servers answer in a way only Windows' own player understands
-                    if (total == 0 && ex.Status == WebExceptionStatus.ServerProtocolViolation) { Refuse(); return; }
+                    if (total == 0 && ex.Status == WebExceptionStatus.ServerProtocolViolation) { if (!asks) { Refuse(); return; } asks = false; }
                 }
                 // no word for a while; some stations always pause between two portions, so wait longer next time
                 catch (IOException) { if (total > 0 && Waiting * 1000 > patience - 300) patience = Math.Min(5000, patience + 700); }
@@ -238,6 +333,7 @@ namespace RetroDeck
             var request = Request(Source, 7000);
             request.ReadWriteTimeout = patience;            // silence on the line: do not wait, ask again
             request.KeepAlive = false;
+            if (asks) request.Headers["Icy-MetaData"] = "1";
             live = request;
             try
             {
@@ -247,15 +343,32 @@ namespace RetroDeck
                     string kind = (response.ContentType ?? "").ToLowerInvariant();
                     if (kind.Contains("mpegurl")) { if (kind.Contains("apple")) return false; Refuse(); return true; }
                     if (kind.Contains("ogg") || kind.Contains("flac") || kind.Contains("scpls") || kind.Contains("video") || kind.Contains("text")) { Refuse(); return true; }
-                    byte[] tail = null;
+                    int every;                                      // so many bytes of sound between two notes
+                    if (!asks || !int.TryParse(response.Headers["icy-metaint"], out every) || every <= 0 || every > 200000) every = 0;
+                    Tells = every > 0;
+                    int left = every;
+                    byte[] note = null, tail = null;
                     if (total > 0) { long at = Math.Max(first, total - 4096); tail = Take(ref at, 4096); }
                     bool joined = false;
                     var fresh = new MemoryStream();
                     var part = new byte[16384];
                     long since = 0;
                     int n;
-                    while (running && (n = stream.Read(part, 0, part.Length)) > 0)
+                    while (running && !halted)
                     {
+                        if (every > 0 && left == 0)
+                        {
+                            int size = stream.ReadByte() * 16;
+                            if (size < 0) break;
+                            left = every;
+                            if (size == 0) continue;
+                            var text = new byte[size];
+                            for (int got = 0, m; got < size; got += m) if ((m = stream.Read(text, got, size - got)) <= 0) throw new IOException("cut off");
+                            if (joined) Hear(text); else note = text;
+                            continue;
+                        }
+                        if ((n = stream.Read(part, 0, every > 0 ? Math.Min(left, part.Length) : part.Length)) <= 0) break;
+                        left -= n;
                         if (joined) { var piece = new byte[n]; Buffer.BlockCopy(part, 0, piece, 0, n); Add(piece, 0); continue; }
                         if (since == 0) since = Stopwatch.GetTimestamp();
                         fresh.Write(part, 0, n);
@@ -264,15 +377,16 @@ namespace RetroDeck
                         {
                             // servers begin with the last seconds: go on exactly behind what we have
                             int at = Find(data, data.Length, tail);
-                            if (at >= 0) { Add(data, at + tail.Length); joined = true; Seams++; continue; }
+                            if (at >= 0) { Add(data, at + tail.Length); joined = true; Seams++; if (note != null) Hear(note); continue; }
                             if (Since(since) < 1.2 && data.Length < 1500000) continue;
                         }
                         int start = Sync(data, 0);
-                        if (start < 0) { if (data.Length > 100000) { if (total == 0) Refuse(); return true; } continue; }
+                        if (start < 0) { if (data.Length > 100000) { if (total == 0) { if (asks) asks = false; else Refuse(); } return true; } continue; }
                         mpeg = (data[start + 1] & 6) != 0;          // AAC says layer 0 here
                         if (tail != null) Cuts++;
                         Add(data, start);
                         joined = true;
+                        if (note != null) Hear(note);
                     }
                 }
             }
@@ -295,11 +409,12 @@ namespace RetroDeck
             string list = null;
             var known = new Queue<string>();
             int troubles = 0;
-            bool login = false;
+            bool login = false, waited = false;
             long news = Stopwatch.GetTimestamp();
             while (running)
             {
                 double pause = 2;
+                if (halted) { waited = true; news = Stopwatch.GetTimestamp(); over.WaitOne(200); continue; }
                 try
                 {
                     if (list == null) { list = FindList(Source); login = true; }
@@ -308,7 +423,8 @@ namespace RetroDeck
                     var all = lines.Where(l => l.Length > 0 && l[0] != '#').Select(l => new Uri(new Uri(list), l).ToString()).ToList();
                     var fresh = all.Where(u => !known.Contains(FileOf(u)) && !(login && known.Contains(NumberOf(u)))).ToList();
                     login = false;
-                    if (known.Count == 0 && fresh.Count > 4) fresh = fresh.Skip(fresh.Count - 4).ToList();
+                    if ((known.Count == 0 || waited) && fresh.Count > 4) fresh = fresh.Skip(fresh.Count - 4).ToList();
+                    waited = false;
                     foreach (var url in fresh)
                     {
                         if (!running) return;
@@ -421,7 +537,7 @@ namespace RetroDeck
             catch (InvalidOperationException) { }
         }
 
-        long begin, sent, sentSince;            // where the player began, how far it is, and since when
+        long begin, sentSince;                  // where the player began, and since when
         int guests;
 
         void Send(TcpClient guest)
@@ -446,11 +562,15 @@ namespace RetroDeck
                     if (at > 0) { long look = at; var near = Take(ref look, 20000); at = look - near.Length + Math.Max(0, Sync(near, 0)); }
                     while (running && mine == guests)
                     {
+                        // half a minute ahead is enough, the player would swallow everything we have
+                        long since = Interlocked.Read(ref sentSince);
+                        bool ahead;
+                        lock (gate) ahead = since != 0 && seconds > 0 && SecondAt(at) > beginWhen + Since(since) + 30;
+                        if (ahead) { over.WaitOne(100); continue; }
                         var piece = Take(ref at, 65536);
                         if (piece.Length == 0) { lock (gate) if (at >= total && running) Monitor.Wait(gate, 300); continue; }
                         if (sentSince == 0) Interlocked.Exchange(ref sentSince, Stopwatch.GetTimestamp());
                         stream.Write(piece, 0, piece.Length);
-                        Interlocked.Exchange(ref sent, at);
                     }
                 }
             }

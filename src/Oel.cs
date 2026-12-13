@@ -389,8 +389,10 @@ namespace RetroDeck
                 }
                 Pill(x0 + done - 3, 57, 7, 7, 3, 1f); Rect(x0 + done, 60, 1, 1, 0.2f);
             }
+            else if (tr.Live) LiveBar(f);
             else
             {
+                BarFrom = BarTo = 0;
                 ink = Hot;
                 Pill(2, 58, 5, 5, 2, f.Blink ? 1f : 0.25f);
                 ink = Silver;
@@ -592,6 +594,7 @@ namespace RetroDeck
         void WindBox(Frame f)
         {
             var tr = f.Track;
+            if (tr != null && tr.Live) { TapeBox(f); return; }
             if (tr == null || tr.Length <= 0) return;
             Rect(0, 0, W, H, 0f);
             ink = Silver;
@@ -744,6 +747,7 @@ namespace RetroDeck
         public string Flash;
         public int Wind;            // -1 rewinding, 1 winding forward
         public double WindSpeed;
+        public string TapeTime;     // radio: when the station sent what is heard
         public Clip Clip;
         public QueueState Queue;
         public string Header;       // title of the list when it is not the queue

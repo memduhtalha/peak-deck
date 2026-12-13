@@ -63,6 +63,7 @@ namespace RetroDeck
         public Radio(string folder, Sound sound)
         {
             this.sound = sound;
+            sound.Reopening = () => { var fed = feed; if (On && fed != null) { fed.Again(); jumped = DateTime.UtcNow; } };
             Ear = new Recognizer(folder);
             file = Path.Combine(folder, "stations.txt");
             Place = RegionInfo.CurrentRegion.TwoLetterISORegionName;
@@ -114,8 +115,9 @@ namespace RetroDeck
             if (station == null) return;
             bool other = Station == null || Station.Url != station.Url;
             Station = station;
-            playing = true; failed = false; quiet = true; heard = false; attempts = 0; detour = null; plain = false;
+            playing = true; held = winding = false; behind = 0; failed = false; quiet = true; heard = false; attempts = 0; detour = null; plain = false;
             if (other) { icon = null; iconId--; }
+            if (feed != null) { feed.Close(); feed = null; }        // from the list or after a long pause: always live
             NewStation();
             Connect();
             ShowOutside();
@@ -141,10 +143,10 @@ namespace RetroDeck
             ShowOutside();
         }
 
-        // Live radio cannot wait, so pause ends the connection.
+        // Ends the connection. Pause is Hold, see TimeMachine.cs.
         public void Stop()
         {
-            playing = false;
+            playing = held = winding = false; behind = 0;
             Interlocked.Increment(ref turn);
             if (feed != null) { feed.Close(); feed = null; }
             sound.Stop();
@@ -168,8 +170,11 @@ namespace RetroDeck
             string about = s.Country + (s.Bitrate > 0 ? "  " + s.Bitrate + " kbit/s" : "");
             t.Title = s.Name;
             t.Artist = failed ? Lang.T("Station does not answer|Sender antwortet nicht") : playing && quiet ? Lang.T(heard ? "Reconnecting ...|Verbinde neu ..." : "Connecting ...|Verbinde ...") : about;
+            var fed = feed;
+            t.Live = true;
+            if (fed != null && Winds) { t.Behind = Behind; t.Room = Math.Max(0, fed.Here - fed.First); }
             string now = song;
-            if (playing && now.Length > 0 && !(quiet && heard))
+            if ((playing || held) && now.Length > 0 && !(quiet && heard))
             {
                 int cut = now.IndexOf(" - ", StringComparison.Ordinal);
                 t.Title = cut > 0 ? now.Substring(cut + 3).Trim() : now;

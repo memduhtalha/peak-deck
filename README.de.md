@@ -38,6 +38,7 @@ und einem Lautstärkeregler.
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
 - Reißt die Verbindung ab, spielt das Radio ohne Lücke weiter
+- Zeitmaschine fürs Radio: Live-Programm anhalten, bis zu 30 Minuten zurückspulen, mit einer Taste zurück zu Live
 - Türkische Songtitel mit den richtigen Buchstaben, auch wenn der Sender sie ohne schickt
 - Tasten für Zufall und Wiederholen: für eigene Musik und für Player, die es erlauben
 - Songerkennung für Sender, die keinen Titel anzeigen (braucht einen eigenen AudD-Schlüssel)
@@ -137,6 +138,8 @@ C#-Compiler, der in Windows steckt.
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
 | `H` | Welcher Song läuft im Radio? |
+| `Q`, `Rücktaste` | Radio: diesen Song von vorn, zurück zu Live |
+| `Umschalt` + `←`, `→` | 10 Sekunden zurück oder vor |
 | `D`, `C` | Anzeigemodus, Farbe |
 | `I` | Songtitel in den Animationen: alle 20 (Standard), 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
 | `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PeakDeck) |
@@ -198,6 +201,17 @@ Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, K
 PeakDeck holt die Sender selbst und hält einige Sekunden Programm als Reserve, bis zu einer halben
 Minute, wenn der Sender es hergibt. Bricht die Verbindung ab, verbindet es sofort neu und spielt genau
 an der Stelle weiter. Dauert das länger, als die Reserve reicht, verbindet sich PeakDeck von selbst neu und versucht es, bis der Sender wieder da ist.
+
+**Zeitmaschine.** PeakDeck behält die letzten 30 Minuten des Senders im Arbeitsspeicher, ab dem Moment, in dem du ihn einschaltest.
+
+- `Leertaste` hält das Programm an, später geht es genau dort weiter.
+- `←` oder die Zurück-Taste halten spult zurück, `→` spult vor. Auf dem Display läuft dabei eine Kassette und zeigt, wie
+  weit du zurück bist und wie spät es da war. Ein Klick auf den Balken unten springt direkt an eine Stelle.
+- `Q` spielt den Song von vorn, wenn der Sender seine Titel mitschickt und du beim Anfang schon dabei warst.
+- `Rücktaste` oder ein Klick auf *LIVE* bringt dich zurück ins laufende Programm.
+
+In der Pause lädt PeakDeck weiter, bis der Speicher voll ist. Beim Senderwechsel und beim Ausschalten wird alles verworfen,
+auf die Festplatte kommt nichts. Bei einigen wenigen Sendern, die nur Windows selbst abspielen kann, geht das Spulen nicht.
 
 **Welcher Song ist das?** PeakDeck zeigt den Titel, wenn der Sender ihn mitschickt. Bei KRAL FM und
 KRAL POP fragt es die Webseite des Senders. Für alle anderen gibt es die Songerkennung. Sie ist aus, bis du

@@ -167,6 +167,7 @@ namespace RetroDeck
                 if (mine != turn) { Shut(); return; }
                 Interlocked.Exchange(ref soundAt, Stopwatch.GetTimestamp());
                 if (wanted) graph.Start();
+                playedTurn = mine;
                 Sounding = true;
             }
             catch (Exception ex)
@@ -183,7 +184,7 @@ namespace RetroDeck
         {
             Sounding = false;
             file = null; stream = null; speaker = null; ear = null;
-            lock (heard) { Array.Clear(heard, 0, heard.Length); keptCount = 0; }
+            lock (heard) { Array.Clear(heard, 0, heard.Length); keptCount = 0; playedTurn = -1; played = hush = 0; begun = false; }
             equalizers.Clear();
             if (graph != null) try { graph.Stop(); graph.Dispose(); } catch (Exception) { }
             graph = null;
@@ -200,7 +201,9 @@ namespace RetroDeck
                 Thread.Sleep(400);              // Windows reports a change several times
                 reopened = 0;
                 if (mine != turn || graph == null || !running) return;
-                Start(Position, mine);
+                double at = Position;
+                if (web && Reopening != null) Reopening();
+                Start(at, mine);
             });
         }
 
@@ -219,7 +222,7 @@ namespace RetroDeck
         public void Resume()
         {
             wanted = true;
-            jobs.Add(() => { if (graph != null && wanted) graph.Start(); });
+            jobs.Add(() => { if (graph != null && wanted) { Interlocked.Exchange(ref soundAt, Stopwatch.GetTimestamp()); graph.Start(); } });
         }
 
         public void Stop()
@@ -238,6 +241,26 @@ namespace RetroDeck
                 if (node == null || mine != turn) return;
                 node.Seek(TimeSpan.FromSeconds(Math.Max(0, Math.Min(node.Duration.TotalSeconds - 0.3, seconds))));
             });
+        }
+
+        // ---------- how far a stream was played: we count the tones ourselves ----------
+        public Action Reopening;                // a stream begins again because of another speaker; asked before it is closed
+        long played, hush;                      // samples; hush = silence that may be a hole in the stream
+        bool begun;
+        volatile int playedTurn = -1;
+
+        // Seconds of sound since the stream was opened.
+        public double Played
+        {
+            get { lock (heard) return playedTurn != turn ? 0 : (played + (hush <= Rate * 2 ? hush : 0)) / (Rate * 2.0); }
+        }
+
+        void Count(int samples, bool tone)      // called with heard locked
+        {
+            if (!tone) { if (begun) hush += samples; return; }
+            if (hush <= Rate * 2) played += hush;
+            hush = 0; begun = true;
+            played += samples;
         }
 
         // For how many seconds nothing at all has come out of the source.
@@ -321,6 +344,7 @@ namespace RetroDeck
                     Marshal.Copy(data, part, 0, count);
                     bool tone = false;
                     lock (heard)
+                    {
                         for (int i = 0; i < count; i++)
                         {
                             Keep(part[i]);
@@ -328,6 +352,8 @@ namespace RetroDeck
                             heardAt = (heardAt + 1) % heard.Length;
                             if (part[i] != 0) tone = true;
                         }
+                        Count(count, tone);
+                    }
                     if (tone) Interlocked.Exchange(ref soundAt, Stopwatch.GetTimestamp());
                 }
             }

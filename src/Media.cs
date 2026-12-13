@@ -19,6 +19,8 @@ namespace RetroDeck
         public long Stamp = Stopwatch.GetTimestamp();
         public byte[] Cover;
         public int CoverId;
+        public bool Live;           // internet radio: no length, but a memory
+        public double Behind, Room; // seconds behind the program on air, seconds we could go back from here
 
         public double Now()
         {

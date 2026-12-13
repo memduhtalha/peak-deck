@@ -36,6 +36,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Eight housings (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites; a lost connection is joined again without a gap
+- Time machine for the radio: pause the live program, rewind up to 30 minutes, return to live with one key
 - Turkish song titles with their proper letters, even when the station sends them without
 - Shuffle and repeat keys for your own music, and for players that allow it
 - Song recognition for stations that do not tell what they play (needs your own AudD key)
@@ -134,6 +135,8 @@ compiler that comes with Windows.
 | `Z`, `W` | Sleep timer, set the alarm |
 | `A` | Automatic show: changes the visualizer by itself and always shows the song |
 | `H` | Which song is on the radio? |
+| `Q`, `Backspace` | Radio: this song from the beginning, back to live |
+| `Shift` + `←`, `→` | 10 seconds back or forward |
 | `D`, `C` | Display mode, color |
 | `I` | Song title over the visualizers: every 20 (standard), 45 or 90 seconds, for new songs only, always, never |
 | `Home` | Standard screen: the song with its spectrum (PeakDeck starts with it) |
@@ -195,6 +198,17 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
 PeakDeck fetches the stations itself and keeps a few seconds of program in reserve, up to half a
 minute where the station allows it. If the connection breaks, it connects again at once and goes on
 exactly where the sound stopped. If that takes longer than the reserve lasts, PeakDeck reconnects by itself and keeps trying until the station is back.
+
+**Time machine.** PeakDeck keeps the last 30 minutes of the station in memory, from the moment you switch it on.
+
+- `Space` pauses the program; later it goes on exactly there.
+- Hold `←` or the back button to rewind, `→` to wind forward. A cassette runs on the display and shows how far back you
+  are and what time it was then. A click on the bar at the bottom jumps straight to a place.
+- `Q` plays the song from its beginning, if the station sends its titles and you were there when it began.
+- `Backspace` or a click on *LIVE* takes you back to the program on air.
+
+During a pause PeakDeck goes on loading until the memory is full. Everything is dropped when you change the station or
+switch off; nothing is written to the disk. Winding does not work for the few stations that only Windows itself can play.
 
 **Which song is this?** PeakDeck shows the title when the station sends it. For KRAL FM and KRAL POP it
 asks the station's website. For all others there is song recognition, which is off until you set it up:

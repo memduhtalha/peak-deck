@@ -145,7 +145,7 @@ namespace RetroDeck
 
         void StopMusic()
         {
-            if (radio.On) { if (radio.Playing) radio.Stop(); radioTrack = null; }
+            if (radio.On) { if (radio.Playing || radio.Held) radio.Stop(); radioTrack = null; }
             else if (music.On) { if (music.Playing) music.Toggle(); musicTrack = null; }
             else media.Send("hush");
         }

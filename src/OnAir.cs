@@ -36,11 +36,11 @@ namespace RetroDeck
             Action lost = () => { if (mine == turn) broken = true; };       // a station never ends by itself
             string address = detour ?? Station.Url;
             if (feed != null && feed.Unfit || !heard && attempts == 2) plain = true;        // perhaps Windows can do it alone
-            if (feed != null && !plain && feed.Source == address && feed.Waiting < 20) { feed.Again(sound.Silence); address = feed.Address; }      // only the player had trouble
+            if (feed != null && !plain && feed.Source == address && (feed.Waiting < 20 || feed.Reserve > 5)) { feed.Again(); address = feed.Address; }      // only the player had trouble
             else
             {
                 if (feed != null) { feed.Close(); feed = null; }
-                if (!plain) try { feed = new Feed(address); address = feed.Address; } catch (System.Net.Sockets.SocketException) { }
+                if (!plain) try { feed = new Feed(address) { Played = () => sound.Played }; address = feed.Address; behind = 0; } catch (System.Net.Sockets.SocketException) { }
             }
             sound.Open(address, true, 0, true, lost, lost);
         }
@@ -48,11 +48,12 @@ namespace RetroDeck
         // Called a few times per second, also while the display rests.
         public void Watch()
         {
-            if (!playing) return;
             var now = DateTime.UtcNow;
+            WatchMemory(now);
+            if (!playing || winding) return;
             bool open = sound.Sounding && !broken;
             double silence = sound.Silence;
-            quiet = !open || silence > 3;
+            quiet = (!open || silence > 3) && (now - jumped).TotalSeconds > 2.5;
             var fed = feed;
             if (open && silence < (fed != null && !fed.Unfit ? 2.5 : 5))
             {
@@ -61,10 +62,10 @@ namespace RetroDeck
                 return;
             }
             // the reserve is used up and the station sends nothing: the feed is already asking again
-            if (fed != null && !fed.Unfit && heard && fed.Waiting > 1 && fed.Waiting < 25 && fed.Reserve(silence) < 1.5) return;
+            if (fed != null && !fed.Unfit && heard && fed.Waiting > 1 && fed.Waiting < 25 && fed.Reserve < 1.5) return;
             if (!open && !broken && (now - opened).TotalSeconds < 15) return;        // still connecting
             if (!heard && attempts >= 3) { Fail(); return; }
-            if (nextTry == DateTime.MinValue) nextTry = now.AddSeconds(fed != null && !fed.Unfit && heard && attempts < 6 && fed.Reserve(silence) > 1.5 ? 0 : Pauses[Math.Min(attempts, Pauses.Length - 1)]);
+            if (nextTry == DateTime.MinValue) nextTry = now.AddSeconds(fed != null && !fed.Unfit && heard && attempts < 6 && fed.Reserve > 1.5 ? 0 : Pauses[Math.Min(attempts, Pauses.Length - 1)]);
             if (now < nextTry) return;
             attempts++;
             Reconnects++;
@@ -117,24 +118,49 @@ namespace RetroDeck
         void WatchSong()
         {
             string silent = null;               // this station never tells
+            string latest = "", latestCover = null;
+            Feed before = null;
+            DateTime pollAt = DateTime.MinValue;
             while (running)
             {
-                wake.WaitOne(askNow ? 1000 : 12000);
+                var fed = feed;
+                bool near = askNow || fed != null && (fed.Tells || Behind > 1.5 || fed.End <= 0);
+                wake.WaitOne(near ? 1000 : 12000);
                 var s = Station;
-                if (!running || !playing || s == null) { askNow = false; continue; }
-                int mine = turn;
+                fed = feed;
+                if (!running || !(playing || held) || s == null) { askNow = false; continue; }
+                if (fed != before) { before = fed; lock (log) log.Clear(); latest = ""; latestCover = null; pollAt = DateTime.MinValue; }
                 string title = null, cover = null;
-                if (s.Url != silent)
+                bool apart = KralNumber(s.Url) > 0;         // this one tells its songs somewhere else
+                if (fed != null && !fed.Unfit && fed.End <= 0 && !apart && (DateTime.UtcNow - opened).TotalSeconds < 10) continue;      // we will know in a moment
+                if (fed != null && !fed.Unfit && fed.Tells && !apart)
+                {
+                    double from;
+                    title = TitleOf(fed.NoteAt(fed.Here, 0, out from), s);
+                }
+                else if (s.Url == silent) { }
+                else if (DateTime.UtcNow < pollAt) title = latest;
+                else
+                {
+                    pollAt = DateTime.UtcNow.AddSeconds(11);
                     try
                     {
                         title = KralNumber(s.Url) > 0 ? ReadKral(KralNumber(s.Url), out cover) : s.Hls || s.Url.IndexOf(".m3u8", StringComparison.OrdinalIgnoreCase) > 0 ? ReadPlaylist(detour ?? s.Url) : ReadSong(s);
                         if (title == null) silent = s.Url;
                         else if (IsName(title, s.Name)) title = "";
                     }
-                    catch (Exception) { title = song.Length > 0 && songFrom == "station" ? told : ""; }      // the network hiccups: keep it
+                    catch (Exception) { title = latest; cover = latestCover; }      // the network hiccups: keep it
+                    if (title != null && title != latest && fed != null) lock (log) log.Add(new Aired { When = log.Count == 0 ? 0 : fed.End, Title = title, Cover = cover });
+                    if (title != null) { latest = title; latestCover = cover; }
+                }
+                if (title != null && fed != null && !(fed.Tells && !apart))
+                {
+                    cover = latestCover;
+                    if (Behind > 1.5) lock (log) { var then = log.LastOrDefault(a => a.When <= fed.Here); if (then != null) { title = then.Title; cover = then.Cover; } }
+                }
                 if (s != Station) continue;
                 // tell once that listening could help
-                if (title == null && !Ear.Ready && !quiet && (DateTime.UtcNow - opened).TotalSeconds > 15 && hinted.Add(s.Url)) Message = "WHICH SONG? KEY H|WELCHER SONG? TASTE H";
+                if (title == null && playing && !Ear.Ready && !quiet && (DateTime.UtcNow - opened).TotalSeconds > 15 && hinted.Add(s.Url)) Message = "WHICH SONG? KEY H|WELCHER SONG? TASTE H";
                 if (!string.IsNullOrEmpty(title))
                 {
                     blankSince = DateTime.MinValue;
@@ -182,6 +208,7 @@ namespace RetroDeck
         void Listen(Station s)
         {
             bool asked = askNow;
+            if (!playing || (!asked && Behind > 1.5)) { askNow = false; return; }
             if (!Ear.Ready || (!asked && (!Ear.Auto || Ear.Trouble || DateTime.UtcNow < askAt))) { askNow = false; return; }
             var wav = quiet ? null : sound.Record(11);
             if (wav == null) return;            // not enough heard yet
