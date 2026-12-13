@@ -28,6 +28,7 @@ und einem Lautstärkeregler.
 - Visualisierungen, die nur den Player hören: zehn Spektrum-Stile, VU-Meter, Oszilloskop, Filme
 - Der Songname baut sich immer wieder neu auf, auf 13 Arten: aus Schnee, als Anzeigetafel, per Laser, gebracht vom Adler oder vom Bergsteiger ...
 - Anzeigen wechseln mit Auftritt: Lawine, Adlerflügel, Filmstreifen, ein Skifahrer schneidet das Bild durch ...
+- Mini-Modus (`K`): nur das Display in einem schmalen Rahmen, für eine Ecke des Bildschirms. Bleibt im Vordergrund, rastet am Rand ein, die Tasten erscheinen mit der Maus
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
 - PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
 - Acht Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe
@@ -136,6 +137,7 @@ C#-Compiler, der in Windows steckt.
 | `I` | Songtitel in den Animationen: alle 20 (Standard), 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
 | `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PeakDeck) |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
+| `K` oder Doppelklick | Mini-Modus ein und aus (Größe dort mit `+`, `-` oder `Strg` + Mausrad) |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
 | `Esc` zweimal | Ausschalten (noch einmal: End-Animation überspringen) |
 

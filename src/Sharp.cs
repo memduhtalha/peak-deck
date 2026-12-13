@@ -117,10 +117,25 @@ namespace RetroDeck
         {
             int mine = ++sharpTurn;
             var from = PresentationSource.FromVisual(this);
-            double k = settings.Scale / 1000.0 * (from != null && from.CompositionTarget != null ? from.CompositionTarget.TransformToDevice.M11 : 1);
+            double k = Factor * (from != null && from.CompositionTarget != null ? from.CompositionTarget.TransformToDevice.M11 : 1);
             if (k > 1.9) k = 2;                     // the originals
             var look = Finishes[settings.Finish];
-            int w = (int)Math.Ceiling(DeckW * k), h = (int)Math.Ceiling(DeckH * k);
+            int w = (int)Math.Ceiling(StageW * k), h = (int)Math.Ceiling(StageH * k);
+            if (settings.Mini)
+            {
+                Action slim = () => {
+                    var pictures = new BitmapSource[2];
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var plate = Plate.From(Picture(i == 0 ? "mini-" + look.File + ".png" : "mini-glass.png"));
+                        pictures[i] = (k < 2 ? plate.Shrink(k / 2, w, h) : plate).Picture();
+                    }
+                    Action wear = () => { if (mine == sharpTurn) { Fit(miniFace, pictures[0], k); Fit(miniGlass, pictures[1], k); } };
+                    if (demo) wear(); else Dispatcher.BeginInvoke(wear);
+                };
+                if (demo) slim(); else ThreadPool.QueueUserWorkItem(x => slim());
+                return;
+            }
             Action work = () => {
                 var names = new[] { look.File + ".png", look.File + "-down.png", "glass.png", "letters.png" };
                 var plates = new Plate[names.Length];

@@ -11,7 +11,8 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
-W, H, K = 1240, 476, 2
+W, H = [int(v) for v in os.environ.get('FACE_SIZE', '1240x476').split('x')]      # other sizes: mini.py
+K = 2
 DARK = False
 LIT = np.zeros((H * K, W * K), np.float32)
 Y, X = np.mgrid[0:H * K, 0:W * K].astype(np.float32)

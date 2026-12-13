@@ -56,7 +56,7 @@ namespace RetroDeck
             all.Children.Add(text);
             all.Children.Add(new TextBlock { Text = T("Access key|Zugangsschlüssel"), Margin = new Thickness(0, 0, 0, 4), Foreground = Solid("#A9B0BC") });
             all.Children.Add(entry); all.Children.Add(row);
-            var window = new Window { Title = T("Song recognition|Songerkennung"), Content = all, Width = 500, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = settings.Top,
+            var window = new Window { Title = T("Song recognition|Songerkennung"), Content = all, Width = 500, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = OnTop,
                 Background = Solid("#1E2127"), Foreground = Solid("#E6E9EE"), FontFamily = new FontFamily("Segoe UI"), FontSize = 13, ShowInTaskbar = false };
             save.Click += (s, e) => {
                 if (entry.Text.Trim().Length == 0) { entry.Focus(); return; }

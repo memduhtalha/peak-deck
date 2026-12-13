@@ -24,6 +24,8 @@ namespace RetroDeck
         public readonly int[] Styles = new int[10];          // every animation remembers its own
         public int Style { get { return Styles[(int)Scene]; } set { Styles[(int)Scene] = value; } }
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
+        public int MiniX = int.MinValue, MiniY = int.MinValue, MiniScale = 1000;
+        public bool Mini, MiniTop = true;                     // the mini mode has its own place, size and overlay
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
@@ -93,6 +95,11 @@ namespace RetroDeck
                     if (p[0] == "knobplayer") s.KnobPlayer = v != 0;
                     if (p[0] == "allsound") s.AllSound = v != 0;
                     if (p[0] == "update") s.Update = v != 0;
+                    if (p[0] == "mini") s.Mini = v != 0;
+                    if (p[0] == "minitop") s.MiniTop = v != 0;
+                    if (p[0] == "miniscale") s.MiniScale = Math.Max(500, Math.Min(2000, v));
+                    if (p[0] == "minix") s.MiniX = v;
+                    if (p[0] == "miniy") s.MiniY = v;
                     if (p[0] == "x") s.X = v;
                     if (p[0] == "y") s.Y = v;
                 }
@@ -110,7 +117,8 @@ namespace RetroDeck
                     "color=" + Color, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y });
+                    "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY });
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -401,6 +409,7 @@ namespace RetroDeck
             playKey.Rest = playing ? 0.55 + 0.4 * analyzer.Bass : 0.30 + 0.25 * Math.Sin(t * 2.6);
             bool silent = (Own && UsePlayer ? sound.Mute : mutedApp != null) || (muted && !UsePlayer);
             knobRing.Opacity = silent ? 0.15 + 0.15 * Math.Sin(t * 4) : 1;        // muted: the ring breathes faintly
+            FollowPill(t, dt, playing);
             pinKey.Rest = settings.Top ? 0.95 : 0;
             var modes = radio.On ? null : track;
             shuffleKey.Rest = modes != null && modes.Shuffle ? 0.95 : 0;
@@ -417,8 +426,8 @@ namespace RetroDeck
             {
                 seenBefore = seen;
                 double k = 1 - (1 - seen) * (1 - seen);
-                deck.Opacity = k;
-                deck.RenderTransform = seen >= 1 ? Transform.Identity : new ScaleTransform(0.95 + 0.05 * k, 0.95 + 0.05 * k, DeckW / 2, DeckH / 2);
+                Stage.Opacity = k;
+                Stage.RenderTransform = seen >= 1 ? Transform.Identity : new ScaleTransform(0.95 + 0.05 * k, 0.95 + 0.05 * k, StageW / 2, StageH / 2);
             }
         }
         double knobTarget, shownAt = -1, seenBefore = -1;
@@ -691,15 +700,17 @@ namespace RetroDeck
         void RememberPosition()
         {
             var probe = new ScreenPoint { X = settings.X + 300, Y = settings.Y + 60 };
-            if (settings.X != int.MinValue && settings.Y != int.MinValue && MonitorFromPoint(probe, 0) != IntPtr.Zero)
+            if (settings.Mini)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Loaded += (s, e) => Place();
+            }
+            else if (settings.X != int.MinValue && settings.Y != int.MinValue && MonitorFromPoint(probe, 0) != IntPtr.Zero)
             {
                 WindowStartupLocation = WindowStartupLocation.Manual;
                 SourceInitialized += (s, e) => SetWindowPos(new System.Windows.Interop.WindowInteropHelper(this).Handle, IntPtr.Zero, settings.X, settings.Y, 0, 0, 0x0015);
             }
-            Closing += (s, e) => {
-                ScreenRect box;
-                if (WindowState == WindowState.Normal && GetWindowRect(new System.Windows.Interop.WindowInteropHelper(this).Handle, out box)) { settings.X = box.Left; settings.Y = box.Top; }
-            };
+            Closing += (s, e) => NotePlace();
         }
 
         void BeginMove()
@@ -711,14 +722,19 @@ namespace RetroDeck
             if (!GetCursorPos(out start) || !GetWindowRect(handle, out box)) return;
             int dx = start.X - box.Left, dy = start.Y - box.Top;
             moving = true;
+            bool catches = settings.Mini;
+            int wide = box.Right - box.Left, high = box.Bottom - box.Top;
             var thread = new Thread(() => {
                 int lastX = box.Left, lastY = box.Top;
                 while (ButtonDown())
                 {
                     ScreenPoint p;
-                    if (GetCursorPos(out p) && (p.X - dx != lastX || p.Y - dy != lastY))
+                    int x = lastX, y = lastY;
+                    if (GetCursorPos(out p)) { x = p.X - dx; y = p.Y - dy; }
+                    if (catches) Catch(ref x, ref y, wide, high);
+                    if (x != lastX || y != lastY)
                     {
-                        lastX = p.X - dx; lastY = p.Y - dy;
+                        lastX = x; lastY = y;
                         SetWindowPos(handle, IntPtr.Zero, lastX, lastY, 0, 0, 0x4000 | 0x0010 | 0x0004 | 0x0001);   // async, no size/z/focus
                     }
                     DwmFlush();
@@ -809,15 +825,17 @@ namespace RetroDeck
             Background = Brushes.Transparent;
             BuildFaceplate();
             clips.Open(settings.Clip);
+            BuildMini();
             Content = new Viewbox { Child = deck, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+            if (demo) settings.Mini = Environment.GetEnvironmentVariable("DECK_MINI") == "1";
+            Dress();
             SourceInitialized += (s, e) => Sharpen();
             SetFinish(settings.Finish, false);
             SetColor(settings.Color, false);
-            SetScale(settings.Scale / 1000.0, false);
+            SetScale(Grown, false);
             Opacity = settings.Opacity / 100.0;
             Clicks.On = settings.Click && !demo;
-            if (!demo) deck.Opacity = 0;                // Animate brings it up
-            Topmost = settings.Top;
+            if (!demo) Stage.Opacity = 0;               // Animate brings it up
             glow.Visibility = settings.Glow ? Visibility.Visible : Visibility.Hidden;
             oel.ClearGaps();
 
@@ -1369,13 +1387,16 @@ namespace RetroDeck
         // factor 1 = original size
         void SetScale(double k, bool announce)
         {
-            double max = Math.Min((SystemParameters.WorkArea.Width - 10) / DeckW, SystemParameters.WorkArea.Height / DeckH);
-            k = Math.Max(0.35, Math.Min(max, k));
-            settings.Scale = (int)Math.Round(k * 1000);
-            k = settings.Scale / 1000.0;
+            double max = Math.Min((SystemParameters.WorkArea.Width - 10) / StageW, SystemParameters.WorkArea.Height / StageH);
+            ScreenRect before = new ScreenRect();
+            bool docked = settings.Mini && IsVisible && !demo && GetWindowRect(Handle, out before);
+            if (settings.Mini) settings.MiniScale = (int)Math.Round(Math.Max(0.5, Math.Min(Math.Min(2, max / MiniUnit), k)) * 1000);
+            else settings.Scale = (int)Math.Round(Math.Max(0.35, Math.Min(max, k)) * 1000);
+            k = Grown;
             var box = (Viewbox)Content;
-            box.Width = DeckW * k;
-            box.Height = DeckH * k;
+            box.Width = StageW * Factor;
+            box.Height = StageH * Factor;
+            if (docked) KeepDocked(before);
             SharpenSoon();
             if (announce) Say(T("SIZE  |GRÖSSE  ") + (int)Math.Round(k * 100) + " %");
         }
@@ -1390,7 +1411,7 @@ namespace RetroDeck
         // Other programs that also want to be on top (games, Discord) may slip in front: go back up.
         void StayOnTop()
         {
-            if (!settings.Top || WindowState == WindowState.Minimized || (openMenu != null && openMenu.IsOpen)) return;
+            if (!OnTop || WindowState == WindowState.Minimized || (openMenu != null && openMenu.IsOpen)) return;
             SetWindowPos(new System.Windows.Interop.WindowInteropHelper(this).Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x13);    // topmost, without taking the focus
         }
 
@@ -1445,7 +1466,7 @@ namespace RetroDeck
             var scenes = Item("Visualizer|Animation", false, null);
             foreach (var scene in SceneOrder) { var s = scene; scenes.Items.Add(Item(SceneNames[(int)s], settings.Scene == s, () => PickScene(s))); }
             var sizes = Item("Size|Größe", false, null);
-            for (int i = 0; i < Sizes.Length; i++) { int n = i; sizes.Items.Add(Item((int)(Sizes[i] * 100) + " %", Math.Abs(settings.Scale - Sizes[i] * 1000) < 5, () => SetScale(Sizes[n], true))); }
+            for (int i = 0; i < Sizes.Length; i++) { int n = i; sizes.Items.Add(Item((int)(Sizes[i] * 100) + " %", Math.Abs(Grown - Sizes[i]) < 0.005, () => SetScale(Sizes[n], true))); }
             var see = Item("Opacity|Deckkraft", false, null);
             foreach (int percent in new[] { 100, 85, 70, 55 }) { int n = percent; see.Items.Add(Item(n + " %", settings.Opacity == n, () => SetOpacity(n))); }
             clips.Scan();
@@ -1485,7 +1506,8 @@ namespace RetroDeck
             menu.Items.Add(finish);
             menu.Items.Add(sizes);
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", settings.Top, ToggleTop));
+            menu.Items.Add(Item("Mini mode: only the display (K)|Mini-Modus: nur das Display (K)", settings.Mini, ToggleMini));
+            menu.Items.Add(Item("Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", OnTop, ToggleTop));
             menu.Items.Add(see);
             var language = Item("Language / Sprache", false, null);
             language.Items.Add(Item("English", !settings.German, () => SetLanguage(false)));
@@ -1540,10 +1562,10 @@ namespace RetroDeck
 
         void ToggleTop()
         {
-            settings.Top = !settings.Top;
-            Topmost = settings.Top;
+            if (settings.Mini) settings.MiniTop = !settings.MiniTop; else settings.Top = !settings.Top;
+            Topmost = OnTop;
             StayOnTop();
-            Say(settings.Top ? T("OVERLAY ON|OVERLAY AN") : T("OVERLAY OFF|OVERLAY AUS"));
+            Say(OnTop ? T("OVERLAY ON|OVERLAY AN") : T("OVERLAY OFF|OVERLAY AUS"));
         }
 
         void OnKey(object sender, KeyEventArgs e)
@@ -1588,10 +1610,11 @@ namespace RetroDeck
             else if (e.Key == Key.G) ToggleGlow();
             else if (e.Key == Key.I) NextTitles();
             else if (e.Key == Key.T) ToggleTop();
+            else if (e.Key == Key.K && !e.IsRepeat) ToggleMini();
             else if (e.Key == Key.F && radio.On) ToggleFavorite();
             else if (e.Key == Key.F) showFps = !showFps;
-            else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetScale(settings.Scale / 1000.0 + 0.05, true);
-            else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) SetScale(settings.Scale / 1000.0 - 0.05, true);
+            else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetScale(Grown + 0.05, true);
+            else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) SetScale(Grown - 0.05, true);
             else if (e.Key == Key.Escape && InLib() && ListQuery != null) { Find(null); search = ""; SearchChanged(); }
             else if (e.Key == Key.Escape)
             {
@@ -1841,9 +1864,10 @@ namespace RetroDeck
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });
                 }
                 var root = (FrameworkElement)Content;
-                var size = new Size(Math.Ceiling(DeckW * size_), Math.Ceiling(DeckH * size_));
+                var size = new Size(Math.Ceiling(StageW * Factor), Math.Ceiling(StageH * Factor));
                 var box = (Viewbox)Content;
-                box.Width = DeckW * size_; box.Height = DeckH * size_;
+                box.Width = StageW * Factor; box.Height = StageH * Factor;
+                if (Environment.GetEnvironmentVariable("DECK_PILL") == "1") pill.Opacity = 1;
                 root.Measure(size);
                 root.Arrange(new Rect(size));
                 root.UpdateLayout();
