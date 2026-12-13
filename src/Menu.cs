@@ -446,6 +446,11 @@ namespace RetroDeck
             menu.Items.Add(Flip("Always on top (T)|Immer im Vordergrund (T)", OnTop, ToggleTop));
             menu.Items.Add(Dial("Size|Größe", () => (int)Math.Round(Grown * 100) + " %", step => SetScale(Grown + step * 0.05, true)));
             menu.Items.Add(Dial("Opacity|Deckkraft", () => settings.Opacity + " %", step => SetOpacity(Math.Max(30, Math.Min(100, settings.Opacity + step * 5)))));
+            var phone = Item("Phone as remote control|Handy als Fernbedienung", false, null);
+            phone.Items.Add(Item("Connect a phone (F2)|Handy verbinden (F2)", InPhone(), TogglePhone));
+            phone.Items.Add(Flip("Allow phones|Handys erlauben", settings.Remote, () => SetRemote(!settings.Remote)));
+            phone.Items.Add(Item("New code, lock out all phones|Neuer Code, alle Handys trennen", false, () => { NewPhoneCode(); if (!InPhone()) TogglePhone(); }));
+            menu.Items.Add(phone);
             var language = Item("Language / Sprache", false, null);
             language.Items.Add(Pick("English", !settings.German, () => SetLanguage(false)));
             language.Items.Add(Pick("Deutsch", settings.German, () => SetLanguage(true)));

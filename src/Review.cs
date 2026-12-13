@@ -80,7 +80,7 @@ namespace RetroDeck
             if (!InReview())
             {
                 CloseList();
-                if (!InLyrics()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
+                if (!InLyrics() && !InPhone()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
                 settings.View = View.Review;
                 reviewOf = null;
                 oel.Wipe();
@@ -89,7 +89,7 @@ namespace RetroDeck
             TurnReview(0);
         }
 
-        void LeaveReview() { if (!InReview() && !InLyrics()) return; settings.View = viewBeforeReview; oel.Wipe(); }
+        void LeaveReview() { if (!InReview() && !InLyrics() && !InPhone()) return; settings.View = viewBeforeReview; oel.Wipe(); }
 
         void TurnReview(int step)
         {

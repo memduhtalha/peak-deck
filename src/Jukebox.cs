@@ -285,6 +285,13 @@ namespace RetroDeck
         // Where the song that plays stands in the shown list.
         public int Row() { var now = current; return Math.Max(0, List.Entries.FindIndex(e => ((SongEntry)e).Song == now)); }
 
+        // For the phone: the songs with these words, without touching the list on the display.
+        public List<Song> Look(string words, int most)
+        {
+            words = Radio.Fold(words ?? "");
+            lock (gate) return songs.Where(s => !s.Broken && (words.Length == 0 || Radio.Fold(s.Title + " " + s.Artist).Contains(words))).Take(most).ToList();
+        }
+
         public string PathNow { get { var s = current; return s == null ? null : s.Path; } }
 
         public Song SongLike(string title, string artist)

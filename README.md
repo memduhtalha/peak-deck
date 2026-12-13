@@ -13,6 +13,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 
 ![Menu on the display](docs/menu.gif)
 
+![The phone as a remote control](docs/phone.png)
+
 ![Words to sing along](docs/lyrics.gif)
 
 ![History and charts](docs/charts.png)
@@ -41,6 +43,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Landscapes made of music (`J`): Alps, volcano, desert, stormy sea, northern lights, palm beach, waterfalls, moon base, Mount Fuji, thunderstorm, dragon castle, or a round trip through all of them
 - Cities at night: Istanbul, New York, Tokyo, Paris, London, Berlin, or a world tour through all of them
 - PEAK films: four short stories around the summit (a climb with a flag at the top, a ski run ahead of an avalanche, an eagle, a night drive over the pass); they also start by themselves after three minutes without music (menu: *Films in pauses*)
+- Your phone as a remote control (`F2`): scan the code on the display, no app and no account. It shows the display live and has play, skip, volume, winding, station search, your songs, lyrics and the sleep timer. It works only in the same Wi-Fi and only with the secret code; Windows asks once whether PEAK may be reached (choose private networks). The connection is not encrypted, so use it at home, not in a public Wi-Fi. Off until you press `F2`; `Del` on that page switches it off, the menu makes a new code that locks out all phones
 - Words to sing along (`Y`), line by line in time with the song, from a `.lrc` file beside your music or from the free [LRCLIB](https://lrclib.net). Off until you agree: title and artist are sent there, and only while the words are open. `Up`/`Down` and `Enter` jump to a line; on the radio `Enter` says which line is sung now; `,` and `.` shift the words
 - Look back (`U`): what you heard, your own charts of songs, artists and stations with arrows like in the hit parade, and how many hours it was. `Enter` plays it again; a song that was just on the radio comes back from the time machine. All of it stays in `history.txt` on your PC and can be switched off or deleted in the menu
 - A real menu on the display with seven categories (radio, music, sound, display, design, time, system); housings and colors are shown live while you browse
@@ -150,6 +153,7 @@ compiler that comes with Windows.
 | `Q`, `Backspace` | Radio: this song from the beginning, back to live |
 | `Shift` + `←`, `→` | 10 seconds back or forward |
 | `Tab` | Menu on the display |
+| `F2` | Connect a phone (`Enter` = done, `Del` = off) |
 | `Y` | Words of the song (`Up`/`Down`, `Enter` = jump, `,` `.` = later, earlier) |
 | `U` | Look back: history, charts, balance (arrows = page, `Tab` = period) |
 | `D`, `C` | Display mode, color |

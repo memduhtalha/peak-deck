@@ -27,6 +27,8 @@ namespace RetroDeck
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public int MiniX = int.MinValue, MiniY = int.MinValue, MiniScale = 1000;
         public bool Mini, MiniTop = true;                     // the mini mode has its own place, size and overlay
+        public bool Remote;                                    // the phone may control PEAK
+        public string RemoteCode = "";                         // the secret part of its address
         public bool Lyrics;                                    // ask lrclib.net for the words
         public int LyricShift;                                 // hundredths of a second, plus = earlier
         public bool Diary = true;                              // keep history.txt
@@ -58,7 +60,9 @@ namespace RetroDeck
                     var p = line.Split('=');
                     if (p.Length != 2) continue;
                     int v;
+                    if (p[0] == "remotecode" && RetroDeck.Remote.IsSecret(p[1])) s.RemoteCode = p[1];
                     if (!int.TryParse(p[1], out v)) continue;
+                    if (p[0] == "remote") s.Remote = v != 0;
                     if (p[0] == "color") s.Color = v;
                     if (p[0] == "size" && s.Scale == 0) s.Scale = v == 0 ? 750 : v == 2 ? 1250 : v == 3 ? 1500 : 1000;      // up to 1.0.0
                     if (p[0] == "scale") s.Scale = v;
@@ -126,7 +130,7 @@ namespace RetroDeck
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "diary=" + (Diary ? 1 : 0), "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY });
             }
             catch (IOException) { }
@@ -608,6 +612,7 @@ namespace RetroDeck
                 }
                 if (settings.View == View.Info && RadioBar(pos.X / Dot, pos.Y / Dot)) { e.Handled = true; return; }
                 if (settings.View == View.Info && playing != null && !radio.On && pos.Y / Dot < 9 && pos.X / Dot > 174 && pos.X / Dot < 212) { e.Handled = true; if (pos.X / Dot < 191) ToggleShuffle(); else NextRepeat(); return; }
+                if (InPhone()) { e.Handled = true; LeaveReview(); return; }
                 if (InLyrics()) { e.Handled = true; LyricMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InReview()) { e.Handled = true; ReviewMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InAlarm()) { e.Handled = true; AlarmMouse(pos.X / Dot, pos.Y / Dot); return; }
@@ -879,12 +884,14 @@ namespace RetroDeck
             TextInput += OnText;
             Closed += (s, e) => {
                 EndNight();
+                remote.Stop();
                 if (diary != null) diary.Close();
                 beating = false; capture.Stop(); queue.Stop(); library.Stop(); player.PutBack(); settings.RadioVolume = (int)Math.Round(sound.Volume * 100); radio.Close(); music.Close(); sound.Close();
                 Unmute();
                 if (!demo) settings.Save();
             };
             if (!demo) RememberPosition();
+            if (!demo && settings.Remote && RetroDeck.Remote.IsSecret(settings.RemoteCode)) { remote.Lists = PhoneList; remote.Start(settings.RemoteCode); }
 
             if (!demo)
             {
@@ -1358,7 +1365,7 @@ namespace RetroDeck
 
         void NextView()
         {
-            settings.View = InEq() || InAlarm() || InReview() || InLyrics() ? View.Info : (View)(((int)settings.View + 1) % 3);
+            settings.View = InEq() || InAlarm() || InReview() || InLyrics() || InPhone() ? View.Info : (View)(((int)settings.View + 1) % 3);
             oel.Switch();
             Say(new[] { "INFO", T("MOVIE|FILM"), T("CLOCK|UHR"), T("QUEUE|LISTE") }[(int)settings.View]);
         }
@@ -1527,7 +1534,7 @@ namespace RetroDeck
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { StartSearch(); e.Handled = true; return; }
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
             if (menuOpen && MenuKeys(e)) { e.Handled = true; return; }
-            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || MenuKeys(e)) { e.Handled = true; return; }
+            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || MenuKeys(e)) { e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
             else if (e.Key >= Key.D1 && e.Key <= Key.D9) PickScene((Scene)(e.Key - Key.D1));
             else if (e.Key == Key.D0 || e.Key == Key.NumPad0) PickScene(Scene.Films);
@@ -1562,6 +1569,7 @@ namespace RetroDeck
             else if (e.Key == Key.S) SwitchSource();
             else if (e.Key == Key.U) ToggleReview(-1);
             else if (e.Key == Key.Y) ToggleLyrics();
+            else if (e.Key == Key.F2) TogglePhone();
             else if (e.Key == Key.D) NextView();
             else if (e.Key == Key.C) SetColor((settings.Color + 1) % Oel.Themes.Length, true);
             else if (e.Key == Key.A) ToggleAuto();
@@ -1729,7 +1737,7 @@ namespace RetroDeck
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
                 TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
                 Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay,
-                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t),
+                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(),
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",
@@ -1737,7 +1745,8 @@ namespace RetroDeck
             if (resting) { picture.Scene = Scene.Films; picture.View = View.Movie; picture.Style = 0; picture.Titles = 2; }
             FillNight(picture);
             FlowColor(t);
-            if (WindowState != WindowState.Minimized || closingAt >= 0) Draw(picture);
+            if (WindowState != WindowState.Minimized || closingAt >= 0 || remote.Watched) Draw(picture);
+            FollowRemote(t);
 
             frames++;
             TotalFrames++;

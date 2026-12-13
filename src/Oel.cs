@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 namespace RetroDeck
 {
     public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips, Cities, Films, Landscapes }
-    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm, Review, Lyrics }
+    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm, Review, Lyrics, Phone }
 
     public class Mask { public int W, H; public bool[] Bits; public int[] Piece; }
 
@@ -636,6 +636,7 @@ namespace RetroDeck
             style = f.Style;
             frame = f;
             now = f.Time;
+            paper = null;
             if (f.Menu == null) lastMenu = null;
             if (f.Boot < IntroLength) Intro(f.Intro, f.Boot);
             else if (f.Closing >= 0) Outro(f.Outro, f.Closing);
@@ -646,6 +647,7 @@ namespace RetroDeck
             else if (f.View == View.Alarm) AlarmScreen(f);
             else if (f.View == View.Review) ReviewScreen(f);
             else if (f.View == View.Lyrics) LyricScreen(f);
+            else if (f.View == View.Phone) PhoneScreen(f);
             else if (f.View == View.Movie) Movie(f);
             else if (f.Track != null) Info(f);
             else
@@ -683,7 +685,7 @@ namespace RetroDeck
 
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
-            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || f.View == View.Lyrics || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || f.View == View.Lyrics || f.View == View.Phone || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
@@ -705,8 +707,9 @@ namespace RetroDeck
                     int c = (colour * H + y) * 256 + (int)(Math.Max(0, Math.Min(1, v)) * 255);
                     int shine = halo[c], own = changing ? 0 : tint[i];
                     if (own != 0) shine = ((int)(v * 255) << 24) | (((int)(((own >> 16) & 255) * v)) << 16) | (((int)(((own >> 8) & 255) * v)) << 8) | (int)((own & 255) * v);
+                    if (own == Paper) shine = 0;
                     int row = y * Cell * W * Cell + x * Cell, full = palette[c], side = edge[c];
-                    if (own != 0) { full = unchecked((int)0xFF000000) | own; side = unchecked((int)0xFF000000) | ((own >> 1) & 0x7F7F7F); }
+                    if (own != 0) { full = unchecked((int)0xFF000000) | own; side = own == Paper ? full : unchecked((int)0xFF000000) | ((own >> 1) & 0x7F7F7F); }
                     // most dots look like they did a moment ago: leave them alone
                     if (Pixels[row] == full && Pixels[row + 2] == side && Halo[i] == shine) continue;
                     Halo[i] = shine;
@@ -718,6 +721,25 @@ namespace RetroDeck
                         Pixels[p] = full; Pixels[p + 1] = full; Pixels[p + 2] = side;
                     }
                 }
+            SmoothPaper(wipe >= 1);
+        }
+
+        // The code for the phone is one smooth area: the gaps between the dots would confuse the camera.
+        const int Paper = 0xFEFEFE;
+        bool[,] paper, papered;
+
+        void SmoothPaper(bool still)
+        {
+            var want = still ? paper : null;
+            if (want == papered && (want == null || DirtyBottom < DirtyTop)) return;
+            papered = want;
+            for (int y = 0; y < H * Cell; y++)
+                for (int x = 0; x < H * Cell; x++)
+                {
+                    int i = y / Cell * W + PaperLeft + x / Cell;
+                    if (x % Cell == Cell - 1 || y % Cell == Cell - 1) Pixels[y * W * Cell + PaperLeft * Cell + x] = unchecked((int)0xFF000000) | (want != null && tint[i] == Paper ? Paper : 0x010409);
+                }
+            DirtyTop = 0; DirtyBottom = H - 1;
         }
 
         // Fill the gaps between the dots once.
@@ -734,6 +756,7 @@ namespace RetroDeck
         public MenuPicture Menu;    // null = closed
         public ReviewPicture Review;
         public LyricPicture Words;
+        public PhonePicture Phone;
         public double[] Eq;         // the equalizer screen: gains, chosen band, name, a remark
         public int EqAt;
         public bool EqOn;
