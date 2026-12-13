@@ -377,6 +377,7 @@ namespace RetroDeck
             foreach (int m in new[] { 0, 1, 3, 10 }) { int n = m; rest.Items.Add(Pick(n == 0 ? "Off|Aus" : n == 1 ? "After 1 minute|Nach 1 Minute" : "After " + n + " minutes|Nach " + n + " Minuten", settings.Rest == n, () => { settings.Rest = n; settings.Save(); })); }
             menu.Items.Add(rest);
             menu.Items.Add(ClipMenu());
+            menu.Items.Add(Item("Find this song in Apple Music (F5)|Song in Apple Music suchen (F5)", false, FindInApple));
             menu.Items.Add(Item("Words of the song (Y)|Liedtext zum Mitlesen (Y)", InLyrics(), ToggleLyrics));
             menu.Items.Add(Flip("Words from lrclib.net (title, artist)|Texte von lrclib.net (Titel, Künstler)", settings.Lyrics, () => { settings.Lyrics = !settings.Lyrics; settings.Save(); }));
             menu.Items.Add(Item("Queue (L)|Warteliste (L)", settings.View == View.List, ToggleList));

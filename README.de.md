@@ -157,6 +157,7 @@ C#-Compiler, der in Windows steckt.
 | `X`, `R` | Zufall, Wiederholen (auch die zwei kleinen Tasten neben Zurück und Weiter) |
 | `E` | Equalizer; zweimal: die Klang-Seite |
 | `F4` | Das Wetter |
+| `F5` | Den laufenden Song in Apple Music suchen, auch aus dem Radio |
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
 | `H` | Welcher Song läuft im Radio? |

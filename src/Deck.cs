@@ -1594,6 +1594,7 @@ namespace RetroDeck
             else if (e.Key == Key.Y) ToggleLyrics();
             else if (e.Key == Key.F2) TogglePhone();
             else if (e.Key == Key.F4) ToggleWeather();
+            else if (e.Key == Key.F5) { if (!e.IsRepeat) FindInApple(); }
             else if (e.Key == Key.D) NextView();
             else if (e.Key == Key.C) SetColor((settings.Color + 1) % Oel.Themes.Length, true);
             else if (e.Key == Key.A) ToggleAuto();

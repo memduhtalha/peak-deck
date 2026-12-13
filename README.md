@@ -154,6 +154,7 @@ compiler that comes with Windows.
 | `X`, `R` | Shuffle, repeat (also the two small keys beside the transport keys) |
 | `E` | Equalizer; twice: the sound page |
 | `F4` | The weather |
+| `F5` | Find the song that plays now in Apple Music, also from the radio |
 | `Z`, `W` | Sleep timer, set the alarm |
 | `A` | Automatic show: changes the visualizer by itself and always shows the song |
 | `H` | Which song is on the radio? |

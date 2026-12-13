@@ -235,15 +235,46 @@ namespace RetroDeck
         // The search of the music app the song came from; for the radio the one used last.
         void OpenInPlayer(Heard h)
         {
-            string words = Uri.EscapeDataString(h.Title + " " + h.Artist);
             var now = media.Current;
             bool apple = h.Where == "APPLE MUSIC" || h.Where != "SPOTIFY" && now != null && PlayerVolume.IsApple(now.AppId);
-            try
+            if (!Opens(apple ? "music" : "spotify") && Opens(apple ? "spotify" : "music")) apple = !apple;       // only the other one is here
+            SearchApp(apple, h.Title + " " + h.Artist);
+        }
+
+        // F5: the song that plays now, in the search of Apple Music.
+        void FindInApple()
+        {
+            var track = Source_;
+            if (track == null) { Say(T("NO MUSIC|KEINE MUSIK")); return; }
+            string title = track.Title.Trim(), artist = track.Artist.Trim();
+            if (radio.On)
             {
-                System.Diagnostics.Process.Start(apple ? "music://music.apple.com/search?term=" + words : "spotify:search:" + words);
-                Say(apple ? "APPLE MUSIC" : "SPOTIFY");
+                string own = radio.Station == null ? "" : radio.Station.Name;
+                if (title == own || artist == own || artist.Length == 0) title = "";        // a lonely text is mostly a slogan
             }
-            catch (System.ComponentModel.Win32Exception) { Say(T("NO MUSIC APP FOUND|KEINE MUSIK-APP GEFUNDEN")); }
+            if (title.Length == 0) { Say(T("NO SONG NAME|KEIN SONGNAME")); return; }
+            SearchApp(true, title + " " + artist);
+        }
+
+        public static Action<string> Launch = address => System.Diagnostics.Process.Start(address);
+
+        void SearchApp(bool apple, string words)
+        {
+            words = Uri.EscapeDataString(words.Trim());
+            string missing = apple ? T("APPLE MUSIC IS MISSING|APPLE MUSIC FEHLT") : T("NO MUSIC APP FOUND|KEINE MUSIK-APP GEFUNDEN");
+            if (!Opens(apple ? "music" : "spotify")) { Say(missing); return; }          // Windows would ask what to do
+            try { Launch(apple ? "music://music.apple.com/search?term=" + words : "spotify:search:" + words); Say(apple ? "APPLE MUSIC" : "SPOTIFY"); }
+            catch (System.ComponentModel.Win32Exception) { Say(missing); }
+        }
+
+        [System.Runtime.InteropServices.DllImport("shlwapi.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern int AssocQueryString(int flags, int what, string scheme, string verb, System.Text.StringBuilder text, ref int length);
+
+        // Is there an app for addresses of this kind?
+        static bool Opens(string scheme)
+        {
+            int length = 512;
+            return AssocQueryString(0x1000, 4, scheme, null, new System.Text.StringBuilder(length), ref length) == 0;      // only a protocol, the name of the app
         }
 
         bool ReviewKey(KeyEventArgs e)
