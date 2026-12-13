@@ -229,6 +229,9 @@ namespace RetroDeck
         // ---------- spectrum style: the Alps ----------
         readonly float[] alpine = new float[W];
 
+        // What stands there while no music plays; every note takes its place.
+        static double Calm(int x, int seed, double tall) { double v = Rough(x * 0.034, seed + 200); return Math.Max(0, v - 0.22) * tall * 1.5; }
+
         // The music lifts the rock: three ranges, the nearest one is the live spectrum with snow on it.
         void Alps(Analyzer a, double t, float dt)
         {
@@ -247,7 +250,7 @@ namespace RetroDeck
             {
                 // the loud bass stands in the middle, the high notes on both sides
                 double band = Math.Abs(x - 100) / (x < 100 ? 100.0 : 156.0) * 15;
-                double target = 7 + Between(a.Level, band) * 46 * (0.82 + 0.36 * Rough(x * 0.16, 31)) + Rough(x * 0.2, 8) * 5;
+                double target = 7 + Between(a.Level, band) * 46 * (0.82 + 0.36 * Rough(x * 0.16, 31)) + Rough(x * 0.2, 8) * 5 + Calm(x, 3, 30) * (1 - Between(a.Level, band));
                 alpine[x] += (float)((target - alpine[x]) * ease);
             }
             for (int x = 0; x < W; x++)

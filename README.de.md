@@ -16,6 +16,8 @@ und einem Lautstärkeregler.
 
 ![PEAK-Filme](docs/films.gif)
 
+![Landschaften](docs/landscapes.gif)
+
 ![Equalizer](docs/screenshot-eq.png)
 
 ![Wecker](docs/screenshot-alarm.png)
@@ -29,6 +31,7 @@ und einem Lautstärkeregler.
 - Der Songname baut sich immer wieder neu auf, auf 13 Arten: aus Schnee, als Anzeigetafel, per Laser, gebracht vom Adler oder vom Bergsteiger ...
 - Anzeigen wechseln mit Auftritt: Lawine, Adlerflügel, Filmstreifen, ein Skifahrer schneidet das Bild durch ...
 - Mini-Modus (`K`): nur das Display in einem schmalen Rahmen, für eine Ecke des Bildschirms. Bleibt im Vordergrund, rastet am Rand ein, die Tasten erscheinen mit der Maus
+- Landschaften aus Musik (`J`): Alpen, Vulkan, Wüste, Sturmsee, Polarlicht, Palmenstrand, Wasserfälle, Mondbasis, Fuji, Gewitter, Drachenburg oder eine Rundreise durch alle
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
 - PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
 - Acht Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe
@@ -121,6 +124,7 @@ C#-Compiler, der in Windows steckt.
 | Taste | Funktion |
 |---|---|
 | `1`-`9` | Visualisierung (nochmal drücken: Vollbild); `9` sind die Städte, `0` die PEAK-Filme |
+| `J` | Landschaften; `V` wechselt zur nächsten |
 | `V` | Nächster Stil |
 | `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
 | `←`, `→` oder die Skip-Tasten halten | Zurück- und vorspulen (wird schneller) |

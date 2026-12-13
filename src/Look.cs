@@ -45,8 +45,10 @@ namespace RetroDeck
         readonly byte[] tone = new byte[W * H], shownTone = new byte[W * H], previousTone = new byte[W * H];
         readonly int[] palette = new int[3 * H * 256], edge = new int[3 * H * 256], halo = new int[3 * H * 256];
 
+        bool coldHot;               // the signal colour of the theme is blue
         public void SetTheme(Theme theme)
         {
+            coldHot = (theme.Hot & 255) > (theme.Hot >> 16);
             for (int n = 0; n < 3; n++)
                 for (int y = 0; y < H; y++)
                 {
