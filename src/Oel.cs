@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 namespace RetroDeck
 {
     public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips, Cities, Films, Landscapes }
-    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm, Review, Lyrics, Phone }
+    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm, Review, Lyrics, Phone, Weather }
 
     public class Mask { public int W, H; public bool[] Bits; public int[] Piece; }
 
@@ -407,6 +407,7 @@ namespace RetroDeck
         {
             if (f.Scene == Scene.Clips) PlayClip(f);
             else Draw(f.Scene, f.Audio, f.Time, f.Delta, 2, 2, 252, 60);
+            if (f.RealSky && (f.Scene == Scene.Landscapes || f.Scene == Scene.Cities)) SkyOver(f.Outside, f.Time, f.OwnColors);
             ink = Glow;
             Titles(f, false);
         }
@@ -524,7 +525,7 @@ namespace RetroDeck
                 LabelCenter(Lang.T("SPACE: OFF     Z: SNOOZE|LEERTASTE: AUS     Z: SCHLUMMERN"), 46, 1f);
                 ink = Glow;
             }
-            else Center(now.ToString(Lang.German ? "dddd, d. MMMM" : "dddd, d MMMM", Lang.Culture), 11, false, 42, 0.85f);
+            else Center(now.ToString(Lang.German ? "dddd, d. MMMM" : "dddd, d MMMM", Lang.Culture) + (f.Outside == null ? "" : "    " + Warm(f.Outside.Degrees, f.Fahrenheit)), 11, false, 42, 0.85f);
             double s = (now.Second + now.Millisecond / 1000.0) / 60;
             for (int i = 0; i < 60; i++)
             {
@@ -649,6 +650,7 @@ namespace RetroDeck
             else if (f.View == View.Review) ReviewScreen(f);
             else if (f.View == View.Lyrics) LyricScreen(f);
             else if (f.View == View.Phone) PhoneScreen(f);
+            else if (f.View == View.Weather) WeatherScreen(f);
             else if (f.View == View.Movie) Movie(f);
             else if (f.Track != null) Info(f);
             else
@@ -686,7 +688,7 @@ namespace RetroDeck
 
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
-            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || f.View == View.Lyrics || f.View == View.Phone || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || f.View == View.Lyrics || f.View == View.Phone || f.View == View.Weather || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
@@ -759,6 +761,9 @@ namespace RetroDeck
         public LyricPicture Words;
         public PhonePicture Phone;
         public TonePicture Tone;
+        public WeatherPicture Weather;
+        public Report Outside;      // the weather, for the clock and the landscapes
+        public bool Fahrenheit, RealSky;
         public double[] Eq;         // the equalizer screen: gains, chosen band, name, a remark
         public int EqAt;
         public bool EqOn;

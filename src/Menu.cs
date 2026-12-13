@@ -435,8 +435,9 @@ namespace RetroDeck
 
         MenuItem TimeMenu()
         {
-            var menu = Item("Time|Zeit", false, null);
+            var menu = Item("Time and weather|Zeit und Wetter", false, null);
             menu.Items.Add(Item("Show the clock|Uhr anzeigen", settings.View == View.Clock, () => { settings.View = View.Clock; oel.Switch(); }));
+            menu.Items.Add(WeatherMenu());
             menu.Items.Add(SleepMenu());
             menu.Items.Add(AlarmMenu());
             return menu;

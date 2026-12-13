@@ -29,6 +29,8 @@ namespace RetroDeck
         public bool Mini, MiniTop = true;                     // the mini mode has its own place, size and overlay
         public bool Remote;                                    // the phone may control PEAK
         public string RemoteCode = "";                         // the secret part of its address
+        public string Town = "";                               // latitude;longitude;name for the weather
+        public bool RainAlert = true, RealSky = true, Fahrenheit;
         public bool Even = true;                               // every song and station equally loud
         public int Cross = 4, Bass, Space;                     // seconds; steps of the bass and the room
         public bool Lyrics;                                    // ask lrclib.net for the words
@@ -62,6 +64,7 @@ namespace RetroDeck
                     var p = line.Split('=');
                     if (p.Length != 2) continue;
                     int v;
+                    if (p[0] == "town") s.Town = p[1];
                     if (p[0] == "remotecode" && RetroDeck.Remote.IsSecret(p[1])) s.RemoteCode = p[1];
                     if (!int.TryParse(p[1], out v)) continue;
                     if (p[0] == "remote") s.Remote = v != 0;
@@ -103,6 +106,9 @@ namespace RetroDeck
                     if (p[0] == "clip") s.Clip = v;
                     if (p[0] == "clipfps") s.ClipFps = Math.Max(4, Math.Min(30, v));
                     if (p[0] == "smooth") s.Smooth = v != 0;
+                    if (p[0] == "rainalert") s.RainAlert = v != 0;
+                    if (p[0] == "realsky") s.RealSky = v != 0;
+                    if (p[0] == "fahrenheit") s.Fahrenheit = v != 0;
                     if (p[0] == "even") s.Even = v != 0;
                     if (p[0] == "cross") s.Cross = Math.Max(0, Math.Min(12, v));
                     if (p[0] == "bass") s.Bass = Math.Max(0, Math.Min(2, v));
@@ -136,7 +142,7 @@ namespace RetroDeck
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY });
             }
             catch (IOException) { }
@@ -619,6 +625,7 @@ namespace RetroDeck
                 if (settings.View == View.Info && RadioBar(pos.X / Dot, pos.Y / Dot)) { e.Handled = true; return; }
                 if (settings.View == View.Info && playing != null && !radio.On && pos.Y / Dot < 9 && pos.X / Dot > 174 && pos.X / Dot < 212) { e.Handled = true; if (pos.X / Dot < 191) ToggleShuffle(); else NextRepeat(); return; }
                 if (InPhone()) { e.Handled = true; LeaveReview(); return; }
+                if (InWeather()) { e.Handled = true; WeatherMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InLyrics()) { e.Handled = true; LyricMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InReview()) { e.Handled = true; ReviewMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InAlarm()) { e.Handled = true; AlarmMouse(pos.X / Dot, pos.Y / Dot); return; }
@@ -646,6 +653,7 @@ namespace RetroDeck
                     e.Handled = true;
                     return;
                 }
+                if (InWeather()) { WeatherWheel(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
                 if (InEq() && tonePage) { toneAt = (toneAt + (e.Delta > 0 ? 3 : 1)) % 4; e.Handled = true; return; }
                 if (InEq())
                 {
@@ -853,7 +861,7 @@ namespace RetroDeck
             music = new Jukebox(AppDomain.CurrentDomain.BaseDirectory, sound);
             if (!demo) { diary = new Diary(AppDomain.CurrentDomain.BaseDirectory); diary.Counted = SongCounted; }
             sound.Volume = settings.RadioVolume / 100.0;
-            ApplyEq(); ApplyTone();
+            ApplyEq(); ApplyTone(); LoadWeather();
             Lang.German = settings.German;
             Thread.CurrentThread.CurrentUICulture = Lang.Culture;
             introStyle = settings.Intro > 0 ? settings.Intro : dice.Next(1, Oel.IntroNames.Length + 1);
@@ -1135,6 +1143,12 @@ namespace RetroDeck
 
         void OnText(object sender, TextCompositionEventArgs e)
         {
+            if (townText != null && InWeather() && !menuOpen)
+            {
+                foreach (char c in e.Text) if (!char.IsControl(c) && townText.Length < 40) townText += c;
+                e.Handled = true;
+                return;
+            }
             if (!searching) return;
             foreach (char c in e.Text)
                 if (!char.IsControl(c) && search.Length < 40) search += c;
@@ -1373,7 +1387,7 @@ namespace RetroDeck
 
         void NextView()
         {
-            settings.View = InEq() || InAlarm() || InReview() || InLyrics() || InPhone() ? View.Info : (View)(((int)settings.View + 1) % 3);
+            settings.View = InEq() || InAlarm() || InReview() || InLyrics() || InPhone() || InWeather() ? View.Info : (View)(((int)settings.View + 1) % 3);
             oel.Switch();
             Say(new[] { "INFO", T("MOVIE|FILM"), T("CLOCK|UHR"), T("QUEUE|LISTE") }[(int)settings.View]);
         }
@@ -1539,10 +1553,11 @@ namespace RetroDeck
         {
             if (RingKey(e.Key)) { e.Handled = true; return; }
             if (searching) { if (SearchKey(e)) e.Handled = true; return; }
+            if (TownBusy && !menuOpen) { if (TownKey(e)) e.Handled = true; return; }
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { StartSearch(); e.Handled = true; return; }
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
             if (menuOpen && MenuKeys(e)) { e.Handled = true; return; }
-            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || MenuKeys(e)) { e.Handled = true; return; }
+            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || MenuKeys(e)) { e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
             else if (e.Key >= Key.D1 && e.Key <= Key.D9) PickScene((Scene)(e.Key - Key.D1));
             else if (e.Key == Key.D0 || e.Key == Key.NumPad0) PickScene(Scene.Films);
@@ -1578,6 +1593,7 @@ namespace RetroDeck
             else if (e.Key == Key.U) ToggleReview(-1);
             else if (e.Key == Key.Y) ToggleLyrics();
             else if (e.Key == Key.F2) TogglePhone();
+            else if (e.Key == Key.F4) ToggleWeather();
             else if (e.Key == Key.D) NextView();
             else if (e.Key == Key.C) SetColor((settings.Color + 1) % Oel.Themes.Length, true);
             else if (e.Key == Key.A) ToggleAuto();
@@ -1717,6 +1733,7 @@ namespace RetroDeck
             FollowWind(t, dt);
             FollowMenu(t);
             FollowDiary(t);
+            FollowWeather(t);
             track = Source_;
             if (track != null) oel.SetCover(track.Cover, track.CoverId);
             else oel.SetCover(null, 0);
@@ -1745,7 +1762,7 @@ namespace RetroDeck
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
                 TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
                 Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay,
-                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(),
+                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(), Weather = WeatherNow(), Outside = weather.Now, Fahrenheit = settings.Fahrenheit, RealSky = settings.RealSky,
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",

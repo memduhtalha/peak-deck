@@ -60,7 +60,7 @@ namespace RetroDeck
         {
             if (InLyrics()) { LeaveReview(); return; }
             CloseList();
-            if (!InReview() && !InPhone()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
+            if (!InReview() && !InPhone() && !InWeather()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
             settings.View = View.Lyrics;
             lyricHand = -1;
             if (lyrics == null) lyrics = new Lyrics(AppDomain.CurrentDomain.BaseDirectory);
