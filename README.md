@@ -144,6 +144,10 @@ compiler that comes with Windows.
 
 ## Use
 
+There is no need to learn any keys. `Tab` (or `MENU`) opens the menu, and the star on the left, *Quick access*, leads to the words of the song, the station search, the world trip, weather, sound, alarm clock, history and phone. `DISP` switches between info, film, words and clock.
+
+Of the letters only `L` (list), `Y` (words), `D` (display), `F` (keep the station), `K` (mini mode) and `M` (mute) do something, so that a wrong key changes nothing. To use all the letters and digits of this table, switch on System ▸ Behavior ▸ *Use every letter as a key*.
+
 | Key | Action |
 |---|---|
 | `1`-`9` | Visualizer (press again: full screen); `9` are the cities, `0` the PEAK films |

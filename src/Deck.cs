@@ -36,7 +36,7 @@ namespace RetroDeck
         public bool Lyrics;                                    // ask lrclib.net for the words
         public int LyricShift;                                 // hundredths of a second, plus = earlier
         public bool Diary = true;                              // keep history.txt
-        public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
+        public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true, AllKeys;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
         public int Finish;                                 // the housing, see Finishes
@@ -118,6 +118,7 @@ namespace RetroDeck
                     if (p[0] == "diary") s.Diary = v != 0;
                     if (p[0] == "owncolors") s.OwnColors = v != 0;
                     if (p[0] == "knobplayer") s.KnobPlayer = v != 0;
+                    if (p[0] == "allkeys") s.AllKeys = v != 0;
                     if (p[0] == "allsound") s.AllSound = v != 0;
                     if (p[0] == "update") s.Update = v != 0;
                     if (p[0] == "mini") s.Mini = v != 0;
@@ -152,7 +153,7 @@ namespace RetroDeck
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "allkeys=" + (AllKeys ? 1 : 0), "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
         }
     }
@@ -1440,7 +1441,9 @@ namespace RetroDeck
 
         void NextView()
         {
-            settings.View = InEq() || InAlarm() || OnPage ? View.Info : (View)(((int)settings.View + 1) % 3);
+            // info, film, the words of the song, clock
+            if (settings.View == View.Movie && Source_ != null) { ToggleLyrics(); Say(T("WORDS|LIEDTEXT")); return; }
+            settings.View = InLyrics() ? View.Clock : InEq() || InAlarm() || OnPage ? View.Info : (View)(((int)settings.View + 1) % 3);
             oel.Switch();
             Say(new[] { "INFO", T("MOVIE|FILM"), T("CLOCK|UHR"), T("QUEUE|LISTE") }[(int)settings.View]);
         }
@@ -1615,6 +1618,7 @@ namespace RetroDeck
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
             if (menuOpen && MenuKeys(e)) { e.Handled = true; return; }
             if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || HelpKey(e) || TripKey(e) || WelcomeKey(e) || MenuKeys(e)) { e.Handled = true; return; }
+            if (!Allowed(e.Key)) { Notice(T("EVERYTHING IS IN THE MENU: TAB|ALLES STEHT IM MENÜ: TAB")); e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
             else if (e.Key >= Key.D1 && e.Key <= Key.D9) PickScene((Scene)(e.Key - Key.D1));
             else if (e.Key == Key.D0 || e.Key == Key.NumPad0) PickScene(Scene.Films);
@@ -1796,6 +1800,7 @@ namespace RetroDeck
             KeepSettings(t);
             FollowWelcome(t);
             FollowLooks();
+            Oel.AllKeys = settings.AllKeys;
             FollowEco(t);
             track = Source_;
             if (track != null) oel.SetCover(track.Cover, track.CoverId);

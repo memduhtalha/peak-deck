@@ -1,5 +1,6 @@
-// Help on the display (F1): which key does what, six small pages.
+// Help on the display (F1): the few keys that matter and the buttons of the radio; with all keys switched on, six pages.
 using System;
+using System.Linq;
 using System.Windows.Input;
 
 namespace RetroDeck
@@ -16,11 +17,30 @@ namespace RetroDeck
             CloseList();
             NotePage();
             settings.View = View.Help;
-            helpPage = radio.On ? 2 : 0;
+            helpPage = settings.AllKeys && radio.On ? 2 : 0;
             oel.Wipe();
         }
 
         void TurnHelp(int step) { helpPage = (helpPage + step + Oel.HelpPages.Length) % Oel.HelpPages.Length; oel.Switch(); }
+
+        // Everything is in the menu. Without "all keys" only these letters and digits do something, so that a
+        // wrong key changes nothing.
+        static readonly Key[] Few = { Key.D, Key.F, Key.K, Key.L, Key.M, Key.Y };
+
+        bool Allowed(Key key)
+        {
+            Oel.AllKeys = settings.AllKeys;
+            if (settings.AllKeys || Few.Contains(key)) return true;
+            if (key >= Key.D0 && key <= Key.D9) return Keyboard.Modifiers == ModifierKeys.Control;          // favorite stations
+            return !(key >= Key.A && key <= Key.Z || key >= Key.NumPad0 && key <= Key.NumPad9 || key == Key.Delete && !InList());
+        }
+
+        // The menu shows only keys that work.
+        string KeyShown(string key)
+        {
+            if (key == null || settings.AllKeys || key.Length != 1) return key;
+            return Few.Any(k => k.ToString() == key) ? key : null;
+        }
 
         bool HelpKey(KeyEventArgs e)
         {
@@ -36,7 +56,20 @@ namespace RetroDeck
     public partial class Oel
     {
         // Title, then key and meaning. "LR" and "UD" are the arrows.
-        public static readonly string[][] HelpPages =
+        public static bool AllKeys;
+        public static string[][] HelpPages { get { return AllKeys ? AllPages : FewPages; } }
+
+        static readonly string[][] FewPages =
+        {
+            new[] { "THE KEYS|DIE TASTEN", "TAB", "Menu: everything|Menü: alles drin", "SPACE|LEER", "Play, pause|Start, Pause", "LR", "Back, next|Zurück, weiter", "UD", "Volume|Lautstärke",
+                "L", "List, stations|Liste, Sender", "Y", "Words|Liedtext", "D", "Next display|Nächste Anzeige", "ESC", "Back, twice = off|Zurück, 2 x = aus" },
+            new[] { "THE BUTTONS|DIE KNÖPFE", "MENU", "Everything|Alles", "SRC", "Where from|Quelle", "VIS", "Animation", "DISP", "Film, words|Film, Liedtext",
+                "SEARCH", "Find songs|Songs suchen", "LIST", "List|Liste", "EQ", "Sound|Klang", "VOL", "Press = mute|Drücken = stumm" },
+            new[] { "ALSO USEFUL|AUCH NÜTZLICH", "F", "Keep the station|Sender merken", "K", "Mini mode|Mini-Modus", "M", "Mute|Stumm", "F3", "Search|Suchen",
+                "+ -", "Size|Größe", "F1", "This help|Diese Hilfe", "CTRL Z|STRG Z", "Undo|Rückgängig", "HOME|POS1", "Standard" }
+        };
+
+        static readonly string[][] AllPages =
         {
             new[] { "PLAY|ABSPIELEN", "SPACE|LEER", "Play, pause|Start, Pause", "LR", "Back, next|Zurück, weiter", "UD", "Volume|Lautstärke", "M", "Mute|Stumm",
                 "S", "Source|Quelle wechseln", "X", "Shuffle|Zufall", "R", "Repeat|Wiederholen", "L", "List|Liste" },

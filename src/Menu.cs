@@ -1,4 +1,4 @@
-// The menu on the display: seven categories with moving pictures, lists below them. The knob, the wheel, the
+// The menu on the display: eight categories with moving pictures, lists below them. The knob, the wheel, the
 // arrow keys and the mouse all work. The right-click menu of Windows is made from the same entries.
 using System;
 using System.Collections.Generic;
@@ -74,7 +74,7 @@ namespace RetroDeck
             if (searching) EndSearchForMenu();
             menuOpen = true;
             menuPath.Clear(); menuMarks.Clear();
-            menuAt = Math.Min(menuAt, 6); menuWay = 1;
+            menuWay = 1;
             menuAt = lastCategory;
             messageUntil = 0;
             FreshMenu();
@@ -140,7 +140,7 @@ namespace RetroDeck
         MenuPicture.Row RowOf(MenuItem m)
         {
             var parts = Parts(m);
-            var row = new MenuPicture.Row { Text = parts[0], Hint = parts[1], Value = parts[2], On = m.IsChecked, Off = !m.IsEnabled };
+            var row = new MenuPicture.Row { Text = parts[0], Hint = KeyShown(parts[1]), Value = parts[2], On = m.IsChecked, Off = !m.IsEnabled };
             var dial = m.Tag as Dialled;
             if (m.HasItems)
             {
@@ -296,7 +296,7 @@ namespace RetroDeck
             if (menuPath.Count == 0)
             {
                 int n = (int)Math.Floor((x - Oel.MenuLeft + Oel.MenuStep / 2.0) / Oel.MenuStep);
-                if (n < 0 || n > 6 || y < 8 || y > 46) { if (press && y > 46) MenuEnter(); return; }
+                if (n < 0 || n > 7 || y < 8 || y > 46) { if (press && y > 46) MenuEnter(); return; }
                 if (n != menuAt) MenuMark(n);
                 if (press) MenuEnter();
                 return;
@@ -321,6 +321,7 @@ namespace RetroDeck
         string MenuState(int category)
         {
             string off = T("Off|Aus");
+            if (--category < 0) return T("Words, stations, weather, phone ...|Liedtext, Sender, Wetter, Handy ...");
             if (category == 0) return radio.On && radio.Station != null ? radio.Station.Name : off;
             var now = Source_;
             if (category == 1) return now != null && !radio.On && !string.IsNullOrEmpty(now.Title) ? now.Artist + " - " + now.Title : music.Count > 0 ? music.Count + " Songs" : T("No songs|Keine Songs");
@@ -334,7 +335,26 @@ namespace RetroDeck
         // ---------- all the entries ----------
         List<MenuItem> MenuTree()
         {
-            return new List<MenuItem> { RadioMenu(), MusicMenu(), SoundMenu(), SceneMenu(), DesignMenu(), TimeMenu(), SystemMenu() };
+            return new List<MenuItem> { QuickMenu(), RadioMenu(), MusicMenu(), SoundMenu(), SceneMenu(), DesignMenu(), TimeMenu(), SystemMenu() };
+        }
+
+        // What one looks for most, without knowing where it is or which key it has.
+        MenuItem QuickMenu()
+        {
+            var menu = Item("Quick access|Schnellzugriff", false, null);
+            menu.Items.Add(Item("Words of the song (Y)|Liedtext mitlesen (Y)", InLyrics(), ToggleLyrics));
+            menu.Items.Add(Item("Find a station|Sender suchen", false, () => { if (!radio.On) RadioOn(false); StartSearch(); }));
+            menu.Items.Add(Item("World trip|Weltreise", InTrip(), ToggleTrip));
+            menu.Items.Add(Item("Weather|Wetter", settings.View == View.Weather, ToggleWeather));
+            menu.Items.Add(Item("Sound and equalizer|Klang und Equalizer", InEq(), () => { tonePage = false; if (!InEq()) ToggleEq(); }));
+            menu.Items.Add(Item("Alarm clock|Wecker", InAlarm(), ToggleAlarmScreen));
+            menu.Items.Add(SleepMenu());
+            menu.Items.Add(Item("Recently played|Zuletzt gespielt", false, ToggleLibrary));
+            menu.Items.Add(Item("Look back: charts|Rückblick: deine Charts", false, () => ToggleReview(-1)));
+            menu.Items.Add(Item("Connect a phone|Handy verbinden", InPhone(), TogglePhone));
+            menu.Items.Add(Item("Mini mode (K)|Mini-Modus (K)", settings.Mini, ToggleMini));
+            menu.Items.Add(Item("Help (F1)|Hilfe (F1)", InHelp(), ToggleHelp));
+            return menu;
         }
 
         MenuItem SoundMenu()
@@ -451,6 +471,7 @@ namespace RetroDeck
             habits.Items.Add(Flip("Start with Windows|Mit Windows starten", HasLink(StartupFolder), () => FlipLink(StartupFolder)));
             habits.Items.Add(Flip("Knob turns only the player|Knopf regelt nur den Player", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
             habits.Items.Add(Flip("React to all PC sound|Auf allen PC-Ton reagieren", settings.AllSound, () => settings.AllSound = !settings.AllSound));
+            habits.Items.Add(Flip("Use every letter as a key|Alle Buchstaben als Tasten", settings.AllKeys, () => Oel.AllKeys = settings.AllKeys = !settings.AllKeys));
             habits.Items.Add(Flip("Audible key clicks|Tasten klicken hörbar", settings.Click, () => Clicks.On = settings.Click = !settings.Click));
             menu.Items.Add(habits);
             var phone = Item("Phone as remote control|Handy als Fernbedienung", false, null);
@@ -498,6 +519,7 @@ namespace RetroDeck
     {
         static readonly string[][] MenuSigns =
         {
+            new[] { "....#....", "....#....", "...###...", "#########", "..#####..", "..#####..", ".##...##.", ".#.....#." },
             new[] { "#.......#", "#.#...#.#", "#.#.o.#.#", "#.#...#.#", "#...#...#", "...#.#...", "...#.#...", "..#...#.." },
             new[] { "...######", "...######", "...#....#", "...#....#", "...#....#", ".###..###", "####.####", ".##...##." },
             new[] { ".#..#..#.", ".#.###.#.", ".#..#..#.", "###.#..#.", ".#..#..#.", ".#..#.###", ".#..#..#.", ".#..#..#." },
@@ -506,7 +528,7 @@ namespace RetroDeck
             new[] { "..#####..", ".#.....#.", "#...#...#", "#...#...#", "#...ooo.#", "#.......#", ".#.....#.", "..#####.." },
             new[] { "...#.#...", ".#######.", ".##...##.", "##.....##", "##.....##", ".##...##.", ".#######.", "...#.#..." }
         };
-        public const int MenuLeft = 26, MenuStep = 34;
+        public const int MenuLeft = 19, MenuStep = 31;
         double markX = -1, barY = -1;
         MenuPicture lastMenu;
 
@@ -528,11 +550,11 @@ namespace RetroDeck
             // a light below the marked picture
             for (int x = -24; x <= 24; x++) { double v = 1 - Math.Abs(x) / 24.0; for (int y = 0; y < 26; y++) Set((int)Math.Round(markX) + x, 13 + y, (float)(0.16 * v * v * Math.Sin((y + 1) / 27.0 * Math.PI))); }
             ink = Silver; RoundFrame((int)Math.Round(markX) - 16, 12, 32, 28, 8, 0.8f);
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 8; i++)
             {
                 double near = Math.Max(0, 1 - Math.Abs(markX - MenuLeft - i * MenuStep) / MenuStep), late = Ease((m.OpenAge - Math.Abs(i - m.Category) * 0.03) / 0.22);
                 ink = near > 0.5 ? Silver : Glow;
-                MenuIcon(i, MenuLeft + i * MenuStep, 26 + (1 - late) * 14, 8 + 2.6 * near, (float)(late * (0.5 + 0.5 * near)), near > 0.5 ? f.Time : 0, f);
+                MenuIcon(i == 0 ? 7 : i - 1, MenuLeft + i * MenuStep, 26 + (1 - late) * 14, 8 + 2.6 * near, (float)(late * (0.5 + 0.5 * near)), near > 0.5 ? f.Time : 0, f);
             }
             double p = Ease(m.Age / 0.16);
             var name = Text(m.Names[m.Category], 13, true);
@@ -651,7 +673,13 @@ namespace RetroDeck
         {
             double u = s / 8;
             byte own = ink;
-            if (n == 0)                     // a mast that sends
+            if (n == 7)                     // a star
+            {
+                var px = new double[10]; var py = new double[10];
+                for (int k = 0; k < 10; k++) { double r = (k % 2 == 0 ? 8.6 : 3.7) * u * (time > 0 ? 1 + 0.06 * Math.Sin(time * 5) : 1), a = k * Math.PI / 5 - Math.PI / 2; px[k] = cx + Math.Cos(a) * r; py[k] = cy + 0.5 + Math.Sin(a) * r; }
+                Polygon(px, py, v);
+            }
+            else if (n == 0)                // a mast that sends
             {
                 Line(cx, cy - 2 * u, cx - 4 * u, cy + 8 * u, v); Line(cx, cy - 2 * u, cx + 4 * u, cy + 8 * u, v); Line(cx - 2.4 * u, cy + 4 * u, cx + 2.4 * u, cy + 4 * u, v);
                 for (int ring = 0; ring < 2; ring++)

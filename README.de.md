@@ -147,6 +147,10 @@ C#-Compiler, der in Windows steckt.
 
 ## Bedienung
 
+Du brauchst keine Tasten auswendig zu lernen. `Tab` (oder `MENU`) öffnet das Menü, und der Stern ganz links, der *Schnellzugriff*, führt zu Liedtext, Sendersuche, Weltreise, Wetter, Klang, Wecker, Verlauf und Handy. `DISP` wechselt zwischen Info, Film, Liedtext und Uhr.
+
+Von den Buchstaben wirken nur `L` (Liste), `Y` (Liedtext), `D` (Anzeige), `F` (Sender merken), `K` (Mini-Modus) und `M` (stumm), damit ein falscher Griff nichts verstellt. Wer alle Buchstaben und Ziffern aus dieser Tabelle nutzen möchte, schaltet sie unter System ▸ Verhalten ▸ *Alle Buchstaben als Tasten* ein.
+
 | Taste | Funktion |
 |---|---|
 | `1`-`9` | Visualisierung (nochmal drücken: Vollbild); `9` sind die Städte, `0` die PEAK-Filme |

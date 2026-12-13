@@ -19,6 +19,7 @@ namespace RetroDeck
         public int Selected, First;
         public double MarkAge;
         public string Header, Hint;
+        public bool Guess;                  // the radio: the place in the song is only estimated
     }
 
     partial class Radio
@@ -126,6 +127,7 @@ namespace RetroDeck
             }
             p.Selected = lyricSelected; p.First = lyricFirst; p.MarkAge = t - lyricMoved;
             p.Header = track.Title;
+            p.Guess = radio.On && double.IsNaN(lyricShift);
             p.Hint = words.Times == null ? T("WITHOUT TIMES|OHNE ZEITEN") : !lyricTimed ? T("ENTER = SUNG NOW|ENTER = LÄUFT JETZT") : radio.On ? T("ENTER = SUNG NOW|ENTER = LÄUFT JETZT") : T("ENTER = JUMP|ENTER = HINSPRINGEN");
             return p;
         }
@@ -248,17 +250,26 @@ namespace RetroDeck
                 return;
             }
             if (p.Listing) { LyricList(p); return; }
-            double speak = 0.35 + (p.At >= 0 ? p.Lines[p.At].Length : 0) * 0.07;
-            speak = Math.Min(speak, (p.Age + p.Left) * 0.92);
+            // Slow songs hold a line for long: the light takes the time there is, up to a quarter of a second a letter.
+            int letters = p.At >= 0 ? p.Lines[p.At].Length : 0;
+            double speak = Math.Min(0.35 + letters * 0.25, (p.Age + p.Left) * 0.88);
+            if (p.Left > 900) speak = 0.35 + letters * 0.09;         // the last line
             string next = null;
             for (int i = p.At + 1; i < p.Lines.Length && next == null; i++) if (p.Lines[i].Length > 0) next = Plain(p.Lines[i]);
-            bool pause = p.At < 0 || p.Lines[p.At].Length == 0 || p.Age > speak + 3 && p.Left > 2.5;
+            bool pause = p.At < 0 || p.Lines[p.At].Length == 0 || p.Age > Math.Max(speak + 3, 9) && p.Left > 4;
             if (pause)
             {
-                Spectrum(f.Audio, 48, 3, 160, 30, f.Delta);
-                if (next == null) { ink = Glow; LabelCenter("*  *  *", 46, 0.6f); ink = Glow; return; }
+                // What we wait for, and how long. Below 30 dots the spectrum has no floor and fills the whole width.
+                ink = Glow; int end = Label(next == null ? Lang.T("THE END|ENDE") : p.At < 0 ? "INTRO" : Lang.T("BREAK|PAUSE"), 2, 1, 0.8f);
+                bool tip = next != null && p.Guess && f.Time % 9 > 4;
+                if (tip) Label(Lang.T("WRONG LINE? CLICK HERE|FALSCHE ZEILE? KLICK HIER"), end + 12, 1, 0.8f);
+                if (next != null && !tip) { ink = Silver; LabelRight(Lang.T("WORDS IN |TEXT IN ") + (int)Math.Ceiling(p.Left) + " S", 254, 1, 0.9f); }
+                ink = Glow;
+                Spectrum(f.Audio, 2, 11, 252, 25, f.Delta);
+                ink = Glow;
+                if (next == null) return;
                 // three lights count down to the next line
-                if (p.Left < 3.2) for (int i = 0; i < 3; i++) { bool lit = i < Math.Ceiling(p.Left); ink = lit ? Hot : Glow; Ball(116 + i * 12, 39, 2.2, lit ? 1f : 0.25f); }
+                if (p.Left < 3.2) for (int i = 0; i < 3; i++) { bool lit = i < Math.Ceiling(p.Left); ink = lit ? Hot : Glow; Ball(116 + i * 12, 42, 2.2, lit ? 1f : 0.25f); }
                 ink = Silver;
                 LyricSmall(next, 47, p.Left < 3.2 ? 0.95f : 0.6f);
                 ink = Glow;
