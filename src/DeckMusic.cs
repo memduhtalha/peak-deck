@@ -169,6 +169,7 @@ namespace RetroDeck
             for (int i = 0; i < 3; i++) { int n = i; repeat.Items.Add(Pick(modes[i], music.Repeat == i, () => SetRepeat(n))); }
             menu.Items.Add(repeat);
             menu.Items.Add(Item("Search for a song (Ctrl+F)|Song suchen (Strg+F)", searching, StartSearch));
+            if (diary != null) menu.Items.Add(ReviewMenu());
             menu.Items.Add(Item("Recently played (P)|Zuletzt gespielt (P)", InLib(), ToggleLibrary));
             menu.Items.Add(Item("Empty the list (files stay)|Liste leeren (Dateien bleiben)", false, () => { music.Clear(); selected = firstRow = 0; Say(T("LIST IS EMPTY|LISTE GELEERT")); }));
             return menu;
@@ -204,7 +205,7 @@ namespace RetroDeck
             if (InEq()) settings.View = viewBeforeList;
             else
             {
-                CloseList();
+                CloseList(); LeaveReview();
                 if (!InAlarm()) viewBeforeList = settings.View;
                 settings.View = View.Eq;
             }

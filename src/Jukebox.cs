@@ -285,6 +285,12 @@ namespace RetroDeck
         // Where the song that plays stands in the shown list.
         public int Row() { var now = current; return Math.Max(0, List.Entries.FindIndex(e => ((SongEntry)e).Song == now)); }
 
+        public Song SongLike(string title, string artist)
+        {
+            title = Diary.Same(title); artist = Diary.Same(artist);
+            lock (gate) return songs.FirstOrDefault(s => !s.Broken && Diary.Same(s.Title) == title && Diary.Same(s.Artist) == artist);
+        }
+
         public bool IsCurrent(Song s) { return s == current; }
 
         public void SetShuffle(bool on) { Shuffle = on; lock (gate) Mix(); Rebuild(); Save(); }

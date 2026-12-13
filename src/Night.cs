@@ -356,7 +356,7 @@ namespace RetroDeck
             if (InAlarm()) settings.View = viewBeforeList;
             else
             {
-                CloseList();
+                CloseList(); LeaveReview();
                 if (!InEq()) viewBeforeList = settings.View;
                 settings.View = View.Alarm;
                 alarmField = 0;

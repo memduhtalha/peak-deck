@@ -64,7 +64,7 @@ namespace RetroDeck
             return page;
         }
 
-        string Around { get { return settings.View + "|" + settings.Scene + "|" + settings.Style + "|" + searching + "|" + settings.Mini; } }
+        string Around { get { return settings.View + "|" + reviewPage + "|" + settings.Scene + "|" + settings.Style + "|" + searching + "|" + settings.Mini; } }
 
         void MenuKey() { if (menuOpen) MenuBack(); else ShowMenu(); }
 
