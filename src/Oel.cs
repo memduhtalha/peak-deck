@@ -643,6 +643,7 @@ namespace RetroDeck
             else if (f.Menu != null) MenuScreen(f);
             else if (f.View == View.Clock) BigClock(f);
             else if (f.View == View.List || f.View == View.Library) QueueList(f);
+            else if (f.View == View.Eq && f.Tone != null) ToneScreen(f);
             else if (f.View == View.Eq) EqScreen(f);
             else if (f.View == View.Alarm) AlarmScreen(f);
             else if (f.View == View.Review) ReviewScreen(f);
@@ -757,6 +758,7 @@ namespace RetroDeck
         public ReviewPicture Review;
         public LyricPicture Words;
         public PhonePicture Phone;
+        public TonePicture Tone;
         public double[] Eq;         // the equalizer screen: gains, chosen band, name, a remark
         public int EqAt;
         public bool EqOn;

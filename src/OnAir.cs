@@ -42,6 +42,7 @@ namespace RetroDeck
                 if (feed != null) { feed.Close(); feed = null; }
                 if (!plain) try { feed = new Feed(address) { Played = () => sound.Played }; address = feed.Address; behind = 0; } catch (System.Net.Sockets.SocketException) { }
             }
+            sound.About = Station.Url;
             sound.Open(address, true, 0, true, lost, lost, how);
         }
 

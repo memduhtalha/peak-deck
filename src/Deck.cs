@@ -29,6 +29,8 @@ namespace RetroDeck
         public bool Mini, MiniTop = true;                     // the mini mode has its own place, size and overlay
         public bool Remote;                                    // the phone may control PEAK
         public string RemoteCode = "";                         // the secret part of its address
+        public bool Even = true;                               // every song and station equally loud
+        public int Cross = 4, Bass, Space;                     // seconds; steps of the bass and the room
         public bool Lyrics;                                    // ask lrclib.net for the words
         public int LyricShift;                                 // hundredths of a second, plus = earlier
         public bool Diary = true;                              // keep history.txt
@@ -101,6 +103,10 @@ namespace RetroDeck
                     if (p[0] == "clip") s.Clip = v;
                     if (p[0] == "clipfps") s.ClipFps = Math.Max(4, Math.Min(30, v));
                     if (p[0] == "smooth") s.Smooth = v != 0;
+                    if (p[0] == "even") s.Even = v != 0;
+                    if (p[0] == "cross") s.Cross = Math.Max(0, Math.Min(12, v));
+                    if (p[0] == "bass") s.Bass = Math.Max(0, Math.Min(2, v));
+                    if (p[0] == "space") s.Space = Math.Max(0, Math.Min(3, v));
                     if (p[0] == "lyrics") s.Lyrics = v != 0;
                     if (p[0] == "lyricshift") s.LyricShift = Math.Max(-500, Math.Min(500, v));
                     if (p[0] == "diary") s.Diary = v != 0;
@@ -130,7 +136,7 @@ namespace RetroDeck
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY });
             }
             catch (IOException) { }
@@ -616,6 +622,7 @@ namespace RetroDeck
                 if (InLyrics()) { e.Handled = true; LyricMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InReview()) { e.Handled = true; ReviewMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InAlarm()) { e.Handled = true; AlarmMouse(pos.X / Dot, pos.Y / Dot); return; }
+                if (InEq() && tonePage) { e.Handled = true; ToneMouse(pos.X / Dot, pos.Y / Dot); return; }
                 if (InEq()) { e.Handled = true; screen.CaptureMouse(); EqMouse(pos.X / Dot, pos.Y / Dot, true); return; }
                 if (!InList()) return;
                 e.Handled = true;
@@ -639,6 +646,7 @@ namespace RetroDeck
                     e.Handled = true;
                     return;
                 }
+                if (InEq() && tonePage) { toneAt = (toneAt + (e.Delta > 0 ? 3 : 1)) % 4; e.Handled = true; return; }
                 if (InEq())
                 {
                     int band = Oel.EqBand(e.GetPosition(screen).X / Dot);
@@ -674,7 +682,7 @@ namespace RetroDeck
             var listKey = Key_("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", 932, 365, 41, 20, false, () => { if (!kept) ToggleList(); kept = false; });
             listKey.Held = seconds => { if (Own && seconds > 0.5 && !kept) { kept = true; if (radio.On) ToggleFavorite(); else ToggleShuffle(); } };
             bool nextPreset = false;
-            var eqKey = Key_("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", 1029, 365, 41, 20, false, () => { if (!nextPreset) ToggleEq(); nextPreset = false; });
+            var eqKey = Key_("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", 1029, 365, 41, 20, false, () => { if (!nextPreset) EqButton(); nextPreset = false; });
             eqKey.Held = seconds => { if (seconds > 0.5 && !nextPreset) { nextPreset = true; PickPreset(settings.EqPreset + 1); } };
 
             Key_("Minimize|Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
@@ -845,7 +853,7 @@ namespace RetroDeck
             music = new Jukebox(AppDomain.CurrentDomain.BaseDirectory, sound);
             if (!demo) { diary = new Diary(AppDomain.CurrentDomain.BaseDirectory); diary.Counted = SongCounted; }
             sound.Volume = settings.RadioVolume / 100.0;
-            ApplyEq();
+            ApplyEq(); ApplyTone();
             Lang.German = settings.German;
             Thread.CurrentThread.CurrentUICulture = Lang.Culture;
             introStyle = settings.Intro > 0 ? settings.Intro : dice.Next(1, Oel.IntroNames.Length + 1);
@@ -1545,7 +1553,7 @@ namespace RetroDeck
             else if (e.Key == Key.Enter && settings.View == View.List) PlaySelected();
             else if (e.Key == Key.P) ToggleLibrary();
             else if (e.Key == Key.O) OpenFolder();
-            else if (e.Key == Key.E) ToggleEq();
+            else if (e.Key == Key.E) EqButton();
             else if (e.Key == Key.H) Identify();
             else if (e.Key == Key.Home) GoHome();
             else if (e.Key == Key.Back && radio.On) RadioLive();
@@ -1737,7 +1745,7 @@ namespace RetroDeck
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
                 TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
                 Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay,
-                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(),
+                Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(),
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",

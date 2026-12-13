@@ -344,7 +344,10 @@ namespace RetroDeck
             var presets = Item("Sound character|Klangbild", false, null);
             for (int i = 0; i < Equalizer.Names.Length; i++) { int n = i; presets.Items.Add(Pick(Equalizer.Names[i], settings.EqPreset == i, () => PickPreset(n))); }
             menu.Items.Add(presets);
-            menu.Items.Add(Item("Set the faders (E)|Regler einstellen (E)", false, ToggleEq));
+            menu.Items.Add(Item("Set the faders (E)|Regler einstellen (E)", false, () => { tonePage = false; if (!InEq()) ToggleEq(); }));
+            menu.Items.Add(new Separator());
+            ToneMenu(menu);
+            menu.Items.Add(Item("Show the sound page (E twice)|Klang-Seite zeigen (2 x E)", false, ShowTone));
             menu.Items.Add(new Separator());
             menu.Items.Add(Flip("Knob turns only the player|Knopf regelt nur den Player", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
             menu.Items.Add(Flip("React to all PC sound|Auf allen PC-Ton reagieren", settings.AllSound, () => settings.AllSound = !settings.AllSound));

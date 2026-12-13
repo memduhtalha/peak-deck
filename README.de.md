@@ -14,6 +14,8 @@ und einem Lautstärkeregler.
 
 ![Menü auf dem Display](docs/menu.gif)
 
+![Die Klang-Seite](docs/sound.png)
+
 ![Das Handy als Fernbedienung](docs/phone.png)
 
 ![Liedtexte zum Mitsingen](docs/lyrics.gif)
@@ -44,6 +46,7 @@ und einem Lautstärkeregler.
 - Landschaften aus Musik (`J`): Alpen, Vulkan, Wüste, Sturmsee, Polarlicht, Palmenstrand, Wasserfälle, Mondbasis, Fuji, Gewitter, Drachenburg oder eine Rundreise durch alle
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
 - PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
+- Besserer Klang für Radio und eigene Musik (zweimal `E`): alle Songs und Sender gleich laut (gemessen wie bei den Streamingdiensten, -14 LUFS, und für das nächste Mal gemerkt), Songs, die ineinander übergehen (2 bis 12 Sekunden), ein Bass, den auch kleine Lautsprecher spielen, und Raumklang: breit, Raum oder Kopfhörer. Eine Sicherung verhindert Verzerrungen. Spotify und Apple Music spielen selbst und werden nicht verändert
 - Dein Handy als Fernbedienung (`F2`): Code auf dem Display scannen, ohne App und ohne Konto. Es zeigt das Display live und hat Start, Weiter, Lautstärke, Spulen, Sendersuche, deine Songs, Liedtext und Sleep-Timer. Es geht nur im selben WLAN und nur mit dem geheimen Code; Windows fragt einmal, ob PEAK erreichbar sein darf (private Netzwerke wählen). Die Verbindung ist nicht verschlüsselt, also zu Hause benutzen und nicht im öffentlichen WLAN. Aus, bis du `F2` drückst; `Entf` auf dieser Seite schaltet es ab, im Menü gibt es einen neuen Code, der alle Handys aussperrt
 - Liedtexte zum Mitsingen (`Y`), Zeile für Zeile im Takt, aus einer `.lrc`-Datei neben deiner Musik oder vom kostenlosen Dienst [LRCLIB](https://lrclib.net). Aus, bis du zustimmst: Titel und Künstler werden dorthin geschickt, und nur solange der Text offen ist. `Hoch`/`Runter` und `Enter` springen zu einer Zeile; im Radio sagt `Enter`, welche Zeile gerade läuft; `,` und `.` verschieben den Text
 - Rückblick (`U`): was du gehört hast, deine eigenen Charts für Songs, Künstler und Sender mit Pfeilen wie in der Hitparade, und wie viele Stunden es waren. `Enter` spielt es noch einmal; ein Song, der gerade im Radio lief, kommt aus der Zeitmaschine zurück. Alles bleibt in `history.txt` auf deinem PC und lässt sich im Menü abschalten oder löschen
@@ -149,7 +152,7 @@ C#-Compiler, der in Windows steckt.
 | `L`, `P` | Warteliste, Suche und zuletzt gespielt |
 | `O` | Eigene Musik: Ordner öffnen |
 | `X`, `R` | Zufall, Wiederholen (auch die zwei kleinen Tasten neben Zurück und Weiter) |
-| `E` | Equalizer |
+| `E` | Equalizer; zweimal: die Klang-Seite |
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
 | `H` | Welcher Song läuft im Radio? |

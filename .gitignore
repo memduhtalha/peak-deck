@@ -22,5 +22,7 @@ playlists/
 history.txt
 # words of songs, kept for the next time
 lyrics/
+# how loud songs and stations are
+loudness.txt
 # your access key for the song recognition
 recognition.txt

@@ -316,7 +316,11 @@ namespace RetroDeck
         }
 
         // ---------- playing ----------
-        public void Play(Song song)
+        public double Cross;                    // seconds in which one song becomes the next, 0 = one after the other
+
+        public void Play(Song song) { Play(song, 0); }
+
+        void Play(Song song, double over)
         {
             if (song == null) return;
             bool other = song != current;
@@ -324,7 +328,8 @@ namespace RetroDeck
             if (other) { resume = 0; cover = null; coverId--; LoadCover(); }
             playing = opened = true;
             int mine = Interlocked.Increment(ref turn);
-            sound.Open(song.Path, false, resume, true, () => { if (mine == turn) Ended(); }, () => { if (mine == turn) Failed(song); });
+            sound.About = song.Path;
+            sound.Open(song.Path, false, resume, true, () => { if (mine == turn) Ended(); }, () => { if (mine == turn) Failed(song); }, over > 0 ? Sound.Change.Cross : Sound.Change.Hard, over);
             Outside();
         }
 
@@ -422,9 +427,23 @@ namespace RetroDeck
             return at >= 0 ? at : resume;
         }
 
+        // Near the end of a song the next one begins.
+        void FollowEnd()
+        {
+            double over = Cross;
+            if (over <= 0 || Repeat == 2 || !playing || !opened || !sound.Sounding || sound.Waiting || sound.Carrying) return;
+            double length = sound.Length, left = length - sound.Position;
+            if (length < over * 3 || left > over + 0.3 || left < 0.6) return;
+            var next = Neighbour(1);
+            if (next == null || next == current || next.Broken) return;
+            resume = 0; failures = 0;
+            Play(next, Math.Min(over, left - 0.2));
+        }
+
         // What the display shows while our own music is the source.
         public Track Track()
         {
+            FollowEnd();
             var s = current;
             var t = new Track { Source = Lang.T("MY MUSIC|EIGENE MUSIK"), AppId = Radio.Own, Cover = cover, CoverId = coverId };
             t.CanShuffle = t.CanRepeat = true; t.Shuffle = Shuffle; t.Repeat = Repeat;
@@ -436,7 +455,7 @@ namespace RetroDeck
             }
             t.Title = s.Title;
             t.Artist = s.Artist;
-            t.Playing = playing && sound.Sounding;
+            t.Playing = playing && (sound.Sounding || sound.Carrying);
             t.Position = Now();
             double length = opened ? sound.Length : 0;
             t.Length = length > 0 ? length : s.Length;

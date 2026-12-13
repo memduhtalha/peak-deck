@@ -64,6 +64,7 @@ namespace RetroDeck
             opened = jumped = DateTime.UtcNow;
             nextTry = DateTime.MinValue;
             Action lost = () => { if (mine == turn) broken = true; };
+            sound.About = Station.Url;
             sound.Open(feed.Address, true, 0, true, lost, lost);
         }
 

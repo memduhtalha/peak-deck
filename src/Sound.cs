@@ -72,7 +72,7 @@ namespace RetroDeck
             running = wanted = false;
             Interlocked.Increment(ref turn);
             var done = new ManualResetEvent(false);
-            jobs.Add(() => { var old = Interlocked.Exchange(ref tail, null); if (old != null) old.Close(); Shut(); if (badge != null) badge.Dispose(); badge = null; done.Set(); });
+            jobs.Add(() => { var old = Interlocked.Exchange(ref tail, null); if (old != null) old.Close(); Shut(); Levels.Save(); if (badge != null) badge.Dispose(); badge = null; done.Set(); });
             done.WaitOne(1500);
         }
 
@@ -97,18 +97,26 @@ namespace RetroDeck
         // what: the path of a file, or the address of a stream. The answers come from another thread.
         // how: Hard = what played before stops at once, Soft = it plays on until the new one is heard,
         // Again = another try for the same one, what is still playing may go on.
-        public enum Change { Hard, Soft, Again }
+        // Cross = the old song fades away while the new one comes.
+        public enum Change { Hard, Soft, Again, Cross }
+        public volatile string About;           // what will be opened next, to remember its loudness
+        public readonly Shape Shape = new Shape();
+        public readonly Loudness Levels = new Loudness(AppDomain.CurrentDomain.BaseDirectory);
+        double blendFor = BlendTime;
 
-        public void Open(string what, bool isWeb, double from, bool play, Action whenEnded, Action whenFailed, Change how = Change.Hard)
+        public void Open(string what, bool isWeb, double from, bool play, Action whenEnded, Action whenFailed, Change how = Change.Hard, double over = 0)
         {
+            string about = About;
             int mine = Interlocked.Increment(ref turn);
             Sounding = false;
             wanted = play;
             jobs.Add(() => {
                 if (mine != turn) return;
-                if (how == Change.Soft) Park(); else if (how == Change.Hard) Drop();
+                if (how == Change.Soft || how == Change.Cross) Park(how == Change.Cross); else if (how == Change.Hard) Drop();
                 level = how == Change.Hard ? 1 : 0;
                 armed = how != Change.Hard;
+                blendFor = how == Change.Cross ? Math.Max(0.1, over) : BlendTime;
+                name = about;
                 source = what; web = isWeb; ended = whenEnded; failed = whenFailed;
                 Start(from, mine);
             });
@@ -166,11 +174,20 @@ namespace RetroDeck
                     equalizers.Add(eq);
                 }
                 ApplyGains();
-                input.AddOutgoingConnection(speaker);
                 var listen = graph.CreateFrameOutputNode(format);
                 input.AddOutgoingConnection(listen);
+                var c = new Chain { Input = input, Speaker = speaker, Ear = listen, Lift = graph.CreateFrameInputNode(format), Shaper = new Shaper(Shape, Levels.Of(name), web), Name = name };
+                c.Lift.AudioFrameCompleted += (s, e) => { try { e.Frame.Dispose(); } catch (Exception) { } };
+                if (Check != null) { c.Proof = graph.CreateFrameOutputNode(format); c.Lift.AddOutgoingConnection(c.Proof); }
+                c.Connect(!Shape.Idle);
+                chain = c;
                 ear = listen;
-                graph.QuantumStarted += (g, e) => { if (ear == listen) Listen(listen, mine); else { var old = tail; if (old != null && old.Ear == listen) Listen(listen, -1); } };
+                graph.QuantumStarted += (g, e) => {
+                    int count = c.Pull();
+                    if (count == 0) return;
+                    if (ear == listen) Listen(c, count, mine); else { var old = tail; if (old != null && old.Ear == listen) Listen(c, count, -1); }
+                    c.Push(count);
+                };
                 if (mine != turn) { Shut(); return; }
                 Interlocked.Exchange(ref soundAt, Stopwatch.GetTimestamp());
                 if (wanted) graph.Start();
@@ -190,6 +207,7 @@ namespace RetroDeck
         void Shut()
         {
             Sounding = false;
+            Remember();
             file = null; stream = null; speaker = null; ear = null;
             lock (heard) { if (tail == null) Array.Clear(heard, 0, heard.Length); keptCount = 0; playedTurn = -1; played = hush = 0; begun = false; }
             equalizers.Clear();
@@ -226,13 +244,127 @@ namespace RetroDeck
         public bool Waiting { get { return armed; } }
         public bool Carrying { get { return tail != null; } }
 
-        void Park()
+        // ---------- from the source through the shaper to the speaker ----------
+        class Chain
+        {
+            public IAudioInputNode Input;
+            public AudioDeviceOutputNode Speaker;
+            public AudioFrameOutputNode Ear, Proof;
+            public AudioFrameInputNode Lift;
+            public Shaper Shaper;
+            public string Name;
+            public float[] Data = new float[0];
+            public volatile bool Through;       // false = straight to the speaker, nothing is changed
+            bool first = true;
+
+            public void Connect(bool through)
+            {
+                if (through) { first = true; Lift.AddOutgoingConnection(Speaker); } else Input.AddOutgoingConnection(Speaker);
+                Through = through;
+            }
+
+            public void Change(bool through)
+            {
+                if (through == Through) return;
+                if (through) Input.RemoveOutgoingConnection(Speaker); else Lift.RemoveOutgoingConnection(Speaker);
+                Connect(through);
+            }
+
+            // The samples that came since the last time.
+            public int Pull()
+            {
+                try
+                {
+                    using (var frame = Ear.GetFrame())
+                    using (var buffer = frame.LockBuffer(AudioBufferAccessMode.Read))
+                    using (var memory = buffer.CreateReference())
+                    {
+                        IntPtr from;
+                        uint size;
+                        ((IMemory)memory).GetBuffer(out from, out size);
+                        int count = (int)Math.Min(size, buffer.Length) / 4;
+                        if (count == 0) return 0;
+                        if (Data.Length < count) Data = new float[count];
+                        Marshal.Copy(from, Data, 0, count);
+                        return count;
+                    }
+                }
+                catch (Exception) { return 0; }         // the graph was closed at this moment
+            }
+
+            public void Push(int count)
+            {
+                if (!Through) return;
+                try
+                {
+                    Shaper.Run(Data, count);
+                    if (first) { first = false; Give(new float[1920], 1920); }          // 20 ms in hand
+                    Give(Data, count);
+                    if (Proof != null) using (var frame = Proof.GetFrame()) using (var buffer = frame.LockBuffer(AudioBufferAccessMode.Read)) using (var memory = buffer.CreateReference())
+                    {
+                        IntPtr from; uint size; ((IMemory)memory).GetBuffer(out from, out size);
+                        var copy = new float[(int)Math.Min(size, buffer.Length) / 4];
+                        if (copy.Length > 0) { Marshal.Copy(from, copy, 0, copy.Length); var check = Check; if (check != null) check(this, copy); }
+                    }
+                }
+                catch (Exception) { }
+            }
+
+            void Give(float[] data, int count)
+            {
+                var frame = new AudioFrame((uint)count * 4);
+                using (var buffer = frame.LockBuffer(AudioBufferAccessMode.Write))
+                using (var memory = buffer.CreateReference())
+                {
+                    IntPtr to;
+                    uint size;
+                    ((IMemory)memory).GetBuffer(out to, out size);
+                    Marshal.Copy(data, 0, to, count);
+                }
+                Lift.AddFrame(frame);
+            }
+        }
+
+        public static Action<object, float[]> Check;        // tests look at what goes to the speaker
+        volatile Chain chain;
+        string name;
+
+        // By how much this song is made louder or quieter at the moment, in dB.
+        public double Lifted { get { var c = chain; return c == null || !c.Through || !Shape.Even ? 0 : c.Shaper.Gain; } }
+
+        void Remember()
+        {
+            var c = chain;
+            if (c != null && c.Name != null && c.Shaper.Seconds > (double.IsNaN(Levels.Of(c.Name)) ? 3 : 15) && !double.IsNaN(c.Shaper.Loud)) Levels.Set(c.Name, Math.Round(c.Shaper.Loud, 1));
+            chain = null;
+        }
+
+        public void Reshape(bool even, int bass, int space)
+        {
+            Shape.Even = even; Shape.Bass = bass; Shape.Space = space;
+            jobs.Add(() => {
+                var c = chain;
+                if (c == null || c.Through == !Shape.Idle) return;
+                try
+                {
+                    c.Speaker.OutgoingGain = 0;
+                    Thread.Sleep(25);
+                    c.Change(!Shape.Idle);
+                    Thread.Sleep(25);
+                }
+                catch (Exception) { }
+                ApplyVolume();
+            });
+        }
+
+        void Park(bool song = false)
         {
             bool sounded;
             lock (heard) sounded = begun;
-            if (graph == null || !web || !sounded) return;          // it was never heard: the one before it stays
+            if (graph == null || !web && !song || !sounded) return;          // it was never heard: the one before it stays
             Drop();
             tail = new Tail { Graph = graph, Speaker = speaker, Ear = ear, Address = address, Level = level };
+            Remember();
             graph = null; address = null;
         }
 
@@ -396,28 +528,17 @@ namespace RetroDeck
         [ComImport, Guid("5B0D3235-4DBA-4D44-865E-8F1D0E4FD04D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IMemory { void GetBuffer(out IntPtr data, out uint size); }
 
-        float[] part = new float[0];
-
         // mine = -1: the station that is about to go. The display shows it until the new one is heard.
-        void Listen(AudioFrameOutputNode node, int mine)
+        void Listen(Chain from, int count, int mine)
         {
             bool first = false;
+            var part = from.Data;
             try
             {
-                using (var frame = node.GetFrame())
-                using (var buffer = frame.LockBuffer(AudioBufferAccessMode.Read))
-                using (var memory = buffer.CreateReference())
                 {
-                    IntPtr data;
-                    uint size;
-                    ((IMemory)memory).GetBuffer(out data, out size);
-                    int count = (int)Math.Min(size, buffer.Length) / 4;
-                    if (count == 0) return;
                     bool tone = false;
                     lock (heard)
                     {
-                        if (part.Length < count) part = new float[count];
-                        Marshal.Copy(data, part, 0, count);
                         for (int i = 0; i < count && !tone; i++) tone = part[i] != 0;
                         if (mine < 0 ? !armed : armed && !tone && tail != null) { if (mine < 0) return; }
                         else for (int i = 0; i < count; i++)
@@ -430,7 +551,7 @@ namespace RetroDeck
                         Count(count, tone);
                         if (tone && armed && mine == turn) { armed = false; first = true; }
                     }
-                    if (first) { var old = Interlocked.Exchange(ref tail, null); Blend(old, mine, old == null ? 0.3 : BlendTime); }
+                    if (first) { var old = Interlocked.Exchange(ref tail, null); Blend(old, mine, old == null ? 0.3 : blendFor); }
                     if (tone) Interlocked.Exchange(ref soundAt, Stopwatch.GetTimestamp());
                 }
             }

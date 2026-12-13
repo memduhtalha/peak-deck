@@ -202,7 +202,7 @@ namespace RetroDeck
 
         void ToggleEq()
         {
-            if (InEq()) settings.View = viewBeforeList;
+            if (InEq()) { settings.View = viewBeforeList; tonePage = false; }
             else
             {
                 CloseList(); LeaveReview();
@@ -245,6 +245,7 @@ namespace RetroDeck
         bool EqKey(KeyEventArgs e)
         {
             if (!InEq() || Keyboard.Modifiers != ModifierKeys.None) return false;
+            if (tonePage) return ToneKey(e);
             if (e.Key == Key.Left) eqAt = (eqAt + 9) % 10;
             else if (e.Key == Key.Right) eqAt = (eqAt + 1) % 10;
             else if (e.Key == Key.Up) SetBand(eqAt, Curve()[eqAt] + 1);
