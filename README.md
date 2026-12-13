@@ -25,6 +25,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Queue, search and recently played for Apple Music and Spotify
 - Volume knob for the player's own volume
 - Visualizers that hear only the player: ten spectrum styles, VU meters, oscilloscope, films
+- The song name is built anew every now and then in one of thirteen ways: snow, split flaps, a laser, an eagle or a climber brings it ...
+- Screens change with a show: an avalanche, the wings of the eagle, a strip of film, a skier who cuts the picture in two ...
 - Cities at night: Istanbul, New York, Tokyo, Paris, London, Berlin, or a world tour through all of them
 - PEAK films: four short stories around the summit (a climb with a flag at the top, a ski run ahead of an avalanche, an eagle, a night drive over the pass); they also start by themselves after three minutes without music (menu: *Films in pauses*)
 - Eight housings (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color

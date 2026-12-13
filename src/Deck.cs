@@ -1261,7 +1261,7 @@ namespace RetroDeck
             else settings.View = View.Info;
             settings.Scene = s;
             sceneSince = clock.Elapsed.TotalSeconds;
-            oel.Wipe();
+            oel.Switch();
             Say(T(SceneNames[(int)s]).ToUpperInvariant());
         }
 
@@ -1301,7 +1301,7 @@ namespace RetroDeck
         void NextView()
         {
             settings.View = InEq() || InAlarm() ? View.Info : (View)(((int)settings.View + 1) % 3);
-            oel.Wipe();
+            oel.Switch();
             Say(new[] { "INFO", T("MOVIE|FILM"), T("CLOCK|UHR"), T("QUEUE|LISTE") }[(int)settings.View]);
         }
 
@@ -1616,7 +1616,7 @@ namespace RetroDeck
             if (busy || settings.Rest == 0) { StopRest(); return; }
             if (resting || t - quietFrom < settings.Rest * 60) return;
             resting = true;
-            oel.Wipe();
+            oel.Switch();
         }
 
         // Music, a key or the mouse: the display is back at once.
@@ -1717,7 +1717,7 @@ namespace RetroDeck
                     // each round shows another drive, sea, flight or disc
                     if (settings.Scene >= Scene.Highway) settings.Style = settings.Scene == Scene.Films ? settings.Style % 4 + 1 : (settings.Style + 1) % (settings.Scene == Scene.Cities ? 6 : StyleCount(settings.Scene));
                 }
-                oel.Wipe();
+                oel.Switch();
             }
 
             if (restart > 0) { introStyle = restart; bootAt = t; restart = 0; }

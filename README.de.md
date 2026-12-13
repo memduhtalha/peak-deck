@@ -26,6 +26,8 @@ und einem Lautstärkeregler.
 - Warteliste, Suche und zuletzt gespielt für Apple Music und Spotify
 - Drehknopf für die Lautstärke des Players
 - Visualisierungen, die nur den Player hören: zehn Spektrum-Stile, VU-Meter, Oszilloskop, Filme
+- Der Songname baut sich immer wieder neu auf, auf 13 Arten: aus Schnee, als Anzeigetafel, per Laser, gebracht vom Adler oder vom Bergsteiger ...
+- Anzeigen wechseln mit Auftritt: Lawine, Adlerflügel, Filmstreifen, ein Skifahrer schneidet das Bild durch ...
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
 - PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
 - Acht Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe

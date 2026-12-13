@@ -42,7 +42,7 @@ namespace RetroDeck
             {
                 Rect(0, 0, W, 15, 0f);
                 ink = Silver; Rect(0, 14, W, 1, 0.3f + 0.5f * Kick);
-                Banner(tr, -1, f.TrackAge);
+                NameStrip(tr, -1, Resident(f));
             }
             else if (meter) return;
             double at; int turn;
@@ -62,12 +62,23 @@ namespace RetroDeck
             int from = top * W, size = tall * W;
             Array.Copy(draw, from, underV, 0, size); Array.Copy(tone, from, underInk, 0, size); Array.Copy(tint, from, underTint, 0, size);
             Array.Clear(draw, from, size); Array.Clear(tone, from, size);
-            if (tall == 30) BigCard(f, at, top);
+            // half of the showings move the whole card, in the others the letters have their own life
+            int pick = Math.Abs((f.Track.Title + f.Track.Artist).Length) + turn;
+            bool lively = tall == 30 || pick % 2 == 0;
+            var show = new Showing { Since = at, Built = 1 };
+            if (lively)
+            {
+                show.Way = PickWay(f.Track, turn); show.Built = (at - 0.2) / WayTime[show.Way];
+                if (at > CardTime - 1.2) { show.Leaving = true; show.Built = (CardTime - 0.35 - at) / 0.8; show.Way = PickWay(f.Track, turn + 2); if (show.Way == ByClimber) show.Way = ByDrop; }
+            }
+            clipTop = top; clipFoot = top + tall;
+            if (tall == 30) BigCard(f, show, top);
             else
             {
                 ink = Silver; Rect(0, top == 0 ? 14 : top, W, 1, 0.35f + 0.6f * Kick);
-                Banner(f.Track, top == 0 ? -1 : top, at);
+                NameStrip(f.Track, top == 0 ? -1 : top, show);
             }
+            clipTop = 0; clipFoot = H;
             Array.Copy(draw, from, cardV, 0, size); Array.Copy(tone, from, cardInk, 0, size);
             Array.Copy(underV, 0, draw, from, size); Array.Copy(underInk, 0, tone, from, size);
             ink = Glow;
@@ -75,7 +86,8 @@ namespace RetroDeck
             // six movements; it never leaves the way it came
             bool leaving = at > CardTime - 0.7;
             double k = Math.Max(0, Math.Min(1, leaving ? (CardTime - at) / 0.6 : at / 0.75));
-            int way = (Math.Abs((f.Track.Title + f.Track.Artist).Length) + turn + (leaving ? 2 : 0)) % 6, down = top == 0 ? -1 : 1;
+            if (lively) k = Math.Min(1, k * 2);
+            int way = lively && tall == 15 ? 4 : (pick + (leaving ? 2 : 0)) % 6, down = top == 0 ? -1 : 1;
             double p = Ease(k);
             for (int y = 0; y < tall; y++)
                 for (int x = 0; x < W; x++)
@@ -98,13 +110,14 @@ namespace RetroDeck
                 }
         }
 
-        void BigCard(Frame f, double at, int top)
+        void BigCard(Frame f, Showing show, int top)
         {
             ink = Silver; Rect(0, top, W, 1, 0.4f + 0.6f * Kick);
             int x = 6;
             if (cover != null) { DrawCover(3, top + 3, 25); x = 33; }
-            ink = Silver; Marquee(f.Track.Title, 14, true, x, top, 226 - x, 1f, at);
-            ink = Glow; Marquee(f.Track.Artist, 11, false, x, top + 15, 226 - x, 0.85f, at);
+            ink = Silver; NameLine(f.Track.Title, 14, true, x, top, 226 - x, 1f, show, 0);
+            ink = Glow; NameLine(f.Track.Artist, 11, false, x, top + 15, 226 - x, 0.85f, show, show.Way == ByEagle || show.Way == ByClimber ? 0 : 0.10);
+            Worker(show, x, Math.Max(30, Math.Min(226 - x, Math.Max(Text(f.Track.Title, 14, true).W, Text(f.Track.Artist, 11, false).W))), top + 1, top + 29);
             for (int b = 0; b < 6; b++)
             {
                 int lit = (int)Math.Round(f.Audio.Level[1 + b * 5] * 8);

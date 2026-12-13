@@ -13,7 +13,7 @@ namespace RetroDeck
     public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips, Cities, Films }
     public enum View { Info, Movie, Clock, List, Library, Eq, Alarm }
 
-    public class Mask { public int W, H; public bool[] Bits; }
+    public class Mask { public int W, H; public bool[] Bits; public int[] Piece; }
 
     public partial class Oel
     {
@@ -47,17 +47,19 @@ namespace RetroDeck
         }
 
         // Call when the scene or view changes: the new picture wipes in.
-        public void Wipe() { Array.Copy(shown, previous, shown.Length); Array.Copy(shownTone, previousTone, tone.Length); wipe = 0; wipeStyle = (wipeStyle + 1 + rnd.Next(6)) % 7; }
+        public void Wipe() { switching = -1; Array.Copy(shown, previous, shown.Length); Array.Copy(shownTone, previousTone, tone.Length); wipe = 0; wipeStyle = (wipeStyle + 1 + rnd.Next(6)) % 7; }
 
         // ---------- drawing tools ----------
+        int clipLeft, clipTop, clipFoot = H;
+
         void Dot(int x, int y, float v)
         {
-            if (x >= 0 && x < W && y >= 0 && y < H && v > draw[y * W + x]) { draw[y * W + x] = v; tint[y * W + x] = 0; tone[y * W + x] = ink; }
+            if (x >= clipLeft && x < W && y >= clipTop && y < clipFoot && v > draw[y * W + x]) { draw[y * W + x] = v; tint[y * W + x] = 0; tone[y * W + x] = ink; }
         }
 
         void Set(int x, int y, float v)
         {
-            if (x >= 0 && x < W && y >= 0 && y < H) { draw[y * W + x] = v; tint[y * W + x] = 0; tone[y * W + x] = ink; }
+            if (x >= clipLeft && x < W && y >= clipTop && y < clipFoot) { draw[y * W + x] = v; tint[y * W + x] = 0; tone[y * W + x] = ink; }
         }
 
         void Rect(int x, int y, int w, int h, float v)
@@ -351,13 +353,14 @@ namespace RetroDeck
             const int x = 53;
             if (cover != null) { DrawCover(3, 10, 43); ink = Silver; RoundFrame(2, 9, 45, 45, 2, 0.3f + 0.6f * Kick); ink = Glow; }
             else Record(24.5, 31.5, 22, tr.Playing ? f.Time : 0, tr.Playing ? f.Audio.Bass : 0);
-            // a new song slides in, the artist a moment later
-            double late = 1 - Ease(f.TrackAge / 0.45), later = 1 - Ease((f.TrackAge - 0.12) / 0.45);
-            int inX = x + (int)(late * 70), inX2 = x + (int)(later * 70);
-            ink = Silver;
-            Marquee(tr.Title.Length > 0 ? tr.Title : "UNKNOWN TITLE", 13, true, inX, 7, W - 2 - inX, (float)(1 - late), f.TrackAge);
-            ink = Glow;
-            Marquee(tr.Artist, 11, false, inX2, 23, W - 2 - inX2, (float)(0.85 * (1 - later)), f.TrackAge);
+            // the name is built anew every now and then, see Letters.cs
+            var show = Resident(f);
+            string title = tr.Title.Length > 0 ? tr.Title : "UNKNOWN TITLE";
+            clipLeft = x - 2;
+            ink = Silver; NameLine(title, 13, true, x, 7, W - 2 - x, 1f, show, 0);
+            ink = Glow; NameLine(tr.Artist, 11, false, x, 23, W - 2 - x, 0.85f, show, show.Way == ByEagle || show.Way == ByClimber ? 0 : 0.10);
+            Worker(show, x, Math.Max(30, Math.Min(W - 2 - x, Math.Max(Text(title, 13, true).W, Text(tr.Artist, 11, false).W))), 8, 37);
+            clipLeft = 0;
 
             if (!IsMeter(f.Scene)) style = f.MeterStyle;       // the small spectrum keeps its own style
             Draw(IsMeter(f.Scene) ? f.Scene : Scene.Spectrum, f.Audio, f.Time, f.Delta, x, 38, 254 - x, 16);
@@ -391,22 +394,6 @@ namespace RetroDeck
                 Label("LIVE", 11, 57, 0.95f);
                 ink = Glow;
                 LabelRight(tr.Playing ? "ON AIR" : "PAUSE", 254, 57, 0.7f);
-            }
-            ink = Glow;
-        }
-
-        // Title and artist in one line, each in its own ink.
-        void Banner(Track track, int y, double age)
-        {
-            var title = Text(track.Title, 11, true);
-            var artist = Text(track.Artist, 11, false);
-            int gap = track.Artist.Length > 0 ? 10 : 0, all = title.W + gap + (gap > 0 ? artist.W : 0), room = W - 12;
-            int loop = all + 40, offset = all <= room ? 0 : (int)(Math.Max(0, age - 1.8) * 30) % loop;
-            for (int copy = 0; copy < (all <= room ? 1 : 2); copy++)
-            {
-                int x = 6 - offset + copy * loop;
-                ink = Silver; Blit(title, x, y, 1f, 6, W - 6);
-                ink = Glow; if (gap > 0) Blit(artist, x + title.W + gap, y, 0.8f, 6, W - 6);
             }
             ink = Glow;
         }
@@ -658,6 +645,7 @@ namespace RetroDeck
                 Spectrum(f.Audio, 2, 48, 252, 15, f.Delta);
             }
 
+            bool changed = Change(f);
             bool ready = f.Boot >= IntroLength && f.Closing < 0;
             if (ready && f.Flash != null && f.FlashAge < 0.6) Symbol(f.Flash, f.FlashAge / 0.6);
             if (ready && f.Wind != 0) WindBox(f);
@@ -684,7 +672,7 @@ namespace RetroDeck
 
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
-            float keep = f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            float keep = changed || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
