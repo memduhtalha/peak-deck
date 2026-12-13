@@ -24,10 +24,10 @@ namespace RetroDeck
         int screenPlace = -1;               // where the display lies among the parts of the large radio
         bool miniDrawnPlaying;
 
-        Canvas Stage { get { return settings.Mini ? small : worn != null ? worn.Canvas : deck; } }
-        double StageW { get { return settings.Mini ? MiniW : worn != null ? worn.W : DeckW; } }
-        double StageH { get { return settings.Mini ? MiniH : worn != null ? worn.H : DeckH; } }
-        double Grown { get { return (settings.Mini ? settings.MiniScale : worn != null ? settings.ShapeScales[settings.Shape] : settings.Scale) / 1000.0; } }
+        Canvas Stage { get { return settings.Mini ? small : deck; } }
+        double StageW { get { return settings.Mini ? MiniW : DeckW; } }
+        double StageH { get { return settings.Mini ? MiniH : DeckH; } }
+        double Grown { get { return (settings.Mini ? settings.MiniScale : settings.Scale) / 1000.0; } }
         double Factor { get { return Grown * (settings.Mini ? MiniUnit : 1); } }
         bool OnTop { get { return settings.Mini ? settings.MiniTop : settings.Top; } }
 
@@ -96,19 +96,13 @@ namespace RetroDeck
         void Dress()
         {
             if (screenPlace < 0) screenPlace = deck.Children.IndexOf(screenPicture);
-            worn = ShapeOf(settings.Shape);
-            TakeKeys();
-            bool shaped = worn != null && !settings.Mini;
-            // the pictures of the other shapes are large: only those on the screen stay in memory
-            foreach (var s in shapes) if (s != null && !(shaped && s == worn)) { s.Ready = false; foreach (var l in s.Layers.Values) l.Picture.Source = null; }
-            var from = (Canvas)screenPicture.Parent;
-            from.Children.Remove(screenPicture); from.Children.Remove(glow);
-            int at = settings.Mini ? 1 : shaped ? worn.ScreenPlace : screenPlace;
-            Stage.Children.Insert(at, screenPicture); Stage.Children.Insert(at + 1, glow);
-            foreach (var part in new UIElement[] { screenPicture, glow })
+            var from = settings.Mini ? deck : small;
+            if (from.Children.Contains(screenPicture))
             {
-                Canvas.SetLeft(part, settings.Mini ? MiniX : shaped ? worn.ScreenX : 306); Canvas.SetTop(part, settings.Mini ? MiniY : shaped ? worn.ScreenY : 79.5);
-                part.RenderTransform = shaped ? new ScaleTransform(worn.ScreenW / ScreenW, worn.ScreenW / ScreenW) : Transform.Identity;
+                from.Children.Remove(screenPicture); from.Children.Remove(glow);
+                int at = settings.Mini ? 1 : screenPlace;
+                Stage.Children.Insert(at, screenPicture); Stage.Children.Insert(at + 1, glow);
+                foreach (var part in new UIElement[] { screenPicture, glow }) { Canvas.SetLeft(part, settings.Mini ? MiniX : 306); Canvas.SetTop(part, settings.Mini ? MiniY : 79.5); }
             }
             ((Viewbox)Content).Child = Stage;
             Topmost = OnTop;
@@ -119,7 +113,14 @@ namespace RetroDeck
             if (closingAt >= 0 || WindowState != WindowState.Normal) return;
             NotePlace();
             settings.Mini = !settings.Mini;
-            ChangeClothes();
+            knobHeld = resizing = false;
+            foreach (var key in keys) key.Pressed = key.Hover = false;
+            pillSeen = -10; pillLight = 0; pill.Opacity = 0; pill.IsHitTestVisible = false;
+            Stage.Opacity = 0; shownAt = -1; seenBefore = -1;       // it comes up like when it is switched on
+            Dress();
+            SetScale(Grown, false);
+            Sharpen();
+            UpdateLayout();
             Place();
             StayOnTop();
             settings.Save();

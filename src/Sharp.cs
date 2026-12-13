@@ -35,13 +35,13 @@ namespace RetroDeck
         }
 
         // For each new dot: which old ones count, and how much (Lanczos).
-        static void Weights(int from, double scale, int to, double shift, out int[] start, out float[][] weight)
+        static void Weights(int from, double scale, int to, out int[] start, out float[][] weight)
         {
             start = new int[to]; weight = new float[to][];
             double step = 1 / scale, reach = 3 * Math.Max(1, step);
             for (int i = 0; i < to; i++)
             {
-                double middle = (i + shift + 0.5) * step - 0.5, sum = 0;
+                double middle = (i + 0.5) * step - 0.5, sum = 0;
                 int a = Math.Max(0, (int)Math.Ceiling(middle - reach)), b = Math.Min(from - 1, (int)Math.Floor(middle + reach));
                 if (b < a) a = b = Math.Max(0, Math.Min(from - 1, (int)middle));
                 var w = new float[b - a + 1];
@@ -56,12 +56,11 @@ namespace RetroDeck
             }
         }
 
-        // dx, dy: where the new picture begins, in new dots (a part that does not start on a whole dot)
-        public Plate Shrink(double scale, int w, int h, double dx = 0, double dy = 0)
+        public Plate Shrink(double scale, int w, int h)
         {
             int[] sx, sy; float[][] wx, wy;
-            Weights(W, scale, w, dx, out sx, out wx);
-            Weights(H, scale, h, dy, out sy, out wy);
+            Weights(W, scale, w, out sx, out wx);
+            Weights(H, scale, h, out sy, out wy);
             var rows = new float[H][];
             Parallel.For(0, H, y => {
                 var row = new float[w * 4];
@@ -137,13 +136,11 @@ namespace RetroDeck
                 if (demo) slim(); else ThreadPool.QueueUserWorkItem(x => slim());
                 return;
             }
-            if (worn != null) { SharpenShape(worn, k, mine); return; }
             Action work = () => {
                 var names = new[] { look.File + ".png", look.File + "-down.png", "glass.png", "letters.png" };
                 var plates = new Plate[names.Length];
                 for (int i = 0; i < names.Length; i++)
                 {
-                    if (mine != sharpTurn) return;
                     if (names[i] == "letters.png" && !look.Lit) continue;
                     plates[i] = Plate.From(Picture(names[i]));
                     if (k < 2) plates[i] = plates[i].Shrink(k / 2, w, h);
