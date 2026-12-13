@@ -27,7 +27,7 @@ namespace RetroDeck
         Feed feed;                              // fetches stations that send in small pieces
         bool plain;                             // ... but not this one: Windows has to play it
 
-        void Connect()
+        void Connect(Sound.Change how = Sound.Change.Hard)
         {
             int mine = Interlocked.Increment(ref turn);
             broken = false;
@@ -42,7 +42,7 @@ namespace RetroDeck
                 if (feed != null) { feed.Close(); feed = null; }
                 if (!plain) try { feed = new Feed(address) { Played = () => sound.Played }; address = feed.Address; behind = 0; } catch (System.Net.Sockets.SocketException) { }
             }
-            sound.Open(address, true, 0, true, lost, lost);
+            sound.Open(address, true, 0, true, lost, lost, how);
         }
 
         // Called a few times per second, also while the display rests.
@@ -51,13 +51,15 @@ namespace RetroDeck
             var now = DateTime.UtcNow;
             WatchMemory(now);
             if (!playing || winding) return;
+            WatchTuning(now);
+            if (!playing) return;
             bool open = sound.Sounding && !broken;
             double silence = sound.Silence;
-            quiet = (!open || silence > 3) && (now - jumped).TotalSeconds > 2.5;
+            quiet = (!open || silence > 3 || sound.Waiting) && (now - jumped).TotalSeconds > 2.5;
             var fed = feed;
             if (open && silence < (fed != null && !fed.Unfit ? 2.5 : 5))
             {
-                if (silence < 1) heard = true;
+                if (silence < 1 && !sound.Waiting) heard = true;
                 if ((now - opened).TotalSeconds > 20 && silence < 1) attempts = 0;
                 return;
             }
@@ -70,7 +72,7 @@ namespace RetroDeck
             attempts++;
             Reconnects++;
             if (attempts == 2) LookUp(Station);       // a newer address is ready for the third try
-            Connect();
+            Connect(heard ? Sound.Change.Hard : Sound.Change.Again);
         }
 
         void LookUp(Station station)

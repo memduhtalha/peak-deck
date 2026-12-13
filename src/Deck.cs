@@ -207,6 +207,7 @@ namespace RetroDeck
             if (!radio.Playing) media.Send("hush");             // two players at once are noise
             radio.Play(station);
             radio.Save();
+            flash = null;
             radioTrack = null;
         }
 
@@ -1146,7 +1147,13 @@ namespace RetroDeck
 
         void Skip(string command)
         {
-            if (radio.On) { Tune(radio.Neighbour(command == "next" ? 1 : -1)); Pop(command); return; }
+            if (radio.On)
+            {
+                var station = radio.Neighbour(command == "next" ? 1 : -1);
+                tuneWay = command == "next" ? 1 : -1;
+                Tune(station);
+                return;
+            }
             if (music.On)
             {
                 if (music.Count == 0) OpenFolder();
@@ -1161,6 +1168,8 @@ namespace RetroDeck
             if (!enabled) Say(command == "next" ? T("NO NEXT TRACK|KEIN NÄCHSTER TITEL") : T("NO PREVIOUS TRACK|KEIN VORIGER TITEL"));
             else Pop(command);
         }
+
+        int tuneWay = 1;
 
         void Pop(string symbol) { flash = symbol; flashAt = clock.Elapsed.TotalSeconds; }
 
@@ -1782,6 +1791,7 @@ namespace RetroDeck
                 Message = t < messageUntil ? message : null, Bar = bar, MessageAge = t - messageSince, MessageLeft = messageUntil - t,
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
                 TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
+                Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay,
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",

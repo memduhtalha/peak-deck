@@ -38,6 +38,7 @@ und einem Lautstärkeregler.
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
 - Reißt die Verbindung ab, spielt das Radio ohne Lücke weiter
+- Weicher Senderwechsel: Der alte Sender läuft weiter, bis der neue zu hören ist, dann blendet PeakDeck über
 - Zeitmaschine fürs Radio: Live-Programm anhalten, bis zu 30 Minuten zurückspulen, mit einer Taste zurück zu Live
 - Türkische Songtitel mit den richtigen Buchstaben, auch wenn der Sender sie ohne schickt
 - Tasten für Zufall und Wiederholen: für eigene Musik und für Player, die es erlauben
@@ -201,6 +202,9 @@ Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, K
 PeakDeck holt die Sender selbst und hält einige Sekunden Programm als Reserve, bis zu einer halben
 Minute, wenn der Sender es hergibt. Bricht die Verbindung ab, verbindet es sofort neu und spielt genau
 an der Stelle weiter. Dauert das länger, als die Reserve reicht, verbindet sich PeakDeck von selbst neu und versucht es, bis der Sender wieder da ist.
+
+**Senderwechsel.** Der alte Sender spielt, bis vom neuen der erste Ton kommt, dann gehen beide ineinander über. Auf dem
+Display läuft dabei eine Senderskala. Antwortet der neue Sender zehn Sekunden lang nicht, bleibt PeakDeck beim alten.
 
 **Zeitmaschine.** PeakDeck behält die letzten 30 Minuten des Senders im Arbeitsspeicher, ab dem Moment, in dem du ihn einschaltest.
 

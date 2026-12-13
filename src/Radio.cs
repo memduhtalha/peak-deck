@@ -113,13 +113,20 @@ namespace RetroDeck
         public void Play(Station station)
         {
             if (station == null) return;
+            bool sounds = sound.Sounding && !sound.Waiting;
+            if (playing && sounds) heard = true;
+            bool soft = playing && !winding && (before != null && !heard || sounds && sound.Silence < 1);
+            if (soft) { if (heard) { Leave(); before = Station; parting = feed; feed = null; } }          // not heard yet: the one before it is still playing
+            else { before = null; Leave(); }
             bool other = Station == null || Station.Url != station.Url;
             Station = station;
             playing = true; held = winding = false; behind = 0; failed = false; quiet = true; heard = false; attempts = 0; detour = null; plain = false;
             if (other) { icon = null; iconId--; }
             if (feed != null) { feed.Close(); feed = null; }        // from the list or after a long pause: always live
+            returning = false;
+            tunedAt = DateTime.UtcNow; tonedAt = DateTime.MinValue;
             NewStation();
-            Connect();
+            Connect(Sound.Change.Soft);
             ShowOutside();
             ThreadPool.QueueUserWorkItem(x => Visit(station));
         }
@@ -135,9 +142,11 @@ namespace RetroDeck
         void Fail()
         {
             if (!playing) return;
+            if (sound.Carrying && before != null) { GiveUp(); return; }
             failed = true;
             playing = false;
             Message = "STATION IS SILENT|SENDER STUMM";
+            Leave();
             if (feed != null) { feed.Close(); feed = null; }
             sound.Stop();
             ShowOutside();
@@ -148,6 +157,8 @@ namespace RetroDeck
         {
             playing = held = winding = false; behind = 0;
             Interlocked.Increment(ref turn);
+            before = null;
+            Leave();
             if (feed != null) { feed.Close(); feed = null; }
             sound.Stop();
             ShowOutside();
@@ -173,6 +184,7 @@ namespace RetroDeck
             var fed = feed;
             t.Live = true;
             if (fed != null && Winds) { t.Behind = Behind; t.Room = Math.Max(0, fed.Here - fed.First); }
+            if (playing && quiet && !heard && before != null) t.Artist = Lang.T("Coming up ...|Gleich ...");
             string now = song;
             if ((playing || held) && now.Length > 0 && !(quiet && heard))
             {

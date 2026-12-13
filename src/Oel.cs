@@ -654,7 +654,8 @@ namespace RetroDeck
             bool changed = Change(f);
             bool ready = f.Boot >= IntroLength && f.Closing < 0;
             if (ready && f.Flash != null && f.FlashAge < 0.6) Symbol(f.Flash, f.FlashAge / 0.6);
-            if (ready && f.Wind != 0) WindBox(f);
+            if (ready && f.Tuning >= 0) TunerBox(f);
+            else if (ready && f.Wind != 0) WindBox(f);
             else if (f.Message != null && ready)
             {
                 double open = Math.Min(Ease(f.MessageAge / 0.16), Ease(f.MessageLeft / 0.14));
@@ -747,6 +748,9 @@ namespace RetroDeck
         public string Flash;
         public int Wind;            // -1 rewinding, 1 winding forward
         public double WindSpeed;
+        public double Tuning = -1;  // radio: on the way from one station to the next, 0..1
+        public string TuneFrom, TuneTo;
+        public int TuneWay;
         public string TapeTime;     // radio: when the station sent what is heard
         public Clip Clip;
         public QueueState Queue;

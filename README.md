@@ -36,6 +36,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Eight housings (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites; a lost connection is joined again without a gap
+- Soft change of stations: the old one plays on until the new one is heard, then they cross
 - Time machine for the radio: pause the live program, rewind up to 30 minutes, return to live with one key
 - Turkish song titles with their proper letters, even when the station sends them without
 - Shuffle and repeat keys for your own music, and for players that allow it
@@ -198,6 +199,9 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
 PeakDeck fetches the stations itself and keeps a few seconds of program in reserve, up to half a
 minute where the station allows it. If the connection breaks, it connects again at once and goes on
 exactly where the sound stopped. If that takes longer than the reserve lasts, PeakDeck reconnects by itself and keeps trying until the station is back.
+
+**Changing the station.** The old station plays until the first sound of the new one arrives, then they cross. A tuner
+scale runs on the display meanwhile. If the new station does not answer for ten seconds, PeakDeck stays with the old one.
 
 **Time machine.** PeakDeck keeps the last 30 minutes of the station in memory, from the moment you switch it on.
 
