@@ -457,7 +457,7 @@ namespace RetroDeck
             language.Items.Add(Pick("Deutsch", settings.German, () => SetLanguage(true)));
             menu.Items.Add(language);
             var rate = Item("Frame rate|Bildrate", false, null);
-            foreach (int f in new[] { 60, 120, 180, 0 }) { int n = f; rate.Items.Add(Pick(n == 0 ? "Like the monitor|Wie der Monitor" : n + " fps", settings.Fps == n, () => settings.Fps = n)); }
+            foreach (int f in new[] { 0, 60, 120, 180, -1 }) { int n = f; rate.Items.Add(Pick(n == 0 ? "Automatic|Automatisch" : n < 0 ? "Like the monitor|Wie der Monitor" : n + " fps", settings.Fps == n, () => settings.Fps = n)); }
             menu.Items.Add(rate);
             menu.Items.Add(Flip("Show the frame rate|Bildrate anzeigen", showFps, () => showFps = !showFps));
             menu.Items.Add(Item("Help: all keys (F1)|Hilfe: alle Tasten (F1)", InHelp(), ToggleHelp));

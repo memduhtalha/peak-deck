@@ -133,7 +133,7 @@ namespace RetroDeck
                     Action wear = () => { if (mine == sharpTurn) { Fit(miniFace, pictures[0], k); Fit(miniGlass, pictures[1], k); } };
                     if (demo) wear(); else Dispatcher.BeginInvoke(wear);
                 };
-                if (demo) slim(); else ThreadPool.QueueUserWorkItem(x => slim());
+                if (demo) slim(); else ThreadPool.QueueUserWorkItem(x => { slim(); Tidy(mine); });
                 return;
             }
             Action work = () => {
@@ -163,7 +163,17 @@ namespace RetroDeck
                 };
                 if (demo) show(); else Dispatcher.BeginInvoke(show);
             };
-            if (demo) work(); else ThreadPool.QueueUserWorkItem(x => work());
+            if (demo) work(); else ThreadPool.QueueUserWorkItem(x => { work(); Tidy(mine); });
+        }
+
+        // The large originals are not needed any more: 100 MB and more that Windows would otherwise keep for minutes.
+        void Tidy(int mine)
+        {
+            Thread.Sleep(1200);                     // the new pictures are on the radio by now
+            if (mine != sharpTurn) return;          // the size changed again
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
         }
 
         // One dot of the picture is one dot of the screen.

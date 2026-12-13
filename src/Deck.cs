@@ -10,7 +10,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Path = System.IO.Path;
@@ -176,7 +175,7 @@ namespace RetroDeck
         readonly MediaWatcher media = new MediaWatcher();
         readonly SystemVolume volume = new SystemVolume();
         readonly WriteableBitmap bitmap = new WriteableBitmap(Oel.W * Oel.Cell, Oel.H * Oel.Cell, 96, 96, PixelFormats.Bgra32, null);
-        readonly WriteableBitmap halo = new WriteableBitmap(Oel.W, Oel.H, 96, 96, PixelFormats.Pbgra32, null);
+        readonly WriteableBitmap halo = new WriteableBitmap(Oel.HazeW, Oel.HazeH, 96, 96, PixelFormats.Pbgra32, null);
         readonly ClipLibrary clips = new ClipLibrary();
         readonly MusicQueue queue = new MusicQueue();
         readonly Library library = new Library();
@@ -301,7 +300,6 @@ namespace RetroDeck
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly Canvas deck = new Canvas { Width = DeckW, Height = DeckH };
         readonly SolidColorBrush light = new SolidColorBrush();
-        readonly DropShadowEffect knobGlow = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 18 };
         System.Windows.Controls.Image glow;
         TextBlock fpsText;
         BitmapSource faceDown;
@@ -420,7 +418,28 @@ namespace RetroDeck
         KeyCap visKey, knobKey;
         bool kept;                  // the LIST key was held: it kept the station instead
         bool styled;                // the VIS key was held: it changed the style instead
-        Ellipse knobRing;
+        Ellipse knobRing, ringHaze;
+        double ringBlur = 18;
+        const double RingReach = 102;
+
+        // The light around the ring, a little deeper in colour than the ring. A shadow effect of Windows looks the same
+        // and is painted anew for every picture.
+        Brush RingHaze(double blur)
+        {
+            double soft = blur * RingSoft;
+            var brush = new RadialGradientBrush();
+            for (double r = 34; r <= RingReach; r += 2)
+            {
+                double much = Until((r - 67) / soft) - Until((r - 70) / soft);
+                brush.GradientStops.Add(new GradientStop(Color_((int)Math.Round(255 * much), (int)(light.Color.ScR * 240), (int)(light.Color.ScG * 240), (int)(light.Color.ScB * 255)), r / RingReach));
+            }
+            brush.Freeze();
+            return brush;
+        }
+        const double RingSoft = 0.335;
+
+        // how much of a bell lies below x
+        static double Until(double x) { return 1 / (1 + Math.Exp(-1.5976 * x - 0.07056 * x * x * x)); }
 
         // Moves everything that moves by itself: keys, knob, the light of the ring.
         void Animate(double t, double dt)
@@ -451,7 +470,8 @@ namespace RetroDeck
             shuffleKey.Rest = modes != null && modes.Shuffle ? 0.95 : 0;
             repeatKey.Rest = modes != null && modes.Repeat > 0 ? 0.95 : 0;
             double blur = settings.Glow ? Math.Round(12 + 16 * (playing ? analyzer.Bass : 0.2)) : 12;
-            if (blur != knobGlow.BlurRadius) knobGlow.BlurRadius = blur;
+            if (blur != ringBlur) { ringBlur = blur; ringHaze.Fill = RingHaze(blur); }
+            ringHaze.Opacity = knobRing.Opacity;
 
             // the radio comes up when it is switched on and sinks back when it goes off
             if (shownAt < 0) shownAt = t;
@@ -611,8 +631,8 @@ namespace RetroDeck
             faceDown = Picture("face-down.png");
             fpsText = Label("", 900, 62, 11, Solid("#8C919C"), 140, false);
 
-            glow = new System.Windows.Controls.Image { Source = halo, Width = ScreenW, Height = ScreenH, Opacity = 0.6,
-                Effect = new BlurEffect { Radius = 11, RenderingBias = RenderingBias.Performance }, IsHitTestVisible = false };
+            glow = new System.Windows.Controls.Image { Source = halo, Width = Oel.HazeW * Dot, Height = Oel.HazeH * Dot, Opacity = 0.6,
+                Margin = new Thickness(-Oel.HazeEdge * Dot, -Oel.HazeEdge * Dot, 0, 0), IsHitTestVisible = false };
             var screen = screenPicture = new System.Windows.Controls.Image { Source = bitmap, Width = ScreenW, Height = ScreenH };
             RenderOptions.SetBitmapScalingMode(screen, BitmapScalingMode.HighQuality);
             Put(screen, 306, 79.5);
@@ -736,14 +756,28 @@ namespace RetroDeck
         // (DwmFlush returns once per refresh) and asks the interface thread for a frame.
         volatile bool beating = true, beatPending;
         int skipped;
+        volatile bool lively;        // the hand is at the radio: every picture counts
+        double screenRate = 60;      // pictures per second the screen shows
+
+        // Automatic: a fast screen (110 Hz and more) gets every second picture. The dots move in whole steps, so
+        // nobody sees a difference, and the radio needs half as much.
+        bool Halved { get { return settings.Fps == 0 && screenRate > 110 && !lively; } }
 
         void StartBeat()
         {
             var thread = new Thread(() => {
                 var sync = Dispatcher;
+                long before = Stopwatch.GetTimestamp();
+                bool odd = false;
                 while (beating)
                 {
                     if (DwmFlush() != 0) Thread.Sleep(8);       // the monitor is off
+                    long at = Stopwatch.GetTimestamp();
+                    double gap = (at - before) / (double)Stopwatch.Frequency;
+                    before = at;
+                    if (gap > 0.002 && gap < 0.05) screenRate += (1 / gap - screenRate) * 0.02;
+                    odd = !odd;
+                    if (odd && Halved) continue;
                     if (beatPending || clock.Elapsed.TotalSeconds < nextFrame - 0.002) continue;
                     if (moving && (++skipped % 3) != 0) continue;
                     beatPending = true;
@@ -812,10 +846,11 @@ namespace RetroDeck
             var grip = gripPicture = PutPicture(Picture("grip.png"), cx - 100, cy - 100, 200, 200);
             gripTurn = new RotateTransform(0, 100, 100);
             grip.RenderTransform = gripTurn;
+            ringHaze = Circle(cx, cy, RingReach, null);
+            ringHaze.IsHitTestVisible = false;
             var ring = knobRing = Circle(cx, cy, 70, null);
             ring.Stroke = light;
             ring.StrokeThickness = 3;
-            ring.Effect = knobGlow;
             ring.IsHitTestVisible = false;
             var mark = Put(new Ellipse { Width = 9, Height = 9, Fill = light, Stroke = Solid("#303238"), StrokeThickness = 1 }, cx - 4.5, cy - 51);
             knobTurn = new RotateTransform(0, 4.5, 51);
@@ -1460,7 +1495,8 @@ namespace RetroDeck
             flowAt = t;
             theme = oel.Moment(theme, t, analyzer);
             oel.SetTheme(theme);
-            light.Color = knobGlow.Color = Rgb(theme.R, theme.G, theme.B);
+            light.Color = Rgb(theme.R, theme.G, theme.B);
+            ringHaze.Fill = RingHaze(ringBlur);
             if (Finishes[settings.Finish].Lit && t - flowLetters > 0.5) { flowLetters = t; PaintLetters(); }
         }
 
@@ -1470,7 +1506,8 @@ namespace RetroDeck
             Oel.Mix(settings.Hue, settings.Rich / 100.0);
             var theme = Oel.Themes[settings.Color];
             oel.SetTheme(theme);
-            light.Color = knobGlow.Color = Rgb(theme.R, theme.G, theme.B);
+            light.Color = Rgb(theme.R, theme.G, theme.B);
+            ringHaze.Fill = RingHaze(ringBlur);
             PaintLetters();
             if (announce) Say(T(Oel.Themes[settings.Color].Name).ToUpperInvariant());
         }
@@ -1552,6 +1589,7 @@ namespace RetroDeck
         {
             settings.Glow = !settings.Glow;
             glow.Visibility = settings.Glow ? Visibility.Visible : Visibility.Hidden;
+            oel.DirtyTop = 0; oel.DirtyBottom = Oel.H - 1;         // it was not kept up to date while it was off
         }
 
         void ToggleTop()
@@ -1685,6 +1723,7 @@ namespace RetroDeck
             if (t < nextFrame - step * 0.07) return;
             nextFrame = Math.Max(nextFrame + step, t - step);
             callbacks++;
+            lively = IsMouseOver || Turning || menuOpen || windDir != 0 || resizing || closingAt >= 0 || t - bootAt < Oel.IntroLength;
             long began = Stopwatch.GetTimestamp();
             try { Step(t); stepTicks += Stopwatch.GetTimestamp() - began; }
             catch (Exception ex)
@@ -1806,7 +1845,11 @@ namespace RetroDeck
             int top = oel.DirtyTop, rows = oel.DirtyBottom - top + 1, wide = bitmap.PixelWidth;
             if (rows <= 0) return;                                    // the very same picture
             bitmap.WritePixels(new Int32Rect(0, top * Oel.Cell, wide, rows * Oel.Cell), oel.Pixels, wide * 4, top * Oel.Cell * wide);
-            halo.WritePixels(new Int32Rect(0, top, Oel.W, rows), oel.Halo, Oel.W * 4, top * Oel.W);
+            if (settings.Glow)
+            {
+                oel.Spread(top, oel.DirtyBottom);
+                halo.WritePixels(new Int32Rect(0, top, Oel.HazeW, rows + 2 * Oel.HazeEdge), oel.Haze, Oel.HazeW * 4, top * Oel.HazeW);
+            }
             oel.DirtyTop = Oel.H; oel.DirtyBottom = -1;
         }
 
