@@ -80,7 +80,7 @@ namespace RetroDeck
             if (!InReview())
             {
                 CloseList();
-                if (!InLyrics() && !InPhone() && !InWeather() && !InHelp()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
+                NotePage();
                 settings.View = View.Review;
                 reviewOf = null;
                 oel.Wipe();
@@ -89,7 +89,10 @@ namespace RetroDeck
             TurnReview(0);
         }
 
-        void LeaveReview() { if (!InReview() && !InLyrics() && !InPhone() && !InWeather() && !InHelp()) return; settings.View = viewBeforeReview; oel.Wipe(); }
+        // The pages that go back to what was shown before them: look back, words, phone, weather, help, world trip.
+        bool OnPage { get { return settings.View >= View.Review; } }
+        void NotePage() { if (!OnPage) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View; }
+        void LeaveReview() { if (!OnPage) return; settings.View = viewBeforeReview; oel.Wipe(); }
 
         void TurnReview(int step)
         {

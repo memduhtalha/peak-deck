@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 namespace RetroDeck
 {
     public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips, Cities, Films, Landscapes }
-    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm, Review, Lyrics, Phone, Weather, Help }
+    public enum View { Info, Movie, Clock, List, Library, Eq, Alarm, Review, Lyrics, Phone, Weather, Help, World }
 
     public class Mask { public int W, H; public bool[] Bits; public int[] Piece; }
 
@@ -652,6 +652,7 @@ namespace RetroDeck
             else if (f.View == View.Phone) PhoneScreen(f);
             else if (f.View == View.Weather) WeatherScreen(f);
             else if (f.View == View.Help) HelpScreen(f);
+            else if (f.View == View.World) TripScreen(f);
             else if (f.View == View.Movie) Movie(f);
             else if (f.Track != null) Info(f);
             else
@@ -689,7 +690,7 @@ namespace RetroDeck
 
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
-            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || f.View == View.Lyrics || f.View == View.Phone || f.View == View.Weather || f.View == View.Help || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
+            float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || f.View == View.Lyrics || f.View == View.Phone || f.View == View.Weather || f.View == View.Help || f.View == View.World || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
@@ -764,6 +765,7 @@ namespace RetroDeck
         public TonePicture Tone;
         public WeatherPicture Weather;
         public int HelpPage;
+        public TripPicture Trip;
         public Report Outside;      // the weather, for the clock and the landscapes
         public bool Fahrenheit, RealSky;
         public double[] Eq;         // the equalizer screen: gains, chosen band, name, a remark

@@ -14,7 +14,7 @@ namespace RetroDeck
         {
             if (InHelp()) { LeaveReview(); return; }
             CloseList();
-            if (!InReview() && !InLyrics() && !InPhone() && !InWeather()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
+            NotePage();
             settings.View = View.Help;
             helpPage = radio.On ? 2 : 0;
             oel.Wipe();
@@ -43,7 +43,7 @@ namespace RetroDeck
             new[] { "SONGS", "F5", "In Apple Music|In Apple Music", "Y", "Words|Liedtext", "U", "Look back|Rückblick", "P", "Recent|Zuletzt gespielt",
                 "F3", "Search|Suchen", "O", "My folder|Eigener Ordner", "I", "Show the title|Titel einblenden", "H", "Name this song|Song erkennen" },
             new[] { "RADIO", "F", "Keep the station|Sender merken", "L", "Stations|Sender", "Q", "Song from start|Song von vorn", "BACK|RÜCK", "Live again|Zurück zu Live",
-                "LR", "Hold = wind|Halten = spulen", "F3", "Find a station|Sender suchen", "H", "Name this song|Song erkennen", "S", "Source|Quelle wechseln" },
+                "LR", "Hold = wind|Halten = spulen", "F3", "Find a station|Sender suchen", "H", "Name this song|Song erkennen", "F6", "World trip|Weltreise" },
             new[] { "PICTURE|ANZEIGE", "1-9", "Visualizers|Animationen", "0", "Films|Filme", "J", "Landscapes|Landschaften", "V", "Next style|Nächster Stil",
                 "D", "Info, film, clock|Info, Film, Uhr", "A", "Changes itself|Wechselt selbst", "C", "Colour|Farbe", "G", "Glow|Leuchten" },
             new[] { "SOUND AND TIME|KLANG UND ZEIT", "E", "Equalizer", "E E", "Sound page|Klang-Seite", "F4", "Weather|Wetter", "W", "Alarm clock|Wecker",

@@ -1,0 +1,304 @@
+// The world trip (F6): the globe turns, you stop it and hear a station from there.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace RetroDeck
+{
+    public class Stop
+    {
+        public string Code, City, Land, Zone, State;
+        public double Lat, Lon;
+
+        public DateTime Clock()
+        {
+            try { return TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, Zone); }
+            catch (TimeZoneNotFoundException) { return DateTime.UtcNow.AddHours(Math.Round(Lon / 15)); }        // by the sun
+            catch (InvalidTimeZoneException) { return DateTime.UtcNow.AddHours(Math.Round(Lon / 15)); }
+        }
+    }
+
+    public class TripPicture
+    {
+        public double Lat, Lon;                 // what the globe turns towards us
+        public bool Spinning, Landed, Plane;
+        public Stop From, To;                   // To = where we go or are
+        public double Way;                      // 0..1 of the flight
+        public double LandedFor;
+        public string Station, Song;            // null = none yet
+        public Report Report;
+        public bool Star;
+    }
+
+    public partial class Radio
+    {
+        // Has the station that was chosen last been heard?
+        public bool Heard { get { return heard; } }
+
+        // The stations skipping goes through.
+        public void Row(List<Station> stations) { row = stations.ToList(); }
+
+        // The most popular stations of a country; null = no connection.
+        public static void Land(string code, string state, Action<List<Station>> got)
+        {
+            ThreadPool.QueueUserWorkItem(x => {
+                List<Station> all = null;
+                try { all = Ask("countrycode=" + code + (state.Length > 0 ? "&state=" + Uri.EscapeDataString(state) : "")); }
+                catch (Exception) { }
+                got(all);
+            });
+        }
+    }
+
+    partial class Deck
+    {
+        // code; city; country; latitude; longitude; time zone; part of the country
+        static readonly Stop[] Stops = (
+            "US;New York;USA;40.71;-74.01;Eastern Standard Time;New York\n" +
+            "US;Los Angeles;USA;34.05;-118.24;Pacific Standard Time;California\n" +
+            "US;Honolulu;Hawaii;21.31;-157.86;Hawaiian Standard Time;Hawaii\n" +
+            "CA;Vancouver;Canada|Kanada;49.28;-123.12;Pacific Standard Time;British Columbia\n" +
+            "CA;Montreal;Canada|Kanada;45.50;-73.57;Eastern Standard Time;Quebec\n" +
+            "MX;Mexico City|Mexiko-Stadt;Mexico|Mexiko;19.43;-99.13;Central Standard Time (Mexico);\n" +
+            "CU;Havana|Havanna;Cuba|Kuba;23.11;-82.37;Cuba Standard Time;\n" +
+            "JM;Kingston;Jamaica|Jamaika;17.97;-76.79;SA Pacific Standard Time;\n" +
+            "CO;Bogota;Colombia|Kolumbien;4.71;-74.07;SA Pacific Standard Time;\n" +
+            "PE;Lima;Peru;-12.05;-77.04;SA Pacific Standard Time;\n" +
+            "BR;Rio;Brazil|Brasilien;-22.91;-43.17;E. South America Standard Time;\n" +
+            "AR;Buenos Aires;Argentina|Argentinien;-34.60;-58.38;Argentina Standard Time;\n" +
+            "CL;Santiago;Chile;-33.45;-70.67;Pacific SA Standard Time;\n" +
+            "UY;Montevideo;Uruguay;-34.90;-56.16;Montevideo Standard Time;\n" +
+            "IS;Reykjavik;Iceland|Island;64.15;-21.94;Greenwich Standard Time;\n" +
+            "IE;Dublin;Ireland|Irland;53.35;-6.26;GMT Standard Time;\n" +
+            "GB;London;Great Britain|Großbritannien;51.51;-0.13;GMT Standard Time;\n" +
+            "PT;Lisbon|Lissabon;Portugal;38.72;-9.14;GMT Standard Time;\n" +
+            "ES;Madrid;Spain|Spanien;40.42;-3.70;Romance Standard Time;\n" +
+            "FR;Paris;France|Frankreich;48.86;2.35;Romance Standard Time;\n" +
+            "NL;Amsterdam;Netherlands|Niederlande;52.37;4.90;W. Europe Standard Time;\n" +
+            "DE;Berlin;Germany|Deutschland;52.52;13.41;W. Europe Standard Time;\n" +
+            "CH;Zurich|Zürich;Switzerland|Schweiz;47.38;8.54;W. Europe Standard Time;\n" +
+            "AT;Vienna|Wien;Austria|Österreich;48.21;16.37;W. Europe Standard Time;\n" +
+            "IT;Rome|Rom;Italy|Italien;41.90;12.50;W. Europe Standard Time;\n" +
+            "DK;Copenhagen|Kopenhagen;Denmark|Dänemark;55.68;12.57;Romance Standard Time;\n" +
+            "NO;Oslo;Norway|Norwegen;59.91;10.75;W. Europe Standard Time;\n" +
+            "SE;Stockholm;Sweden|Schweden;59.33;18.07;W. Europe Standard Time;\n" +
+            "FI;Helsinki;Finland|Finnland;60.17;24.94;FLE Standard Time;\n" +
+            "PL;Warsaw|Warschau;Poland|Polen;52.23;21.01;Central European Standard Time;\n" +
+            "CZ;Prague|Prag;Czechia|Tschechien;50.08;14.44;Central Europe Standard Time;\n" +
+            "HU;Budapest;Hungary|Ungarn;47.50;19.04;Central Europe Standard Time;\n" +
+            "HR;Zagreb;Croatia|Kroatien;45.81;15.98;Central European Standard Time;\n" +
+            "RS;Belgrade|Belgrad;Serbia|Serbien;44.79;20.45;Central Europe Standard Time;\n" +
+            "GR;Athens|Athen;Greece|Griechenland;37.98;23.73;GTB Standard Time;\n" +
+            "RO;Bucharest|Bukarest;Romania|Rumänien;44.43;26.10;GTB Standard Time;\n" +
+            "BG;Sofia;Bulgaria|Bulgarien;42.70;23.32;FLE Standard Time;\n" +
+            "UA;Kyiv|Kiew;Ukraine;50.45;30.52;FLE Standard Time;\n" +
+            "TR;Istanbul;Turkey|Türkei;41.01;28.98;Turkey Standard Time;\n" +
+            "GE;Tbilisi|Tiflis;Georgia|Georgien;41.72;44.79;Georgian Standard Time;\n" +
+            "EG;Cairo|Kairo;Egypt|Ägypten;30.04;31.24;Egypt Standard Time;\n" +
+            "MA;Casablanca;Morocco|Marokko;33.57;-7.59;Morocco Standard Time;\n" +
+            "SN;Dakar;Senegal;14.72;-17.47;Greenwich Standard Time;\n" +
+            "GH;Accra;Ghana;5.60;-0.19;Greenwich Standard Time;\n" +
+            "NG;Lagos;Nigeria;6.52;3.38;W. Central Africa Standard Time;\n" +
+            "KE;Nairobi;Kenya|Kenia;-1.29;36.82;E. Africa Standard Time;\n" +
+            "ZA;Cape Town|Kapstadt;South Africa|Südafrika;-33.92;18.42;South Africa Standard Time;\n" +
+            "IL;Tel Aviv;Israel;32.09;34.78;Israel Standard Time;\n" +
+            "LB;Beirut;Lebanon|Libanon;33.89;35.50;Middle East Standard Time;\n" +
+            "AE;Dubai;Emirates|Emirate;25.20;55.27;Arabian Standard Time;\n" +
+            "IN;Mumbai;India|Indien;19.08;72.88;India Standard Time;\n" +
+            "LK;Colombo;Sri Lanka;6.93;79.86;Sri Lanka Standard Time;\n" +
+            "NP;Kathmandu;Nepal;27.72;85.32;Nepal Standard Time;\n" +
+            "TH;Bangkok;Thailand;13.76;100.50;SE Asia Standard Time;\n" +
+            "VN;Hanoi;Vietnam;21.03;105.85;SE Asia Standard Time;\n" +
+            "SG;Singapore|Singapur;Singapore|Singapur;1.35;103.82;Singapore Standard Time;\n" +
+            "ID;Jakarta;Indonesia|Indonesien;-6.21;106.85;SE Asia Standard Time;\n" +
+            "PH;Manila;Philippines|Philippinen;14.60;120.98;Singapore Standard Time;\n" +
+            "HK;Hong Kong|Hongkong;China;22.32;114.17;China Standard Time;\n" +
+            "TW;Taipei|Taipeh;Taiwan;25.03;121.57;Taipei Standard Time;\n" +
+            "KR;Seoul;South Korea|Südkorea;37.57;126.98;Korea Standard Time;\n" +
+            "JP;Tokyo|Tokio;Japan;35.68;139.69;Tokyo Standard Time;\n" +
+            "MN;Ulaanbaatar|Ulan-Bator;Mongolia|Mongolei;47.89;106.91;Ulaanbaatar Standard Time;\n" +
+            "AU;Sydney;Australia|Australien;-33.87;151.21;AUS Eastern Standard Time;New South Wales\n" +
+            "AU;Perth;Australia|Australien;-31.95;115.86;W. Australia Standard Time;Western Australia\n" +
+            "NZ;Auckland;New Zealand|Neuseeland;-36.85;174.76;New Zealand Standard Time;").Split('\n').Select(line => {
+                var p = line.Split(';');
+                return new Stop { Code = p[0], City = p[1], Land = p[2], Lat = double.Parse(p[3], CultureInfo.InvariantCulture), Lon = double.Parse(p[4], CultureInfo.InvariantCulture), Zone = p[5], State = p[6] };
+            }).OrderBy(s => s.Lon).ToArray();
+
+        public static IEnumerable<Stop> AllStops { get { return Stops; } }
+
+        enum Going { Spin, Fly, There }
+        const double SpinSpeed = 110;           // degrees in a second
+
+        Going going;
+        double globeLat = 18, globeLon = 10, goFrom, goTime, goLon, goWay, goLat, tripLast;
+        Stop stop, stopBefore;
+        bool byPlane;
+        readonly List<Stop> visited = new List<Stop>();
+        readonly Weather away = new Weather();
+        volatile List<Station> tripStations;    // what the directory said
+        volatile bool tripLoading, tripOffline;
+        int tripTurn, tripAt, tripTries;
+        Station tripStation;                    // the one we tuned to
+        double tripTuned;
+
+        bool InTrip() { return settings.View == View.World; }
+
+        void ToggleTrip()
+        {
+            if (InTrip()) { LeaveReview(); return; }
+            CloseList();
+            NotePage();
+            settings.View = View.World;
+            tripLast = clock.Elapsed.TotalSeconds;
+            if (stop == null) Spin();           // otherwise we are still where we were
+            oel.Wipe();
+        }
+
+        void Spin() { going = Going.Spin; }
+
+        // The globe runs out and stops at a place nobody knows before.
+        void StopGlobe()
+        {
+            var fresh = Stops.Where(s => !visited.Contains(s)).ToArray();
+            GoTo(fresh[dice.Next(fresh.Length)], false);
+        }
+
+        void GoTo(Stop to, bool plane)
+        {
+            stopBefore = plane ? stop : null;
+            stop = to;
+            visited.Remove(to); visited.Add(to);
+            if (visited.Count > 20) visited.RemoveAt(0);
+            byPlane = plane && stopBefore != null;
+            going = Going.Fly;
+            goFrom = clock.Elapsed.TotalSeconds;
+            goLon = globeLon; goLat = globeLat;
+            if (byPlane)
+            {
+                goWay = Turned(to.Lon - globeLon);
+                goTime = 1.4 + Oel.Apart(stopBefore, to) / 180 * 2.2;
+            }
+            else
+            {
+                goWay = ((to.Lon - globeLon) % 360 + 360) % 360;
+                if (goWay < 170) goWay += 360;
+                goTime = 2 * goWay / SpinSpeed * 0.8;
+            }
+            // the stations and the weather come while we are on the way
+            int mine = Interlocked.Increment(ref tripTurn);
+            tripStations = null; tripLoading = true; tripOffline = false; tripStation = null; tripTries = 0;
+            Radio.Land(to.Code, to.State, all => { if (mine != tripTurn) return; tripOffline = all == null; tripStations = all ?? new List<Station>(); tripLoading = false; });
+            away.Go(new Town { Name = to.City, Lat = to.Lat, Lon = to.Lon });
+        }
+
+        static double Turned(double degrees) { return (degrees % 360 + 540) % 360 - 180; }
+
+        void NextStop(int step)
+        {
+            if (going == Going.Spin || stop == null) { StopGlobe(); return; }
+            GoTo(Stops[(Array.IndexOf(Stops, stop) + step + Stops.Length) % Stops.Length], true);
+        }
+
+        void NextTripStation(int step)
+        {
+            var all = tripStations;
+            if (going != Going.There || all == null || all.Count == 0) return;
+            tripAt = (tripAt + step + all.Count) % all.Count;
+            tripTries = 0;
+            TuneTrip(all);
+        }
+
+        static readonly Regex Talk = new Regex(@"news|talk|info|notici|sport|quran|قرآن|parlament", RegexOptions.IgnoreCase);
+
+        void TuneTrip(List<Station> all)
+        {
+            tripStation = all[tripAt];
+            tripTuned = clock.Elapsed.TotalSeconds;
+            radio.Row(all);
+            Tune(tripStation);
+            if (!InTrip()) settings.View = View.World;      // the radio was switched on for the first time and shows its list
+        }
+
+        void FollowTrip(double t)
+        {
+            double dt = Math.Min(0.1, t - tripLast);
+            tripLast = t;
+            if (!InTrip()) return;
+            away.Follow();
+            if (going == Going.Spin)
+            {
+                globeLon = Turned(globeLon + SpinSpeed * dt);
+                globeLat += (18 - globeLat) * (1 - Math.Exp(-dt * 2));
+            }
+            else if (going == Going.Fly)
+            {
+                double part = Math.Min(1, (t - goFrom) / goTime), eased = byPlane ? part * part * (3 - 2 * part) : 1 - (1 - part) * (1 - part), aim = Math.Max(-42, Math.Min(42, stop.Lat));
+                if (byPlane) Oel.Along(stopBefore, stop, eased, out globeLat, out globeLon); else { globeLon = Turned(goLon + goWay * eased); globeLat = goLat + (aim - goLat) * eased; }
+                globeLat = Math.Max(-42, Math.Min(42, globeLat));
+                if (part < 1) return;
+                going = Going.There;
+                goFrom = t;
+                tripAt = -1;
+            }
+            if (going != Going.There) return;
+            var all = tripStations;
+            if (all == null || all.Count == 0) return;
+            if (tripAt < 0)                                     // just landed: one of the popular ones, with music if possible
+            {
+                var top = Enumerable.Range(0, all.Count).Where(i => !Talk.IsMatch(all[i].Name)).Take(6).ToArray();
+                tripAt = top.Length > 0 ? top[dice.Next(top.Length)] : 0;
+                TuneTrip(all);
+                return;
+            }
+            // it does not answer: the next one, please
+            bool ours = radio.On && radio.Station != null && tripStation != null && radio.Station.Url == tripStation.Url;
+            if (tripStation == null || !radio.On || ours && radio.Heard || tripTries >= 5) return;
+            if (ours && (radio.Playing || radio.Held) && t - tripTuned < 14) return;
+            if (!ours && t - tripTuned > 20) { tripStation = null; return; }        // somebody chose another one
+            tripTries++;
+            tripAt = (tripAt + 1) % all.Count;
+            TuneTrip(all);
+        }
+
+        TripPicture TripNow(double t)
+        {
+            if (!InTrip()) return null;
+            var p = new TripPicture { Lat = globeLat, Lon = globeLon, Spinning = going == Going.Spin, Landed = going == Going.There, Plane = byPlane, From = stopBefore, To = stop, LandedFor = t - goFrom };
+            if (going == Going.Spin) { p.To = Stops.OrderBy(s => Math.Abs(Turned(s.Lon - globeLon))).First(); return p; }
+            p.Way = going == Going.There ? 1 : Math.Min(1, (t - goFrom) / goTime);
+            if (going != Going.There) return p;
+            p.Report = away.Now;
+            if (tripLoading) p.Station = T("Looking for stations ...|Suche Sender ...");
+            else if (tripOffline) p.Station = T("No connection|Keine Verbindung");
+            else if (tripStations != null && tripStations.Count == 0) p.Station = T("No stations here|Hier gibt es keine Sender");
+            else if (radio.On && radio.Station != null)
+            {
+                var track = radio.Track();
+                p.Station = radio.Station.Name;
+                p.Star = radio.IsFavorite(radio.Station);
+                p.Song = !radio.Heard || track.Title == radio.Station.Name ? track.Artist : track.Artist == radio.Station.Name ? track.Title : track.Title + "  -  " + track.Artist;
+            }
+            return p;
+        }
+
+        bool TripKey(KeyEventArgs e)
+        {
+            if (!InTrip() || Keyboard.Modifiers != ModifierKeys.None) return false;
+            if (e.Key == Key.Enter || e.Key == Key.Space && going == Going.Spin) { if (!e.IsRepeat) TripEnter(); }
+            else if (e.Key == Key.Left) { if (!e.IsRepeat) NextStop(-1); }
+            else if (e.Key == Key.Right) { if (!e.IsRepeat) NextStop(1); }
+            else if (e.Key == Key.Up) NextTripStation(-1);
+            else if (e.Key == Key.Down) NextTripStation(1);
+            else if (e.Key == Key.Escape) LeaveReview();
+            else return false;
+            return true;
+        }
+
+        void TripEnter() { if (going == Going.Spin) StopGlobe(); else if (going == Going.There) Spin(); }
+    }
+}

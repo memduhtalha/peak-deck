@@ -58,7 +58,7 @@ namespace RetroDeck
         {
             if (InPhone()) { LeaveReview(); return; }
             CloseList();
-            if (!InReview() && !InLyrics() && !InWeather() && !InHelp()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
+            NotePage();
             settings.View = View.Phone;
             if (!remote.On) SetRemote(true);
             oel.Wipe();

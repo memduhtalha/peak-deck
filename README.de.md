@@ -16,6 +16,8 @@ und einem Lautstärkeregler.
 
 ![Das Wetter](docs/weather.png)
 
+![Die Weltreise](docs/worldtrip.png)
+
 ![Die Klang-Seite](docs/sound.png)
 
 ![Das Handy als Fernbedienung](docs/phone.png)
@@ -48,6 +50,7 @@ und einem Lautstärkeregler.
 - Landschaften aus Musik (`J`): Alpen, Vulkan, Wüste, Sturmsee, Polarlicht, Palmenstrand, Wasserfälle, Mondbasis, Fuji, Gewitter, Drachenburg oder eine Rundreise durch alle
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
 - PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
+- Eine Weltreise (`F6`): Die Weltkugel dreht sich, `Enter` hält sie irgendwo an und du hörst einen Radiosender von dort, dazu Uhrzeit und Wetter vor Ort. Mit `Links`/`Rechts` fliegst du zur nächsten Stadt, mit `Hoch`/`Runter` wählst du einen anderen Sender. 66 Städte, echte Tag- und Nachtseite
 - Das Wetter auf dem Display (`F4`): jetzt, die nächsten 24 Stunden und die Woche, gezeichnet und animiert. PEAK sagt bis zu eine Stunde vorher Bescheid, wenn Regen kommt, die Uhr zeigt die Temperatur, und regnet oder schneit es draußen, dann auch in den Landschaften und Städten. Wetterdaten von [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), kostenlos für nicht-kommerzielle Nutzung, ohne Konto; dorthin geht nur der Ort, den du eintippst
 - Besserer Klang für Radio und eigene Musik (zweimal `E`): alle Songs und Sender gleich laut (gemessen wie bei den Streamingdiensten, -14 LUFS, und für das nächste Mal gemerkt), Songs, die ineinander übergehen (2 bis 12 Sekunden), ein Bass, den auch kleine Lautsprecher spielen, und Raumklang: breit, Raum oder Kopfhörer. Eine Sicherung verhindert Verzerrungen. Spotify und Apple Music spielen selbst und werden nicht verändert
 - Dein Handy als Fernbedienung (`F2`): Code auf dem Display scannen, ohne App und ohne Konto. Es zeigt das Display live und hat Start, Weiter, Lautstärke, Spulen, Sendersuche, deine Songs, Liedtext und Sleep-Timer. Es geht nur im selben WLAN und nur mit dem geheimen Code; Windows fragt einmal, ob PEAK erreichbar sein darf (private Netzwerke wählen). Die Verbindung ist nicht verschlüsselt, also zu Hause benutzen und nicht im öffentlichen WLAN. Aus, bis du `F2` drückst; `Entf` auf dieser Seite schaltet es ab, im Menü gibt es einen neuen Code, der alle Handys aussperrt
@@ -157,6 +160,7 @@ C#-Compiler, der in Windows steckt.
 | `X`, `R` | Zufall, Wiederholen (auch die zwei kleinen Tasten neben Zurück und Weiter) |
 | `E` | Equalizer; zweimal: die Klang-Seite |
 | `F4` | Das Wetter |
+| `F6` | Weltreise |
 | `F5` | Den laufenden Song in Apple Music suchen, auch aus dem Radio |
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
@@ -255,7 +259,7 @@ drückst. Die ersten 300 Abfragen sind kostenlos, danach verlangt AudD Geld daf�
 Viele türkische Sender schicken ihre Titel ohne türkische Buchstaben. PeakDeck holt dann die richtige
 Schreibweise (und das Cover) aus der öffentlichen Musiksuche von Apple; gesendet werden nur Interpret und Titel.
 
-Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). PeakDeck
+Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). Die Küsten der Weltkugel kommen von [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei). PeakDeck
 schickt dorthin deinen Suchtext und den gewählten Sender und verbindet sich direkt mit dem Sender, den du hörst.
 
 ## Updates

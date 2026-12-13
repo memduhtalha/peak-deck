@@ -33,7 +33,7 @@ namespace RetroDeck
         {
             if (InWeather()) { LeaveReview(); return; }
             CloseList();
-            if (!InReview() && !InLyrics() && !InPhone() && !InHelp()) viewBeforeReview = InEq() || InAlarm() ? View.Info : settings.View;
+            NotePage();
             settings.View = View.Weather;
             weatherPage = 0; townPicking = false;
             townText = town == null ? "" : null;
