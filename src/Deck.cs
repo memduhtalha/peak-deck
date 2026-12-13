@@ -30,6 +30,8 @@ namespace RetroDeck
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
         public int Finish;                                 // the housing, see Finishes
+        public int Shape;                                  // its shape, see ShapeNames; 0 = the classic radio
+        public readonly int[] ShapeScales = { 1000, 1000, 1000, 1000, 1000 };       // every shape keeps its own size
         public bool Auto, Top, Glow = true, Click = true, German = true, Radio, Music, EqOn = true;
         public int EqPreset;
         public readonly double[] EqBands = new double[10];      // the curve the user made
@@ -61,6 +63,8 @@ namespace RetroDeck
                     if (p[0] == "opacity") s.Opacity = Math.Max(30, Math.Min(100, v));
                     if (p[0] == "dark" && v != 0) s.Finish = 1;        // up to 1.2.0
                     if (p[0] == "finish") s.Finish = Math.Max(0, Math.Min(Deck.Finishes.Length - 1, v));
+                    if (p[0] == "shape") s.Shape = Math.Max(0, Math.Min(Deck.ShapeNames.Length - 1, v));
+                    for (int i = 1; i < s.ShapeScales.Length; i++) if (p[0] == "shapescale" + i) s.ShapeScales[i] = Math.Max(350, v);
                     if (p[0] == "english") s.German = v == 0;
                     if (p[0] == "radio") s.Radio = v != 0;
                     if (p[0] == "music") s.Music = v != 0;
@@ -118,7 +122,7 @@ namespace RetroDeck
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
-                    "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY });
+                    "shape=" + Shape, string.Join(Environment.NewLine, ShapeScales.Select((v, i) => "shapescale" + i + "=" + v)), "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY });
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -338,9 +342,41 @@ namespace RetroDeck
             return Put(picture, x, y);
         }
 
+        // What the keys do, the same in every housing. Long: what happens when a key is held for half a second.
+        class KeyJob { public string Tip; public Action Press; public Action<double> Held; }
+
+        KeyJob Job(string name)
+        {
+            switch (name)
+            {
+                case "SRC": return new KeyJob { Tip = "Switch source: Apple Music, Spotify, my music, radio (S)|Quelle wechseln: Apple Music, Spotify, eigene Musik, Radio (S)", Press = SwitchSource };
+                case "MENU": return new KeyJob { Tip = "All settings (right-click)|Alle Einstellungen (Rechtsklick)", Press = OpenMenu };
+                case "prev": return new KeyJob { Tip = "Back: start of the track, again for the previous one (left arrow). Hold = rewind|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen", Press = () => { if (!wound) Skip("prev"); }, Held = seconds => Wind(-1, seconds) };
+                case "play": return new KeyJob { Tip = "Play / pause (space)|Play / Pause (Leertaste)", Press = TogglePlay };
+                case "next": return new KeyJob { Tip = "Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", Press = () => { if (!wound) Skip("next"); }, Held = seconds => Wind(1, seconds) };
+                case "shuffle": return new KeyJob { Tip = "Shuffle (X)|Zufällige Reihenfolge (X)", Press = ToggleShuffle };
+                case "repeat": return new KeyJob { Tip = "Repeat: all, this song, off (R)|Wiederholen: alle, diesen Song, aus (R)", Press = NextRepeat };
+                case "VIS": return Twice("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", NextScene, NextStyle);
+                case "DISP": return Twice("Display: info / movie / clock (D). Hold = alarm clock (W)|Ansicht: Info / Film / Uhr (D). Halten = Wecker (W)", NextView, ToggleAlarmScreen);
+                case "SEARCH": return new KeyJob { Tip = "Search for a song (Ctrl+F)|Song suchen (Strg+F)", Press = () => { if (InLib()) ToggleLibrary(); else StartSearch(); } };
+                case "LIST": return Twice("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", ToggleList, () => { if (radio.On) ToggleFavorite(); else if (Own) ToggleShuffle(); else ToggleList(); });
+                case "EQ": return Twice("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", ToggleEq, () => PickPreset(settings.EqPreset + 1));
+                case "min": return new KeyJob { Tip = "Minimize|Minimieren", Press = () => WindowState = WindowState.Minimized };
+                case "close": return new KeyJob { Tip = "Power off (Esc)|Ausschalten (Esc)", Press = PowerOff };
+                case "pin": return new KeyJob { Tip = "Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", Press = ToggleTop };
+            }
+            throw new ArgumentException(name);
+        }
+
+        static KeyJob Twice(string tip, Action press, Action held)
+        {
+            bool done = false;
+            return new KeyJob { Tip = tip, Press = () => { if (!done) press(); done = false; }, Held = seconds => { if (seconds < 0.1) done = false; if (seconds > 0.5 && !done) { done = true; held(); } } };
+        }
+
         // The keys are part of the faceplate picture. Pressing one shows the same spot of a second
         // picture with all keys down; the gap around a key lights up under the mouse.
-        KeyCap Key_(string tip, double cx, double cy, double halfW, double halfH, bool lit, Action action)
+        KeyCap Key_(string name, double cx, double cy, double halfW, double halfH, bool lit)
         {
             double gap = halfH < 14 ? 1.6 : 3.2, w = halfW + gap, h = halfH + gap;
             var part = new Int32Rect((int)((cx - w - 2) * 2), (int)((cy - h - 2) * 2), (int)((w + 2) * 4), (int)((h + 2) * 4));
@@ -353,14 +389,20 @@ namespace RetroDeck
             var shine = Put(new Rectangle { Width = w * 2 - 1, Height = h * 2 - 1, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w + 0.5, cy - h + 0.5);
             var wave = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w, cy - h);
             var face = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Fill = Brushes.Transparent, Cursor = Cursors.Hand }, cx - w, cy - h);
-            Tip(face, tip);
             var key = new KeyCap(down, shine, wave, lit ? 0.85 : 0);
+            Listen(face, key, Job(name));
+            return key;
+        }
+
+        void Listen(FrameworkElement face, KeyCap key, KeyJob job)
+        {
+            Tip(face, job.Tip);
+            key.Held = job.Held;
             keys.Add(key);
             face.MouseEnter += (s, e) => { key.Hover = true; if (demo) key.Jump(); };
             face.MouseLeave += (s, e) => { key.Hover = key.Pressed = false; if (demo) key.Jump(); };
             face.MouseLeftButtonDown += (s, e) => { key.Pressed = true; key.PressedAt = clock.Elapsed.TotalSeconds; Clicks.Down(); if (demo) key.Jump(); e.Handled = true; };
-            face.MouseLeftButtonUp += (s, e) => { if (key.Pressed) { key.Pressed = false; key.Ripple(); Clicks.Up(); if (demo) key.Jump(); action(); } e.Handled = true; };
-            return key;
+            face.MouseLeftButtonUp += (s, e) => { if (key.Pressed) { key.Pressed = false; key.Ripple(); Clicks.Up(); if (demo) key.Jump(); job.Press(); } e.Handled = true; };
         }
 
         readonly List<KeyCap> keys = new List<KeyCap>();
@@ -381,9 +423,7 @@ namespace RetroDeck
         }
 
         KeyCap playKey, prevKey, nextKey, pinKey, shuffleKey, repeatKey;
-        KeyCap visKey, knobKey;
-        bool kept;                  // the LIST key was held: it kept the station instead
-        bool styled;                // the VIS key was held: it changed the style instead
+        KeyCap knobKey;
         Ellipse knobRing;
 
         // Moves everything that moves by itself: keys, knob, the light of the ring.
@@ -408,6 +448,7 @@ namespace RetroDeck
             bool playing = track != null && track.Playing;
             playKey.Rest = playing ? 0.55 + 0.4 * analyzer.Bass : 0.30 + 0.25 * Math.Sin(t * 2.6);
             bool silent = (Own && UsePlayer ? sound.Mute : mutedApp != null) || (muted && !UsePlayer);
+            quiet = silent;
             knobRing.Opacity = silent ? 0.15 + 0.15 * Math.Sin(t * 4) : 1;        // muted: the ring breathes faintly
             FollowPill(t, dt, playing);
             pinKey.Rest = settings.Top ? 0.95 : 0;
@@ -417,7 +458,10 @@ namespace RetroDeck
             double blur = settings.Glow ? Math.Round(12 + 16 * (playing ? analyzer.Bass : 0.2)) : 12;
             if (blur != knobGlow.BlurRadius) knobGlow.BlurRadius = blur;
 
+            MoveShape(t, dt, playing);
+
             // the radio comes up when it is switched on and sinks back when it goes off
+            if (shownAt < 0 && worn != null && !settings.Mini && !worn.Ready) return;       // its pictures are still being prepared
             if (shownAt < 0) shownAt = t;
             double seen = Math.Min(1, (t - shownAt) / 0.45);
             if (closingAt >= 0) seen = Math.Min(seen, (Oel.OutroLength - (t - closingAt)) / 0.22);
@@ -623,31 +667,21 @@ namespace RetroDeck
             glassPicture = PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
 
             BuildKnob(166, 184);
-            Key_("Switch source: Apple Music, Spotify, my music, radio (S)|Quelle wechseln: Apple Music, Spotify, eigene Musik, Radio (S)", 136, 337, 26, 26, false, SwitchSource);
-            Key_("All settings (right-click)|Alle Einstellungen (Rechtsklick)", 212, 367, 26, 26, false, OpenMenu);
-
-            prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
-            playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
-            nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", 497, 367, 34, 19, false, () => { if (!wound) Skip("next"); });
-            shuffleKey = Key_("Shuffle (X)|Zufällige Reihenfolge (X)", 272, 367, 17, 17, false, ToggleShuffle);
-            repeatKey = Key_("Repeat: all, this song, off (R)|Wiederholen: alle, diesen Song, aus (R)", 564, 367, 17, 17, false, NextRepeat);
-            prevKey.Held = seconds => Wind(-1, seconds);
-            nextKey.Held = seconds => Wind(1, seconds);
-            visKey = Key_("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", 641, 365, 41, 20, false, () => { if (!styled) NextScene(); styled = false; });
-            visKey.Held = seconds => { if (seconds > 0.5 && !styled) { styled = true; NextStyle(); } };
-            bool toAlarm = false;
-            var viewKey = Key_("Display: info / movie / clock (D). Hold = alarm clock (W)|Ansicht: Info / Film / Uhr (D). Halten = Wecker (W)", 738, 365, 41, 20, false, () => { if (!toAlarm) NextView(); toAlarm = false; });
-            viewKey.Held = seconds => { if (seconds > 0.5 && !toAlarm) { toAlarm = true; ToggleAlarmScreen(); } };
-            Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 835, 365, 41, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
-            var listKey = Key_("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", 932, 365, 41, 20, false, () => { if (!kept) ToggleList(); kept = false; });
-            listKey.Held = seconds => { if (Own && seconds > 0.5 && !kept) { kept = true; if (radio.On) ToggleFavorite(); else ToggleShuffle(); } };
-            bool nextPreset = false;
-            var eqKey = Key_("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", 1029, 365, 41, 20, false, () => { if (!nextPreset) ToggleEq(); nextPreset = false; });
-            eqKey.Held = seconds => { if (seconds > 0.5 && !nextPreset) { nextPreset = true; PickPreset(settings.EqPreset + 1); } };
-
-            Key_("Minimize|Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
-            Key_("Power off (Esc)|Ausschalten (Esc)", 1151, 79, 9, 9, false, PowerOff);
-            pinKey = Key_("Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", 1169, 103, 9, 9, false, ToggleTop);
+            Key_("SRC", 136, 337, 26, 26, false);
+            Key_("MENU", 212, 367, 26, 26, false);
+            prevKey = Key_("prev", 339, 367, 34, 19, false);
+            playKey = Key_("play", 418, 367, 33, 33, true);
+            nextKey = Key_("next", 497, 367, 34, 19, false);
+            shuffleKey = Key_("shuffle", 272, 367, 17, 17, false);
+            repeatKey = Key_("repeat", 564, 367, 17, 17, false);
+            Key_("VIS", 641, 365, 41, 20, false);
+            Key_("DISP", 738, 365, 41, 20, false);
+            Key_("SEARCH", 835, 365, 41, 20, false);
+            Key_("LIST", 932, 365, 41, 20, false);
+            Key_("EQ", 1029, 365, 41, 20, false);
+            Key_("min", 1127, 61, 9, 9, false);
+            Key_("close", 1151, 79, 9, 9, false);
+            pinKey = Key_("pin", 1169, 103, 9, 9, false);
             BuildCorner();
             letters = PutPicture(null, 0, 0, DeckW, DeckH);
         }
@@ -767,11 +801,16 @@ namespace RetroDeck
             knobKey = new KeyCap(shade, edge, wave, 0);
             keys.Add(knobKey);
             var hand = Circle(cx, cy, 96, Brushes.Transparent);
-            Tip(hand, "Drag or mouse wheel = volume, press = mute (M)|Ziehen oder Mausrad = Lautstärke, Drücken = stumm (M)");
-            ToolTipService.SetInitialShowDelay(hand, 1200);
 
             // drag up/down to change the volume; the mouse wheel works everywhere
             hand.Cursor = Cursors.SizeNS;
+            TurnHand(hand);
+        }
+
+        void TurnHand(FrameworkElement hand)
+        {
+            Tip(hand, "Drag or mouse wheel = volume, press = mute (M)|Ziehen oder Mausrad = Lautstärke, Drücken = stumm (M)");
+            ToolTipService.SetInitialShowDelay(hand, 1200);
             hand.MouseLeftButtonDown += (s, e) => {
                 ScreenPoint p;
                 GetCursorPos(out p);
@@ -800,7 +839,7 @@ namespace RetroDeck
             if (!GetCursorPos(out p) || Math.Abs(knobFrom - p.Y) < (knobMoved ? 3 : 5)) return;
             knobMoved = true;
             knobKey.Pressed = false;
-            Turn((knobFrom - p.Y) / 220f);
+            Turn((knobFrom - p.Y) / (worn == null || settings.Mini ? 220f : (float)Math.Max(140, worn.Way * Factor)));
             knobFrom = p.Y;
         }
 
@@ -827,7 +866,7 @@ namespace RetroDeck
             clips.Open(settings.Clip);
             BuildMini();
             Content = new Viewbox { Child = deck, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            if (demo) settings.Mini = Environment.GetEnvironmentVariable("DECK_MINI") == "1";
+            if (demo) { settings.Mini = Environment.GetEnvironmentVariable("DECK_MINI") == "1"; settings.Shape = int.Parse(Environment.GetEnvironmentVariable("DECK_SHAPE") ?? "0"); }
             Dress();
             SourceInitialized += (s, e) => Sharpen();
             SetFinish(settings.Finish, false);
@@ -1391,7 +1430,11 @@ namespace RetroDeck
             ScreenRect before = new ScreenRect();
             bool docked = settings.Mini && IsVisible && !demo && GetWindowRect(Handle, out before);
             if (settings.Mini) settings.MiniScale = (int)Math.Round(Math.Max(0.5, Math.Min(Math.Min(2, max / MiniUnit), k)) * 1000);
-            else settings.Scale = (int)Math.Round(Math.Max(0.35, Math.Min(max, k)) * 1000);
+            else
+            {
+                int size = (int)Math.Round(Math.Max(0.35, Math.Min(max, k)) * 1000);
+                if (worn != null) settings.ShapeScales[settings.Shape] = size; else settings.Scale = size;
+            }
             k = Grown;
             var box = (Viewbox)Content;
             box.Width = StageW * Factor;
@@ -1502,7 +1545,10 @@ namespace RetroDeck
             menu.Items.Add(originals);
             menu.Items.Add(colors);
             var finish = Item("Housing|Gehäuse", false, null);
-            for (int i = 0; i < Finishes.Length; i++) { int n = i; finish.Items.Add(Item(Finishes[i].Name, settings.Finish == i, () => SetFinish(n, true))); }
+            for (int i = 0; i < Finishes.Length; i++) { int n = i; finish.Items.Add(Item(Finishes[i].Name, settings.Finish == i, () => { SetFinish(n, true); if (settings.Shape != 0 && !settings.Mini) SetShape(0, false); })); }
+            var shape = Item("Shape (Y)|Form (Y)", false, null);
+            for (int i = 0; i < ShapeNames.Length; i++) { int n = i; shape.Items.Add(Item(ShapeNames[i], settings.Shape == i, () => SetShape(n, true))); }
+            menu.Items.Add(shape);
             menu.Items.Add(finish);
             menu.Items.Add(sizes);
             menu.Items.Add(new Separator());
@@ -1612,6 +1658,7 @@ namespace RetroDeck
             else if (e.Key == Key.I) NextTitles();
             else if (e.Key == Key.T) ToggleTop();
             else if (e.Key == Key.K && !e.IsRepeat) ToggleMini();
+            else if (e.Key == Key.Y && !e.IsRepeat) SetShape(settings.Shape + (settings.Mini ? 0 : 1), true);
             else if (e.Key == Key.F && radio.On) ToggleFavorite();
             else if (e.Key == Key.F) showFps = !showFps;
             else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetScale(Grown + 0.05, true);
@@ -1869,6 +1916,8 @@ namespace RetroDeck
                         Intro = shot.Item1[0] == 'i' ? shot.Item1[1] - '0' : 1, Outro = shot.Item1[0] == 'o' ? shot.Item1[1] - '0' : 1,
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });
                 }
+                PointKnob(0.62f);
+                for (int n = 0; n < 60; n++) MoveShape(shot.Item4 + n / 60.0, 1 / 60.0, true);
                 var root = (FrameworkElement)Content;
                 var size = new Size(Math.Ceiling(StageW * Factor), Math.Ceiling(StageH * Factor));
                 var box = (Viewbox)Content;

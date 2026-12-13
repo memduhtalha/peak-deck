@@ -14,6 +14,8 @@ und einem Lautstärkeregler.
 
 ![Acht Gehäuse](docs/housings.png)
 
+![Vier Formen: Adler, Skyline, Neon-Glas und Gipfel](docs/shapes.png)
+
 ![PEAK-Filme](docs/films.gif)
 
 ![Landschaften](docs/landscapes.gif)
@@ -34,7 +36,8 @@ und einem Lautstärkeregler.
 - Landschaften aus Musik (`J`): Alpen, Vulkan, Wüste, Sturmsee, Polarlicht, Palmenstrand, Wasserfälle, Mondbasis, Fuji, Gewitter, Drachenburg oder eine Rundreise durch alle
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
 - PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
-- Acht Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe
+- Vier Gehäuse mit eigener Form (`Y`, Menü: *Form*): **Neon-Glas**, um das Lichtfunken laufen, ein **Gipfel**, bei dem die Lautstärke am Grat bis zur Fahne steigt, ein **Adler**, dessen Federn das Spektrum zeigen und der bei einem neuen Song mit den Flügeln schlägt, und eine **Skyline**, deren Fenster das Spektrum sind und deren Sonne die Lautstärke zeigt
+- Acht Materialien für das klassische Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
 - Reißt die Verbindung ab, spielt das Radio ohne Lücke weiter
@@ -141,6 +144,7 @@ C#-Compiler, der in Windows steckt.
 | `I` | Songtitel in den Animationen: alle 20 (Standard), 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
 | `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PeakDeck) |
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
+| `Y` | Nächste Form: Klassisch, Neon-Glas, Gipfel, Adler, Skyline |
 | `K` oder Doppelklick | Mini-Modus ein und aus (Größe dort mit `+`, `-` oder `Strg` + Mausrad) |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
 | `Esc` zweimal | Ausschalten (noch einmal: End-Animation überspringen) |

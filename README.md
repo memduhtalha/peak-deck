@@ -13,6 +13,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 
 ![Eight housings](docs/housings.png)
 
+![Four shapes: eagle, skyline, neon glass and summit](docs/shapes.png)
+
 ![PEAK films](docs/films.gif)
 
 ![Landscapes](docs/landscapes.gif)
@@ -33,7 +35,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Landscapes made of music (`J`): Alps, volcano, desert, stormy sea, northern lights, palm beach, waterfalls, moon base, Mount Fuji, thunderstorm, dragon castle, or a round trip through all of them
 - Cities at night: Istanbul, New York, Tokyo, Paris, London, Berlin, or a world tour through all of them
 - PEAK films: four short stories around the summit (a climb with a flag at the top, a ski run ahead of an avalanche, an eagle, a night drive over the pass); they also start by themselves after three minutes without music (menu: *Films in pauses*)
-- Eight housings (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color
+- Four housings with a shape of their own (`Y`, menu: *Shape*): **neon glass** with sparks running around a tube of light, a **summit** where the volume climbs the ridge to the flag, an **eagle** whose feathers are the spectrum and that beats its wings for a new song, and a **skyline** whose windows are the spectrum and whose sun is the volume
+- Eight materials for the classic housing (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites; a lost connection is joined again without a gap
 - Turkish song titles with their proper letters, even when the station sends them without
@@ -138,6 +141,7 @@ compiler that comes with Windows.
 | `I` | Song title over the visualizers: every 20 (standard), 45 or 90 seconds, for new songs only, always, never |
 | `Home` | Standard screen: the song with its spectrum (PeakDeck starts with it) |
 | `+`, `-`, drag the lower right corner | Window size |
+| `Y` | Next shape: classic, neon glass, summit, eagle, skyline |
 | `K` or double-click | Mini mode on and off (size there: `+`, `-` or `Ctrl` + mouse wheel) |
 | `T` or the pin button | Overlay: stay on top of other windows |
 | `Esc` twice | Power off (once more: skip the end animation) |
