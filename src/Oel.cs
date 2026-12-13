@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 
 namespace RetroDeck
 {
-    public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips, Cities }
+    public enum Scene { Spectrum, Meters, Scope, Highway, Dolphins, Warp, Cover, Clips, Cities, Films }
     public enum View { Info, Movie, Clock, List, Library, Eq, Alarm }
 
     public class Mask { public int W, H; public bool[] Bits; }
@@ -325,6 +325,7 @@ namespace RetroDeck
             else if (scene == Scene.Dolphins) Sea(a, t, dt);
             else if (scene == Scene.Warp) Space(a, t, dt);
             else if (scene == Scene.Cities) City(a, t);
+            else if (scene == Scene.Films) Film(a, t, dt);
             else Sleeve(a, t, dt);
         }
 

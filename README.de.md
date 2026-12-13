@@ -14,6 +14,8 @@ und einem Lautstärkeregler.
 
 ![Acht Gehäuse](docs/housings.png)
 
+![PEAK-Filme](docs/films.gif)
+
 ![Equalizer](docs/screenshot-eq.png)
 
 ![Wecker](docs/screenshot-alarm.png)
@@ -25,6 +27,7 @@ und einem Lautstärkeregler.
 - Drehknopf für die Lautstärke des Players
 - Visualisierungen, die nur den Player hören: zehn Spektrum-Stile, VU-Meter, Oszilloskop, Filme
 - Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
+- PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass)
 - Acht Gehäuse (Menü: *Gehäuse*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic; bei Rauchchrom und Carbon leuchten die Tasten in der Displayfarbe
 - Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
 - Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
@@ -114,7 +117,7 @@ C#-Compiler, der in Windows steckt.
 
 | Taste | Funktion |
 |---|---|
-| `1`-`9` | Visualisierung (nochmal drücken: Vollbild); `9` sind die Städte |
+| `1`-`9` | Visualisierung (nochmal drücken: Vollbild); `9` sind die Städte, `0` die PEAK-Filme |
 | `V` | Nächster Stil |
 | `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
 | `←`, `→` oder die Skip-Tasten halten | Zurück- und vorspulen (wird schneller) |

@@ -647,8 +647,12 @@ namespace RetroDeck
             for (int x = -(int)(drive * 3.2 % 36); x < W; x += 36) Rect(x, 60, 18, 1, 0.7f);
             StreetLamps(drive * 1.6, ground + 2);
             ink = Glow;
-            // the car: a low chrome coupe, bouncing on the bass
-            int cx = 92, cy = 48 - (Kick > 0.45f ? 1 : 0);
+            Coupe(92, 48 - (Kick > 0.45f ? 1 : 0), drive * 0.9);      // bouncing on the bass
+        }
+
+        // A low chrome coupe from the side, its lamps on.
+        void Coupe(int cx, int cy, double turn)
+        {
             for (int i = 0; i < 64; i++)                           // headlight beam
                 for (int j = -i / 9 - 1; j <= i / 7 + 1; j++) if (((i + j) & 1) == 0) { ink = Silver; Dot(cx + 30 + i, cy + 4 + j, 0.42f * (1 - i / 64f)); }
             ink = Silver;
@@ -669,7 +673,7 @@ namespace RetroDeck
                 for (int j = -5; j <= 5; j++) for (int i = -5; i <= 5; i++)
                 {
                     double r = Math.Sqrt(i * i + j * j);
-                    if (r <= 5.2) Set((int)(wx + i), (int)(wy + j), r > 4.1 ? 0.12f : r > 3 ? 0.9f : (Math.Sin(Math.Atan2(j, i) * 5 - drive * 0.9) > 0.1 ? 0.75f : 0.1f));
+                    if (r <= 5.2) Set((int)(wx + i), (int)(wy + j), r > 4.1 ? 0.12f : r > 3 ? 0.9f : (Math.Sin(Math.Atan2(j, i) * 5 - turn) > 0.1 ? 0.75f : 0.1f));
                 }
             }
             ink = Glow;

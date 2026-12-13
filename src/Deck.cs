@@ -21,7 +21,7 @@ namespace RetroDeck
     class Settings
     {
         public int Color, Scale, Opacity = 100, Clip, ClipFps = 16, Fps, Intro, Outro;
-        public readonly int[] Styles = new int[9];          // every animation remembers its own
+        public readonly int[] Styles = new int[10];          // every animation remembers its own
         public int Style { get { return Styles[(int)Scene]; } set { Styles[(int)Scene] = value; } }
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true;
@@ -73,7 +73,7 @@ namespace RetroDeck
                     if (p[0] == "alarmwake") s.AlarmWake = v != 0;
                     if (p[0] == "ear") s.Ear = v != 0;
                     if (p[0] == "click") s.Click = v != 0;
-                    if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 9);
+                    if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 10);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
                     if (p[0] == "auto") s.Auto = v != 0;
                     if (p[0] == "top") s.Top = v != 0;
@@ -117,9 +117,9 @@ namespace RetroDeck
 
     partial class Deck : Window
     {
-        static readonly string[] SceneNames = { "Spectrum|Spektrum", "VU meter|VU-Meter", "Oscilloscope|Oszilloskop", "Highway", "Dolphins|Delfine", "Warp", "Cover", "Original clips|Original-Clips", "Cities|Städte" };
+        static readonly string[] SceneNames = { "Spectrum|Spektrum", "VU meter|VU-Meter", "Oscilloscope|Oszilloskop", "Highway", "Dolphins|Delfine", "Warp", "Cover", "Original clips|Original-Clips", "Cities|Städte", "PEAK films|PEAK-Filme" };
         // The order in the menu and for VIS: the clips come last. The numbers stay as they are in the settings.
-        static readonly Scene[] SceneOrder = { Scene.Spectrum, Scene.Meters, Scene.Scope, Scene.Highway, Scene.Dolphins, Scene.Warp, Scene.Cover, Scene.Cities, Scene.Clips };
+        static readonly Scene[] SceneOrder = { Scene.Spectrum, Scene.Meters, Scene.Scope, Scene.Highway, Scene.Dolphins, Scene.Warp, Scene.Cover, Scene.Cities, Scene.Films, Scene.Clips };
         static readonly double[] Sizes = { 0.5, 0.75, 1.0, 1.25, 1.5 };
 
         const double DeckW = 1240, DeckH = 476;      // includes room for the shadow; see tools/faceplate.py
@@ -1262,7 +1262,7 @@ namespace RetroDeck
         static int StyleCount(Scene scene)
         {
             return scene == Scene.Spectrum ? Oel.SpectrumStyles.Length : scene == Scene.Scope ? Oel.ScopeStyles.Length : scene == Scene.Highway ? Oel.RoadStyles.Length
-                : scene == Scene.Dolphins ? Oel.SeaStyles.Length : scene == Scene.Warp ? Oel.WarpStyles.Length : scene == Scene.Cover ? Oel.CoverStyles.Length : scene == Scene.Cities ? Oel.CityStyles.Length : 1;
+                : scene == Scene.Dolphins ? Oel.SeaStyles.Length : scene == Scene.Warp ? Oel.WarpStyles.Length : scene == Scene.Cover ? Oel.CoverStyles.Length : scene == Scene.Cities ? Oel.CityStyles.Length : scene == Scene.Films ? Oel.FilmStyles.Length : 1;
         }
 
         void NextStyle()
@@ -1283,7 +1283,7 @@ namespace RetroDeck
         string[] StyleNames()
         {
             return settings.Scene == Scene.Scope ? Oel.ScopeStyles : settings.Scene == Scene.Highway ? Oel.RoadStyles
-                : settings.Scene == Scene.Dolphins ? Oel.SeaStyles : settings.Scene == Scene.Warp ? Oel.WarpStyles : settings.Scene == Scene.Cover ? Oel.CoverStyles : settings.Scene == Scene.Cities ? Oel.CityStyles : Oel.SpectrumStyles;
+                : settings.Scene == Scene.Dolphins ? Oel.SeaStyles : settings.Scene == Scene.Warp ? Oel.WarpStyles : settings.Scene == Scene.Cover ? Oel.CoverStyles : settings.Scene == Scene.Cities ? Oel.CityStyles : settings.Scene == Scene.Films ? Oel.FilmStyles : Oel.SpectrumStyles;
         }
 
         void NextTitles()
@@ -1299,8 +1299,11 @@ namespace RetroDeck
             Say(new[] { "INFO", T("MOVIE|FILM"), T("CLOCK|UHR"), T("QUEUE|LISTE") }[(int)settings.View]);
         }
 
+        int filmsSeen;                  // a film runs to its end before the show goes on
+
         void ToggleAuto()
         {
+            filmsSeen = oel.FilmsDone;
             settings.Auto = !settings.Auto;
             sceneSince = clock.Elapsed.TotalSeconds;
             if (settings.Auto) settings.View = View.Movie;
@@ -1543,6 +1546,7 @@ namespace RetroDeck
             if (EqKey(e) || AlarmKey(e)) { e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
             else if (e.Key >= Key.D1 && e.Key <= Key.D9) PickScene((Scene)(e.Key - Key.D1));
+            else if (e.Key == Key.D0 || e.Key == Key.NumPad0) PickScene(Scene.Films);
             else if (e.Key >= Key.NumPad1 && e.Key <= Key.NumPad9) PickScene((Scene)(e.Key - Key.NumPad1));
             else if (e.Key == Key.L) ToggleList();
             else if (e.Key == Key.Enter && InLib()) PlayLib(Keyboard.Modifiers == ModifierKeys.Shift);
@@ -1665,15 +1669,15 @@ namespace RetroDeck
             if (track != null) oel.SetCover(track.Cover, track.CoverId);
             else oel.SetCover(null, 0);
 
-            if (settings.Auto && settings.View == View.Movie && t - sceneSince > 22)
+            if (settings.Auto && settings.View == View.Movie && (settings.Scene == Scene.Films ? oel.FilmsDone != filmsSeen : t - sceneSince > 22))
             {
-                sceneSince = t;
+                sceneSince = t; filmsSeen = oel.FilmsDone;
                 if (settings.Scene == Scene.Clips) { clips.Open(clips.Index + 1); settings.Clip = clips.Index; }
                 else
                 {
-                    settings.Scene = SceneOrder[(Array.IndexOf(SceneOrder, settings.Scene) + 1) % 8];        // all but the clips
+                    settings.Scene = SceneOrder[(Array.IndexOf(SceneOrder, settings.Scene) + 1) % 9];        // all but the clips
                     // each round shows another drive, sea, flight or disc
-                    if (settings.Scene >= Scene.Highway) settings.Style = (settings.Style + 1) % (settings.Scene == Scene.Cities ? 6 : StyleCount(settings.Scene));
+                    if (settings.Scene >= Scene.Highway) settings.Style = settings.Scene == Scene.Films ? settings.Style % 4 + 1 : (settings.Style + 1) % (settings.Scene == Scene.Cities ? 6 : StyleCount(settings.Scene));
                 }
                 oel.Wipe();
             }

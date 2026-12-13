@@ -13,6 +13,8 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 
 ![Eight housings](docs/housings.png)
 
+![PEAK films](docs/films.gif)
+
 ![Equalizer](docs/screenshot-eq.png)
 
 ![Alarm clock](docs/screenshot-alarm.png)
@@ -24,6 +26,7 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Volume knob for the player's own volume
 - Visualizers that hear only the player: ten spectrum styles, VU meters, oscilloscope, films
 - Cities at night: Istanbul, New York, Tokyo, Paris, London, Berlin, or a world tour through all of them
+- PEAK films: four short stories around the summit (a climb with a flag at the top, a ski run ahead of an avalanche, an eagle, a night drive over the pass)
 - Eight housings (menu: *Housing*): silver, smoked chrome, carbon, walnut, brushed gold, piano black, mother of pearl, red metallic; smoked chrome and carbon light their keys in the display color
 - Plays your own music: folders, files, playlists, drag and drop
 - Internet radio with search and favorites; a lost connection is joined again without a gap
@@ -111,7 +114,7 @@ compiler that comes with Windows.
 
 | Key | Action |
 |---|---|
-| `1`-`9` | Visualizer (press again: full screen); `9` are the cities |
+| `1`-`9` | Visualizer (press again: full screen); `9` are the cities, `0` the PEAK films |
 | `V` | Next style |
 | `Space`, `←`, `→` | Play / pause, previous, next |
 | Hold `←`, `→` or the skip buttons | Rewind, fast forward (gets faster) |
