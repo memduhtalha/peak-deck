@@ -68,8 +68,8 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
 - `LIST` shows the stations, favorites first. `SEARCH` finds stations by name, genre or country:
   `kral`, `jazz`, `turkey rock`.
 - `F` keeps a station (or hold `LIST`), the skip buttons step through the list you chose the station from. Your favorites are listed with the ones you hear most on top.
-- **Station keys 1-6** below the display work like on a car radio: a click tunes, holding one puts the station that plays on it. Keys: `Ctrl`+`1`-`6`, store with `Ctrl`+`Shift`+`1`-`6`. Also under *Radio* ▸ *Station keys*.
-- The **heart** below the display remembers the song that plays. The list is under *Music* ▸ *Remembered songs*; from there you open a song in Apple Music, Spotify or YouTube. It stays in `liked.txt` on your PC.
+- **Six station memories** as on a car radio: `Ctrl`+`1`-`6` tunes, `Ctrl`+`Shift`+`1`-`6` stores the station that plays. Also under *Radio* ▸ *Station keys*.
+- **Remember a song:** *Remember this song* in the quick access menu (right click). The list is under *Music* ▸ *Remembered songs*; from there you open a song in Apple Music, Spotify or YouTube. It stays in `liked.txt` on your PC.
 - **If a station does not answer**, PEAK looks for the same station under another address. If it plays there, favorites and station keys keep the new address.
 - The PEAK sign **beside the clock**: a click shows or hides the radio, a right click gives pause, next, remember the song and your stations. Under *System* ▸ *Beside the clock and keys*, minimizing can hide PEAK there.
 - **Keys that work everywhere** (also while another program is in front): `Ctrl`+`Alt`+`Shift` and `Space` (pause), `Left`/`Right` (previous/next), `M` (remember the song), `P` (show or hide PEAK). Can be switched off in the same place.

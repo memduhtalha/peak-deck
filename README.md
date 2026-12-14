@@ -53,11 +53,11 @@ There is nothing to install. Windows 10 (2004 or newer) or Windows 11. Because t
 | Area | What you get |
 |---|---|
 | **Players** | Apple Music, Spotify and everything Windows knows about: queue, search, recently played |
-| **Radio** | Thousands of stations, six station keys, no gaps on a weak connection, time machine to rewind 30 minutes |
+| **Radio** | Thousands of stations, six station memories, no gaps on a weak connection, time machine to rewind 30 minutes |
 | **Own music** | Folders and playlists, equalizer, equal loudness, crossfade |
 | **Display** | Visualizers, landscapes, cities and films; 28 color themes |
 | **Design** | Sixteen housings, mini mode, stays on top if you like |
-| **Everyday** | Tray icon, global keys, your week, keep songs with the heart, sleep timer, alarm clock, listening history and charts |
+| **Everyday** | Tray icon, global keys, your week, keep songs, sleep timer, alarm clock, listening history and charts |
 | **Language** | English and German, follows Windows |
 
 Everything in detail is in the [manual](docs/MANUAL.md).

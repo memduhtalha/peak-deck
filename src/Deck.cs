@@ -1793,7 +1793,6 @@ namespace RetroDeck
             FollowWelcome(t);
             FollowLooks();
             FollowBack();
-            FollowShelf();
             FollowWeek(t);
             if (ringing && !IsVisible) ComeBack();
             Oel.AllKeys = settings.AllKeys;

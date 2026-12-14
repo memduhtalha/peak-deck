@@ -1,17 +1,12 @@
-// What one keeps: six station keys below the display like on a real car radio, and a heart that
-// remembers the song that plays. The remembered songs are in liked.txt beside the program.
+// What one keeps: six station memories like on a real car radio, and the songs one wants to remember.
+// Both are in the menu; the display stays a display. The remembered songs are in liked.txt beside the program.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Shapes;
-using System.Windows.Threading;
 
 namespace RetroDeck
 {
@@ -25,12 +20,6 @@ namespace RetroDeck
         }
 
         List<Liked> liked;
-        Canvas keep;                            // the six keys and the heart
-        readonly Rectangle[] stationKeys = new Rectangle[6];
-        readonly TextBlock[] stationDigits = new TextBlock[6];
-        Rectangle heartKey;
-        TextBlock heartSign;
-
         string LikedFile { get { return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "liked.txt"); } }
 
         List<Liked> Likes
@@ -149,74 +138,6 @@ namespace RetroDeck
             menu.Items.Add(new Separator());
             menu.Items.Add(put);
             return menu;
-        }
-
-        // ---------- below the display ----------
-        Rectangle SmallKey(double x, double width, out TextBlock sign, Action click, Action hold)
-        {
-            var face = new Rectangle { Width = width, Height = 20, RadiusX = 6, RadiusY = 6, Fill = Solid(BackColor), Stroke = Solid("#70FFFFFF"), StrokeThickness = 1, Cursor = Cursors.Hand };
-            var text = new TextBlock { FontSize = 12, Foreground = Solid("#E8EDF4"), FontFamily = new FontFamily("Bahnschrift, Segoe UI Symbol"), Width = width, TextAlignment = TextAlignment.Center, IsHitTestVisible = false };
-            Canvas.SetLeft(face, x); Canvas.SetLeft(text, x); Canvas.SetTop(text, 2.5);
-            keep.Children.Add(face); keep.Children.Add(text);
-            bool down = false;
-            DispatcherTimer wait = null;
-            if (hold != null)
-            {
-                wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(0.8) };
-                wait.Tick += (s, e) => { wait.Stop(); if (!down) return; down = false; hold(); };
-            }
-            face.MouseLeftButtonDown += (s, e) => { e.Handled = true; down = true; Clicks.Down(); if (wait != null) wait.Start(); };
-            face.MouseLeftButtonUp += (s, e) => { e.Handled = true; if (wait != null) wait.Stop(); if (!down) return; down = false; Clicks.Up(); click(); };
-            face.MouseLeave += (s, e) => { if (wait != null) wait.Stop(); down = false; };
-            sign = text;
-            return face;
-        }
-
-        void BuildShelf()
-        {
-            keep = new Canvas();
-            for (int i = 0; i < stationKeys.Length; i++)
-            {
-                int n = i;
-                TextBlock digit;
-                stationKeys[i] = SmallKey(102 + i * 34, 30, out digit, () => TuneButton(n), () => StoreButton(n));
-                digit.Text = (i + 1).ToString();
-                stationDigits[i] = digit;
-                Tip(stationKeys[i], "Station key. Hold = put this station here|Sendertaste. Halten = diesen Sender hier speichern");
-            }
-            heartKey = SmallKey(470, 34, out heartSign, ToggleLike, null);
-            Tip(heartKey, "Remember this song|Diesen Song merken");
-        }
-
-        double shelfAt;
-
-        // Called with every picture, like the key that leads back; looking a few times a second is enough.
-        void FollowShelf()
-        {
-            double t = clock.Elapsed.TotalSeconds;
-            if (keep != null && t - shelfAt < 0.2) return;
-            shelfAt = t;
-            if (keep == null) BuildShelf();
-            if (keep.Parent != deck) { Canvas.SetLeft(keep, 314); Canvas.SetTop(keep, 80.5 + ScreenH); deck.Children.Add(keep); }
-            bool room = !settings.Mini && !ringing && closingAt < 0;             // the mini radio has no room for them
-            var keys = room && radio.On ? Visibility.Visible : Visibility.Hidden;
-            for (int i = 0; i < stationKeys.Length; i++)
-            {
-                var s = radio.Buttons[i];
-                stationKeys[i].Visibility = stationDigits[i].Visibility = keys;
-                bool here = s != null && radio.Station != null && radio.Station.Url == s.Url;
-                var fill = here ? Solid("#66FF5A4E") : Solid(BackColor);
-                if (!Equals(stationKeys[i].Tag, here)) { stationKeys[i].Tag = here; stationKeys[i].Fill = fill; }
-                double seen = s == null ? 0.45 : 1;
-                if (stationDigits[i].Opacity != seen) stationDigits[i].Opacity = seen;
-            }
-            var song = room ? SongNow() : null;
-            var heart = song != null ? Visibility.Visible : Visibility.Hidden;
-            heartKey.Visibility = heartSign.Visibility = heart;
-            if (song == null) return;
-            bool kept = Likes.Any(l => l.Is(song.Artist, song.Title));
-            string sign = kept ? "♥" : "♡";
-            if (heartSign.Text != sign) { heartSign.Text = sign; heartSign.Foreground = Solid(kept ? "#FFFF5A4E" : "#FFE8EDF4"); }
         }
     }
 }

@@ -68,8 +68,8 @@ Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle eine
 - `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
   `kral`, `jazz`, `türkei rock`.
 - `F` merkt einen Sender (oder `LIST` halten), die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast. Bei den Favoriten stehen die oben, die du am meisten hörst.
-- **Sendertasten 1-6** unter dem Display wie im Autoradio: Klick schaltet um, Halten legt den laufenden Sender darauf. Tasten: `Strg`+`1`-`6`, speichern mit `Strg`+`Umschalt`+`1`-`6`. Auch unter *Radio* ▸ *Sendertasten*.
-- Das **Herz** unter dem Display merkt den laufenden Song. Die Liste steht unter *Musik* ▸ *Gemerkte Songs*; von dort öffnest du ihn in Apple Music, Spotify oder YouTube. Sie bleibt in `liked.txt` auf deinem PC.
+- **Sechs Speicherplätze** wie im Autoradio: `Strg`+`1`-`6` schaltet um, `Strg`+`Umschalt`+`1`-`6` speichert den laufenden Sender. Auch unter *Radio* ▸ *Sendertasten*.
+- **Song merken:** im Schnellzugriff (Rechtsklick) *Diesen Song merken*. Die Liste steht unter *Musik* ▸ *Gemerkte Songs*; von dort öffnest du ihn in Apple Music, Spotify oder YouTube. Sie bleibt in `liked.txt` auf deinem PC.
 - **Antwortet ein Sender nicht**, sucht PEAK denselben Sender unter anderer Adresse. Spielt er dort, merken sich Favoriten und Sendertasten die neue Adresse.
 - **Neben der Uhr** sitzt das PEAK-Symbol: Klick zeigt oder versteckt das Radio, Rechtsklick bringt Pause, Weiter, Song merken und deine Sender. Unter *System* ▸ *Neben der Uhr und Tasten* kann Minimieren PEAK dorthin verschwinden lassen.
 - **Tasten, die überall gehen** (auch wenn ein anderes Programm vorne ist): `Strg`+`Alt`+`Umschalt` und `Leertaste` (Pause), `Links`/`Rechts` (zurück/weiter), `M` (Song merken), `P` (PEAK zeigen/verstecken). Abschaltbar am selben Ort.
