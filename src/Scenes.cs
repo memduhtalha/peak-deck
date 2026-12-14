@@ -585,7 +585,11 @@ namespace RetroDeck
             }
             RoadSide(t, horizon);
             // the car from behind
-            int cx = 128 + (int)Math.Round(Math.Sin(t * 0.8) * 12), cy = 42 + (Kick > 0.5f ? 1 : 0);
+            CarBehind(128 + (int)Math.Round(Math.Sin(t * 0.8) * 12), 42 + (Kick > 0.5f ? 1 : 0), a.Bass > 0.6f);
+        }
+
+        void CarBehind(int cx, int cy, bool brake)
+        {
             ink = Silver;
             Polygon(new double[] { cx - 9, cx + 10, cx + 15, cx - 14 }, new double[] { cy, cy, cy + 7, cy + 7 }, 0.75f);
             Polygon(new double[] { cx - 7, cx + 8, cx + 11, cx - 10 }, new double[] { cy + 2, cy + 2, cy + 6, cy + 6 }, 0.03f);
@@ -596,7 +600,6 @@ namespace RetroDeck
             Rect(cx - 5, cy + 10, 11, 3, 0.85f); Rect(cx - 3, cy + 11, 7, 1, 0.1f);
             Rect(cx - 17, cy + 16, 7, 3, 0.16f); Rect(cx + 11, cy + 16, 7, 3, 0.16f);
             ink = Hot;
-            bool brake = a.Bass > 0.6f;
             Rect(cx - 17, cy + 10, 10, 2, brake ? 1f : 0.75f); Rect(cx + 8, cy + 10, 10, 2, brake ? 1f : 0.75f);
             if (brake) for (int i = 0; i < 12; i++) { Dot(cx - 18 + i, cy + 19, 0.45f); Dot(cx + 7 + i, cy + 19, 0.45f); Dot(cx - 20, cy + 10 + i % 2, 0.5f); Dot(cx + 20, cy + 10 + i % 2, 0.5f); }
             ink = Glow;

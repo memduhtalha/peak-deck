@@ -855,16 +855,23 @@ namespace RetroDeck
             for (int i = 0; i < 9; i++) Pine(6 + i * 31, 67, 9 + Hash(i) % 8, 0.6f);
         }
 
+        // Northern lights, moved by the music.
+        void Northern(Analyzer a, double s, double strength)
+        {
+            for (int b = 0; b < 3; b++)
+                for (int x = 0; x < W; x++)
+                {
+                    double foot = 21 + b * 4 + Math.Sin(x * 0.022 + s * 1.1 + b * 2) * 8 + Math.Sin(x * 0.06 - s * 1.7) * 3, tall = 9 + 15 * a.Level[(x / 9 + b * 7) % 32] + 5 * Math.Sin(x * 0.11 + s);
+                    for (int y = (int)(foot - tall); y < foot; y++) { double v = (y - foot + tall) / tall; ink = b == 1 ? Hot : Glow; if (((x + y) & 1) == 0 || b == 0) Dot(x, y, (float)(strength * v * v * (b == 1 ? 0.28 : 0.45) * (0.55 + 0.45 * Math.Sin(x * 0.35 + b)))); }
+                }
+            ink = Glow;
+        }
+
         // Up there: the engine is off, the radio plays, the valley glows and the sky dances.
         void ViewShot(double s)
         {
             Stars(s * 2, 40, 70, 0.9f); ShootingStar((s - 0.8) / 0.5, 190, 3); ShootingStar((s - 2.2) / 0.5, 250, 8);
-            for (int b = 0; b < 3; b++)                               // northern lights, moved by the music
-                for (int x = 0; x < W; x++)
-                {
-                    double foot = 21 + b * 4 + Math.Sin(x * 0.022 + s * 1.1 + b * 2) * 8 + Math.Sin(x * 0.06 - s * 1.7) * 3, tall = 9 + 15 * sound.Level[(x / 9 + b * 7) % 32] + 5 * Math.Sin(x * 0.11 + s);
-                    for (int y = (int)(foot - tall); y < foot; y++) { double v = (y - foot + tall) / tall; ink = b == 1 ? Hot : Glow; if (((x + y) & 1) == 0 || b == 0) Dot(x, y, (float)(v * v * (b == 1 ? 0.28 : 0.45) * (0.55 + 0.45 * Math.Sin(x * 0.35 + b)))); }
-                }
+            Northern(sound, s, 1);
             Place(range, 0, 18, 0.85, 99, 1);
             double[] when = { 1.0, 1.9, 2.8, 3.3, 5.0, 6.1, 7.0 }, where = { 150, 206, 172, 236, 124, 244, 122 }, high = { 18, 13, 24, 20, 13, 44, 18 };
             for (int i = 0; i < when.Length; i++) Firework(s, when[i], where[i], high[i], i < 4 ? 17 : 11, i % 2 == 0 ? Hot : Glow);      // the town celebrates

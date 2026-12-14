@@ -40,6 +40,8 @@ namespace RetroDeck
         {
             for (int i = 0; i < starZ.Length; i++) NewStar(i, (float)random.NextDouble());
             SetTheme(Themes[0]);
+            var grow = new System.Threading.Thread(() => { var ready = Earth; }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal };      // the mountains, before somebody needs them
+            grow.Start();
         }
 
         static int Mix(double off, double on, double v)

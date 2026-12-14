@@ -237,8 +237,10 @@ minute where the station allows it. If the connection breaks, it connects again 
 exactly where the sound stopped. If that takes longer than the reserve lasts, PeakDeck reconnects by itself and keeps trying until the station is back.
 
 **Changing the station.** The old station plays until the first sound of the new one arrives, then they cross. Meanwhile the
-display shows one of five animations: stardust, hyperspace, summit radio, flap board or record changer. They take
-turns, or you pick one under *Radio* ▸ *Station change*. If the new station does not answer for ten seconds, PeakDeck stays with the old one.
+display tells one of six short stories from the mountains: two climbers in a snowstorm, the flight of the eagle, lamps
+answering from summit to summit, a ride in the cable car, the drive through a mountain tunnel, or the frequency band
+whose strongest station is a real peak. Each ride goes on for as long as the station needs, and at its end the new name
+stands there in the lettering of the logo. They take turns, or you pick one under *Radio* ▸ *Station change*. If the new station does not answer for ten seconds, PeakDeck stays with the old one.
 
 **Time machine.** PeakDeck keeps the last 30 minutes of the station in memory, from the moment you switch it on.
 
