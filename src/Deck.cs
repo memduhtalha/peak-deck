@@ -37,6 +37,7 @@ namespace RetroDeck
         public int LyricShift;                                 // hundredths of a second, plus = earlier
         public bool Diary = true;                              // keep history.txt
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true, AllKeys;
+        public int ClickLevel = 2;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
         public int Finish;                                 // the housing, see Finishes
@@ -91,6 +92,7 @@ namespace RetroDeck
                     if (p[0] == "alarmwake") s.AlarmWake = v != 0;
                     if (p[0] == "ear") s.Ear = v != 0;
                     if (p[0] == "click") s.Click = v != 0;
+                    if (p[0] == "clicklevel") s.ClickLevel = Math.Max(1, Math.Min(3, v));
                     if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 11);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
                     if (p[0] == "auto") s.Auto = v != 0;
@@ -150,7 +152,7 @@ namespace RetroDeck
         string[] Lines()
         {
                 return new[] {
-                    "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
+                    "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "clicklevel=" + ClickLevel, "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "allkeys=" + (AllKeys ? 1 : 0), "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
@@ -387,7 +389,8 @@ namespace RetroDeck
             double line = halfH < 14 ? 1.4 : 2.2;
             var shine = Put(new Rectangle { Width = w * 2 - 1, Height = h * 2 - 1, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w + 0.5, cy - h + 0.5);
             var wave = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w, cy - h);
-            var face = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Fill = Brushes.Transparent, Cursor = Cursors.Hand }, cx - w, cy - h);
+            double more = halfH < 14 ? 3.5 : 0;         // the small keys are easier to hit than they look
+            var face = Put(new Rectangle { Width = (w + more) * 2, Height = (h + more) * 2, RadiusX = h + more, RadiusY = h + more, Fill = Brushes.Transparent, Cursor = Cursors.Hand }, cx - w - more, cy - h - more);
             Tip(face, tip);
             var key = new KeyCap(down, shine, wave, lit ? 0.85 : 0);
             keys.Add(key);
@@ -640,6 +643,7 @@ namespace RetroDeck
             // in the list: one click plays the entry
             screen.MouseLeftButtonDown += (s, e) => {
                 if (ringing) { e.Handled = true; Snooze(); return; }
+                if (TakeBar(e.GetPosition(screen))) { e.Handled = true; return; }
                 if (menuOpen) { e.Handled = true; var spot = e.GetPosition(screen); MenuMouse(spot.X / Dot, spot.Y / Dot, true); return; }
                 // a click on the progress bar jumps to that spot in the song
                 var pos = e.GetPosition(screen);
@@ -672,36 +676,11 @@ namespace RetroDeck
                 if (InLib()) PlayLib(Keyboard.Modifiers == ModifierKeys.Shift); else PlaySelected();
             };
             screen.PreviewMouseLeftButtonDown += (s, e) => { if (woken) e.Handled = true; };        // what lies under the film was not meant
-            screen.MouseMove += (s, e) => { if (menuOpen) { var spot = e.GetPosition(screen); if (spot != menuSpot) { menuSpot = spot; MenuMouse(spot.X / Dot, spot.Y / Dot, false); } return; } if (eqDrag && InEq()) EqMouse(0, e.GetPosition(screen).Y / Dot, false); };
-            screen.MouseLeftButtonUp += (s, e) => { eqDrag = false; screen.ReleaseMouseCapture(); };
-            screen.MouseWheel += (s, e) => {
-                if (menuOpen) { MenuMove(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
-                if (InLyrics()) { MoveLyric(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
-                if (InReview()) { if (reviewPage == 4) TurnReview(0); else MarkReview(reviewAt + (e.Delta > 0 ? -1 : 1)); e.Handled = true; return; }
-                if (InAlarm())
-                {
-                    var at = e.GetPosition(screen);
-                    int field = Oel.AlarmField(at.X / Dot, at.Y / Dot);
-                    ChangeAlarm(field, (e.Delta > 0 ? 1 : -1) * (field == 1 ? 5 : 1));
-                    e.Handled = true;
-                    return;
-                }
-                if (InTrip()) { NextTripStation(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
-                if (InWelcome()) { e.Handled = true; return; }
-                if (InHelp()) { TurnHelp(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
-                if (InWeather()) { WeatherWheel(e.Delta > 0 ? -1 : 1); e.Handled = true; return; }
-                if (InEq() && tonePage) { toneAt = (toneAt + (e.Delta > 0 ? 3 : 1)) % 4; e.Handled = true; return; }
-                if (InEq())
-                {
-                    int band = Oel.EqBand(e.GetPosition(screen).X / Dot);
-                    SetBand(band, Curve()[band] + (e.Delta > 0 ? 1 : -1));
-                    e.Handled = true;
-                    return;
-                }
-                if (!InList()) return;
-                Select(e.Delta > 0 ? -1 : 1);
-                e.Handled = true;
-            };
+            screen.MouseMove += (s, e) => ScreenMove(e.GetPosition(screen));
+            screen.MouseLeftButtonUp += (s, e) => { eqDrag = barDrag = false; screen.ReleaseMouseCapture(); };
+            screen.MouseWheel += (s, e) => ScreenWheel(e.GetPosition(screen), e);
+            screen.MouseRightButtonUp += (s, e) => { if (CanBack) { e.Handled = true; Clicks.Down(); GoBack(); } };
+            BuildBack();
             // the glow lies on top so it bleeds into the gaps like a real panel
             Put(glow, 306, 79.5);
             glassPicture = PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
@@ -894,7 +873,7 @@ namespace RetroDeck
             if (!ButtonDown())
             {
                 knobHeld = knobKey.Pressed = false;
-                if (!knobMoved) { knobKey.Ripple(); Clicks.Up(); if (menuOpen) MenuEnter(); else ToggleMute(); }        // pressed, not turned
+                if (!knobMoved) { knobKey.Ripple(); Clicks.Up(); ToggleMute(); }        // pressed, not turned
                 return;
             }
             ScreenPoint p;
@@ -937,7 +916,7 @@ namespace RetroDeck
             SetColor(settings.Color, false);
             SetScale(Grown, false);
             Opacity = settings.Opacity / 100.0;
-            Clicks.On = settings.Click && !demo;
+            Clicks.On = settings.Click && !demo; Clicks.Level = settings.ClickLevel;
             if (!demo) Stage.Opacity = 0;               // Animate brings it up
             glow.Visibility = settings.Glow ? Visibility.Visible : Visibility.Hidden;
             oel.ClearGaps();
@@ -946,7 +925,8 @@ namespace RetroDeck
             // (DwmFlush), so it is smooth even at 180 Hz and while the display is busy drawing.
             MouseLeftButtonDown += (s, e) => { if (!e.Handled) BeginMove(); };
             MouseRightButtonUp += (s, e) => OpenMenu();
-            MouseWheel += (s, e) => { if (menuOpen) MenuMove(e.Delta > 0 ? -1 : 1); else Turn(e.Delta > 0 ? 0.02f : -0.02f); };
+            MouseWheel += (s, e) => WheelVolume(e);
+            MouseDown += (s, e) => { if (e.ChangedButton == MouseButton.XButton1) { e.Handled = true; GoBack(); } };
             KeyDown += OnKey;
             PreviewKeyDown += (s, e) => StopRest();
             PreviewMouseWheel += (s, e) => StopRest();
@@ -1050,6 +1030,7 @@ namespace RetroDeck
             ShowKnob();
         }
 
+        double loudUntil;           // the volume is shown until then, whatever else is on the display
         float turnShown;
         double turnUntil;
         bool Turning { get { return clock.Elapsed.TotalSeconds < turnUntil; } }
@@ -1067,7 +1048,7 @@ namespace RetroDeck
         // The knob turns the music app's own volume; without a player it turns Windows.
         void Turn(float change)
         {
-            if (menuOpen) { MenuTurn(change); return; }
+            loudUntil = clock.Elapsed.TotalSeconds + 1.4;
             var track = Source_;
             if (settings.KnobPlayer && track != null)
             {
@@ -1115,6 +1096,7 @@ namespace RetroDeck
         void ToggleMute()
         {
             if (ringing) { Snooze(); return; }
+            loudUntil = clock.Elapsed.TotalSeconds + 1.4;
             var track = Source_;
             if (settings.KnobPlayer && track != null)
             {
@@ -1717,7 +1699,7 @@ namespace RetroDeck
             bool ending = closingAt >= 0 || previewAt >= 0 && t - previewAt < Oel.OutroLength;
             if (unseen && !ending) return 0.1;
             if (ending || (track != null && track.Playing) || !analyzer.Silent || analyzer.Energy > 0.01 || IsMouseOver || Turning || windDir != 0 || resizing || ringing || menuOpen
-                || t < messageUntil || t - bootAt < Oel.IntroLength + 1 || t - flashAt < 1) busyUntil = t + 2;
+                || t < messageUntil || t - bootAt < Oel.IntroLength + 1 || t - flashAt < 1 || radio.On && radio.Tuning >= 0) busyUntil = t + 2;
             return t < busyUntil ? 0 : settings.View == View.Movie && !resting ? 1.0 / 60 : 1.0 / 30;       // nothing plays: the half is enough
         }
 
@@ -1800,6 +1782,7 @@ namespace RetroDeck
             KeepSettings(t);
             FollowWelcome(t);
             FollowLooks();
+            FollowBack();
             Oel.AllKeys = settings.AllKeys;
             FollowEco(t);
             track = Source_;
@@ -1829,7 +1812,7 @@ namespace RetroDeck
                 Message = t < messageUntil ? message : null, Bar = bar, MessageAge = t - messageSince, MessageLeft = messageUntil - t,
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
                 TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
-                Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay,
+                Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay, TuneWait = radio.TuneWait, TuneLock = radio.TuneLock, TuneNote = radio.Station == null ? "" : radio.Station.Country, Loud = t < loudUntil,
                 Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(), Weather = WeatherNow(), HelpPage = helpPage, Trip = TripNow(t), WelcomeAt = welcomeAt, Outside = weather.Now, Fahrenheit = settings.Fahrenheit, RealSky = settings.RealSky,
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,

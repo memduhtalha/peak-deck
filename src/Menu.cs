@@ -1,5 +1,5 @@
-// The menu on the display: eight categories with moving pictures, lists below them. The knob, the wheel, the
-// arrow keys and the mouse all work. The right-click menu of Windows is made from the same entries.
+// The menu on the display: eight categories with moving pictures, lists below them. The wheel, the
+// arrow keys and the mouse all work; the knob stays the volume. The right-click menu of Windows is made from the same entries.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -49,7 +49,7 @@ namespace RetroDeck
         readonly List<int> menuPath = new List<int>();          // the folders we went into, empty = the first page
         readonly List<int> menuMarks = new List<int>();         // where the mark was in the pages above
         int menuAt, menuFirst, menuWay = 1;
-        double menuMoved, menuPaged, menuUsed, menuTurned, tasteAt = -1;
+        double menuMoved, menuPaged, menuUsed, tasteAt = -1;
         MenuItem tasteBack;                                     // what was chosen before we tasted others
         string menuSeen;
         List<MenuPicture.Row> menuRows;
@@ -276,19 +276,6 @@ namespace RetroDeck
             FreshMenu();
         }
 
-        // The knob: one entry for every notch.
-        void MenuTurn(float change)
-        {
-            menuTurned += knobHeld ? change * 0.45 : change;
-            while (Math.Abs(menuTurned) > 0.0199)
-            {
-                int way = menuTurned > 0 ? 1 : -1;
-                menuTurned -= way * 0.02;
-                knobTarget += way * 9;
-                MenuMove(-way);
-            }
-        }
-
         // The mouse on the display, in dots.
         void MenuMouse(double x, double y, bool press)
         {
@@ -472,7 +459,10 @@ namespace RetroDeck
             habits.Items.Add(Flip("Knob turns only the player|Knopf regelt nur den Player", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
             habits.Items.Add(Flip("React to all PC sound|Auf allen PC-Ton reagieren", settings.AllSound, () => settings.AllSound = !settings.AllSound));
             habits.Items.Add(Flip("Use every letter as a key|Alle Buchstaben als Tasten", settings.AllKeys, () => Oel.AllKeys = settings.AllKeys = !settings.AllKeys));
-            habits.Items.Add(Flip("Audible key clicks|Tasten klicken hörbar", settings.Click, () => Clicks.On = settings.Click = !settings.Click));
+            var clicks = Item("Key clicks|Klickgeräusche", false, null);
+            string[] loud = { "Off|Aus", "Quiet|Leise", "Normal", "Loud|Laut" };
+            for (int i = 0; i < 4; i++) { int n = i; clicks.Items.Add(Pick(loud[n], (settings.Click ? settings.ClickLevel : 0) == n, () => { Clicks.On = settings.Click = n > 0; if (n > 0) Clicks.Level = settings.ClickLevel = n; Clicks.Down(); })); }
+            habits.Items.Add(clicks);
             menu.Items.Add(habits);
             var phone = Item("Phone as remote control|Handy als Fernbedienung", false, null);
             phone.Items.Add(Item("Connect a phone (F2)|Handy verbinden (F2)", InPhone(), TogglePhone));

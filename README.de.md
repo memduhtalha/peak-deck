@@ -190,8 +190,8 @@ Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VI
 Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` öffnet
 den Equalizer, gehalten wechselt es die Voreinstellung.
 
-Mit `MENU` oder `Tab` öffnest du das Menü auf dem Display. Blättern mit Drehknopf, Mausrad, Pfeiltasten oder Maus,
-auswählen mit Druck auf den Knopf, `Enter` oder Klick, zurück mit `MENU` oder `Esc`. Ein Rechtsklick auf das Radio zeigt dieselben Punkte als Schnellmenü.
+Mit `MENU` oder `Tab` öffnest du das Menü auf dem Display. Blättern mit Mausrad, Pfeiltasten oder Maus,
+auswählen mit `Enter` oder Klick, zurück mit Rechtsklick, der Taste *Zurück* unter dem Display, `MENU` oder `Esc`. Das Mausrad blättert in dem, was auf dem Display steht; über dem Knopf und dem Gehäuse ist es immer die Lautstärke. Ein Rechtsklick auf das Gehäuse zeigt dieselben Punkte als Schnellmenü.
 Die Sprache richtet sich nach Windows (Deutsch oder Englisch), ändern kannst du sie unter System, *Language / Sprache*. Geht etwas schief, schreibt PEAK es in `crash.txt` neben dem Programm; die Datei bleibt auf deinem PC.
 
 ## Eigene Musik

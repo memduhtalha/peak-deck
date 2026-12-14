@@ -69,17 +69,22 @@ namespace RetroDeck
     // Short quiet clicks, made here so that no sound files are needed.
     static class Clicks
     {
-        static readonly SoundPlayer down = Make(0.022, 1500, 0.16, 1), up = Make(0.014, 2400, 0.08, 2), tick = Make(0.006, 3200, 0.05, 3);
+        // quiet, normal, loud; normal stays audible above music
+        static readonly double[] Loud = { 0.3, 0.65, 1.2 };
+        static readonly SoundPlayer[] down = Set(0.024, 1500, 1), up = Set(0.016, 2300, 0.6), tick = Set(0.010, 2700, 0.5);
         public static bool On = true;
+        public static int Level = 2;
+
+        static SoundPlayer[] Set(double seconds, double pitch, double part) { return Array.ConvertAll(Loud, l => Make(seconds, pitch, l * part, 1)); }
 
         public static void Down() { Play(down); }
         public static void Up() { Play(up); }
         public static void Tick() { Play(tick); }
 
-        static void Play(SoundPlayer sound)
+        static void Play(SoundPlayer[] sounds)
         {
             if (!On) return;
-            try { sound.Play(); }
+            try { sounds[Math.Max(1, Math.Min(3, Level)) - 1].Play(); }
             catch (Exception) { On = false; }       // no sound device: stay silent
         }
 

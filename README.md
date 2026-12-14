@@ -187,8 +187,8 @@ On the radio itself: turn the knob for volume and press it to mute. `VIS` shows 
 hold it for another style of the same one (for example whales instead of dolphins). `EQ` opens the
 equalizer, hold it for the next preset.
 
-Press `MENU` or `Tab` for the menu on the display. Turn the knob, use the mouse wheel, the arrow keys or simply the mouse;
-press the knob, `Enter` or click to choose, `MENU` or `Esc` to go back. A right-click on the radio opens the same entries as a quick menu. The interface
+Press `MENU` or `Tab` for the menu on the display. Use the mouse wheel, the arrow keys or simply the mouse;
+`Enter` or click to choose, right-click, the key *Back* below the display, `MENU` or `Esc` to go back. The wheel scrolls what is on the display; over the knob and the housing it is always the volume. A right-click on the housing opens the same entries as a quick menu. The interface
 follows the language of Windows (German or English); change it under System, *Language / Sprache*. If something goes wrong, PEAK writes it to `crash.txt` next to the program; the file stays on your PC.
 
 ## Your own music
