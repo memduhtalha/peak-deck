@@ -53,11 +53,11 @@ Eine Installation gibt es nicht. Windows 10 (ab 2004) oder Windows 11. Weil das 
 | Bereich | Was drin ist |
 |---|---|
 | **Player** | Apple Music, Spotify und alles, was Windows kennt: Warteliste, Suche, zuletzt gespielt |
-| **Radio** | Tausende Sender, keine Lücken bei schwacher Verbindung, Zeitmaschine für 30 Minuten zurück |
+| **Radio** | Tausende Sender, sechs Sendertasten, keine Lücken bei schwacher Verbindung, Zeitmaschine für 30 Minuten zurück |
 | **Eigene Musik** | Ordner und Playlists, Equalizer, gleiche Lautstärke, weiche Übergänge |
 | **Display** | Visualisierungen, Landschaften, Städte und Filme; 28 Farben |
 | **Design** | 16 Gehäuse, Mini-Modus, auf Wunsch immer im Vordergrund |
-| **Alltag** | Sleep-Timer, Wecker, Hörverlauf und Charts |
+| **Alltag** | Songs mit dem Herz merken, Sleep-Timer, Wecker, Hörverlauf und Charts |
 | **Sprache** | Deutsch und Englisch, folgt Windows |
 
 Alles im Einzelnen steht in der [Anleitung](docs/MANUAL.de.md).
