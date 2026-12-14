@@ -50,7 +50,7 @@ namespace RetroDeck
             seenAt = t;
             bool before = unseen;
             unseen = !demo && !ringing && closingAt < 0 && t - bootAt > Oel.IntroLength && !IsMouseOver && !moving && !remote.Connected
-                && (locked || screenOff || WindowState == WindowState.Minimized || Covered());
+                && (locked || screenOff || !IsVisible || WindowState == WindowState.Minimized || Covered());
             if (before && !unseen) Hurry();
         }
 

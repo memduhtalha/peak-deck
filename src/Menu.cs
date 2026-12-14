@@ -337,6 +337,7 @@ namespace RetroDeck
             menu.Items.Add(Item("Alarm clock|Wecker", InAlarm(), ToggleAlarmScreen));
             menu.Items.Add(SleepMenu());
             menu.Items.Add(LikedMenu());
+            menu.Items.Add(Item("Your week|Deine Woche", false, ShowWeek));
             menu.Items.Add(Item("Recently played|Zuletzt gespielt", false, ToggleLibrary));
             menu.Items.Add(Item("Look back: charts|Rückblick: deine Charts", false, () => ToggleReview(-1)));
             menu.Items.Add(Item("Connect a phone|Handy verbinden", InPhone(), TogglePhone));
@@ -465,6 +466,7 @@ namespace RetroDeck
             for (int i = 0; i < 4; i++) { int n = i; clicks.Items.Add(Pick(loud[n], (settings.Click ? settings.ClickLevel : 0) == n, () => { Clicks.On = settings.Click = n > 0; if (n > 0) Clicks.Level = settings.ClickLevel = n; Clicks.Down(); })); }
             habits.Items.Add(clicks);
             menu.Items.Add(habits);
+            menu.Items.Add(OutsideMenu());
             var phone = Item("Phone as remote control|Handy als Fernbedienung", false, null);
             phone.Items.Add(Item("Connect a phone (F2)|Handy verbinden (F2)", InPhone(), TogglePhone));
             phone.Items.Add(Flip("Allow phones|Handys erlauben", settings.Remote, () => SetRemote(!settings.Remote)));
@@ -480,6 +482,7 @@ namespace RetroDeck
             rate.Items.Add(Flip("Show the frame rate|Bildrate anzeigen", showFps, () => showFps = !showFps));
             menu.Items.Add(Item("Help: all keys (F1)|Hilfe: alle Tasten (F1)", InHelp(), ToggleHelp));
             menu.Items.Add(Item("What would you like to hear?|Was möchtest du hören?", InWelcome(), ShowWelcome));
+            menu.Items.Add(Item("Report a problem (GitHub)|Problem melden (GitHub)", false, ReportProblem));
             menu.Items.Add(new Separator());
             var updates = Item("Updates", false, null);
             if (installed != null) updates.Items.Add(Item(T("Restart with |Neu starten mit ") + installed, false, () => { restartWanted = true; PowerOff(); }));

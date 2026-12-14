@@ -49,6 +49,7 @@ namespace RetroDeck
         {
             var now = DateTime.UtcNow;
             WatchMemory(now);
+            WatchRescue();
             if (!playing || winding) return;
             WatchTuning(now);
             if (!playing) return;

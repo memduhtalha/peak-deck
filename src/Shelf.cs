@@ -2,7 +2,6 @@
 // remembers the song that plays. The remembered songs are in liked.txt beside the program.
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -93,7 +92,7 @@ namespace RetroDeck
         // Only now does anything leave the PC: artist and title, to the page that was picked.
         static void SearchOn(string page, Liked song)
         {
-            try { Process.Start(page + Uri.EscapeDataString((song.Artist + " " + song.Title).Trim())); }
+            try { Launch(page + Uri.EscapeDataString((song.Artist + " " + song.Title).Trim())); }
             catch (System.ComponentModel.Win32Exception) { }
         }
 

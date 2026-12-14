@@ -70,6 +70,11 @@ Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle eine
 - `F` merkt einen Sender (oder `LIST` halten), die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast. Bei den Favoriten stehen die oben, die du am meisten hörst.
 - **Sendertasten 1-6** unter dem Display wie im Autoradio: Klick schaltet um, Halten legt den laufenden Sender darauf. Tasten: `Strg`+`1`-`6`, speichern mit `Strg`+`Umschalt`+`1`-`6`. Auch unter *Radio* ▸ *Sendertasten*.
 - Das **Herz** unter dem Display merkt den laufenden Song. Die Liste steht unter *Musik* ▸ *Gemerkte Songs*; von dort öffnest du ihn in Apple Music, Spotify oder YouTube. Sie bleibt in `liked.txt` auf deinem PC.
+- **Antwortet ein Sender nicht**, sucht PEAK denselben Sender unter anderer Adresse. Spielt er dort, merken sich Favoriten und Sendertasten die neue Adresse.
+- **Neben der Uhr** sitzt das PEAK-Symbol: Klick zeigt oder versteckt das Radio, Rechtsklick bringt Pause, Weiter, Song merken und deine Sender. Unter *System* ▸ *Neben der Uhr und Tasten* kann Minimieren PEAK dorthin verschwinden lassen.
+- **Tasten, die überall gehen** (auch wenn ein anderes Programm vorne ist): `Strg`+`Alt`+`Umschalt` und `Leertaste` (Pause), `Links`/`Rechts` (zurück/weiter), `M` (Song merken), `P` (PEAK zeigen/verstecken). Abschaltbar am selben Ort.
+- **Deine Woche:** einmal pro Woche zeigt PEAK kurz die letzten sieben Tage, wenn du mindestens eine halbe Stunde gehört hast. Jederzeit im Schnellzugriff.
+- **Problem melden** unter *System* öffnet ein neues Ticket auf GitHub (GitHub-Konto nötig). Eingetragen sind nur PEAK- und Windows-Version; gesendet wird erst, wenn du dort auf den Knopf drückst.
 - Im Menü gibt es Sender nach Land und Musikrichtung.
 
 PEAK holt die Sender selbst und hält einige Sekunden Programm als Reserve, bis zu einer halben

@@ -191,7 +191,10 @@ namespace RetroDeck
             var songs = list.Where(h => h.Counts).ToList();
             p.Line = songs.Count + T(songs.Count == 1 ? " SONG" : " SONGS");
             var star = diary.Chart(1, reviewPeriod, null, 1); var place = diary.Chart(2, reviewPeriod, null, 1);
-            p.Best = star.Count > 0 ? T("MOST OFTEN: |AM MEISTEN: ") + star[0].Title : place.Count > 0 ? T("MOST OFTEN: |AM MEISTEN: ") + T(place[0].Title) : "";
+            var top = reviewPeriod == 1 ? diary.Chart(0, reviewPeriod, null, 1) : null;
+            bool other = (int)(clock.Elapsed.TotalSeconds / 5) % 2 == 1;            // the week names both in turn
+            if (top != null && top.Count > 0 && place.Count > 0) p.Best = other ? "TOP " + T("STATION|SENDER") + ": " + T(place[0].Title) : "TOP SONG: " + top[0].Title;
+            else p.Best = star.Count > 0 ? T("MOST OFTEN: |AM MEISTEN: ") + star[0].Title : place.Count > 0 ? T("MOST OFTEN: |AM MEISTEN: ") + T(place[0].Title) : "";
             if (total < 30) p.Columns = null;
         }
 

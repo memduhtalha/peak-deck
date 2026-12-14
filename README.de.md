@@ -57,7 +57,7 @@ Eine Installation gibt es nicht. Windows 10 (ab 2004) oder Windows 11. Weil das 
 | **Eigene Musik** | Ordner und Playlists, Equalizer, gleiche Lautstärke, weiche Übergänge |
 | **Display** | Visualisierungen, Landschaften, Städte und Filme; 28 Farben |
 | **Design** | 16 Gehäuse, Mini-Modus, auf Wunsch immer im Vordergrund |
-| **Alltag** | Songs mit dem Herz merken, Sleep-Timer, Wecker, Hörverlauf und Charts |
+| **Alltag** | Symbol neben der Uhr, Tasten die überall gehen, deine Woche, Songs mit dem Herz merken, Sleep-Timer, Wecker, Hörverlauf und Charts |
 | **Sprache** | Deutsch und Englisch, folgt Windows |
 
 Alles im Einzelnen steht in der [Anleitung](docs/MANUAL.de.md).

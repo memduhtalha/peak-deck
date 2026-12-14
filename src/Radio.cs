@@ -138,6 +138,7 @@ namespace RetroDeck
             else { before = null; Leave(); }
             bool other = Station == null || Station.Url != station.Url;
             Station = station;
+            tunes++;
             playing = true; held = winding = false; behind = 0; failed = false; quiet = true; heard = false; attempts = 0; detour = null; plain = false;
             if (other) { icon = null; iconId--; }
             if (feed != null) { feed.Close(); feed = null; }        // from the list or after a long pause: always live
@@ -168,11 +169,13 @@ namespace RetroDeck
             if (feed != null) { feed.Close(); feed = null; }
             sound.Stop();
             ShowOutside();
+            Rescue(Station);
         }
 
         // Ends the connection. Pause is Hold, see TimeMachine.cs.
         public void Stop()
         {
+            tunes++;
             playing = held = winding = false; behind = 0;
             Interlocked.Increment(ref turn);
             before = null;

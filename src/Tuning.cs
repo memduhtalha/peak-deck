@@ -26,11 +26,13 @@ namespace RetroDeck
         void GiveUp()
         {
             var back = before;
+            var silent = Station;
             Message = "NO ANSWER, GOING BACK|KEINE ANTWORT, ZURÜCK";
             Play(back);
             returning = true;
             before = null;                      // if that fails too, there is nothing to go back to
             Save();
+            Rescue(silent);
         }
 
         // 0 = at the old station, 1 = at the new one, -1 = nothing to show.
