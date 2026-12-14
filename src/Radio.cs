@@ -218,9 +218,28 @@ namespace RetroDeck
         }
 
         // Most stations write the title between the sound data when asked to ("icy"). A short second
-        // connection reads one such note; the player itself does not hand it out.
+        // connection reads one such note; the player itself does not hand it out. Some servers with a
+        // port of their own say it on a page instead.
         // null = this station never tells
         static string ReadSong(Station s)
+        {
+            string title = ReadNote(s);
+            return string.IsNullOrEmpty(title) ? ReadServer(s) ?? title : title;
+        }
+
+        static string ReadServer(Station s)
+        {
+            Uri u;
+            if (!Uri.TryCreate(s.Url, UriKind.Absolute, out u) || u.IsDefaultPort) return null;
+            try
+            {
+                string text = Letters(Fetch(u.GetLeftPart(UriPartial.Authority) + "/currentsong?sid=1", 400, 4000), s.Code).Trim();
+                return text.Length == 0 || text.Contains("<") || text.Contains("\n") ? null : Clean(text);
+            }
+            catch (Exception) { return null; }          // another kind of server
+        }
+
+        static string ReadNote(Station s)
         {
             var request = Request(s.Url, 6000);
             request.Headers["Icy-MetaData"] = "1";
@@ -267,6 +286,7 @@ namespace RetroDeck
         {
             title = WebUtility.HtmlDecode(title).Replace('_', ' ').Trim(' ', '-', '\t', '\r', '\n');
             if (!title.Any(char.IsLetterOrDigit)) return "";          // "***" between two songs
+            if (Regex.IsMatch(title, @"^(https?://|www\.)\S+$", RegexOptions.IgnoreCase)) return "";          // only the address of the station
             return title.Length > 120 ? title.Substring(0, 120) : title;
         }
 

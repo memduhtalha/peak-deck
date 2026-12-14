@@ -236,6 +236,8 @@ namespace RetroDeck
             int comma = last == null ? -1 : last.IndexOf(',');
             if (comma < 0) return null;
             string title = last.Substring(comma + 1);
+            int web = title.IndexOf(",http", StringComparison.OrdinalIgnoreCase);      // some add the picture here
+            if (web >= 0) title = title.Substring(0, web);
             if (title.Trim().Length == 0) return null;
             // letters that were turned into UTF-8 twice
             if (title.IndexOf('Ã') >= 0 || title.IndexOf('Ä') >= 0 || title.IndexOf('Å') >= 0)
