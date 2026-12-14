@@ -268,10 +268,12 @@ namespace RetroDeck
 
         void SearchApp(bool apple, string words)
         {
-            words = Uri.EscapeDataString(words.Trim());
+            string plain = words.Trim();
+            words = Uri.EscapeDataString(plain);
             string missing = apple ? T("APPLE MUSIC IS MISSING|APPLE MUSIC FEHLT") : T("NO MUSIC APP FOUND|KEINE MUSIK-APP GEFUNDEN");
             if (!Opens(apple ? "music" : "spotify")) { Say(missing); return; }          // Windows would ask what to do
-            try { Launch(apple ? "music://music.apple.com/search?term=" + words : "spotify:search:" + words); Say(apple ? "APPLE MUSIC" : "SPOTIFY"); }
+            if (apple) { Say("APPLE MUSIC"); library.ShowInApple(plain, () => Tell(T("APPLE MUSIC DOES NOT ANSWER|APPLE MUSIC ANTWORTET NICHT"))); return; }
+            try { Launch("spotify:search:" + words); Say("SPOTIFY"); }
             catch (System.ComponentModel.Win32Exception) { Say(missing); }
         }
 

@@ -96,7 +96,7 @@ namespace RetroDeck
                 var song = one;
                 string name = (song.Artist.Length > 0 ? song.Artist + " - " : "") + song.Title;
                 var item = Item(name.Replace('|', ' ').Replace("_", "__"), false, null);
-                item.Items.Add(Item("Open in Apple Music|In Apple Music öffnen", false, () => SearchOn("https://music.apple.com/search?term=", song)));
+                item.Items.Add(Item("Open in Apple Music|In Apple Music öffnen", false, () => { if (Opens("music")) SearchApp(true, song.Title + " " + song.Artist); else SearchOn("https://music.apple.com/search?term=", song); }));
                 item.Items.Add(Item("Open in Spotify|In Spotify öffnen", false, () => SearchOn("https://open.spotify.com/search/", song)));
                 item.Items.Add(Item("Search on YouTube|Auf YouTube suchen", false, () => SearchOn("https://www.youtube.com/results?search_query=", song)));
                 item.Items.Add(Item("Remove from the list|Aus der Liste entfernen", false, () => { Likes.Remove(song); SaveLikes(); Say(T("SONG FORGOTTEN|SONG ENTFERNT")); }));

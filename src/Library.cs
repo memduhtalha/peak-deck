@@ -55,6 +55,48 @@ namespace RetroDeck
             searchRequested = true;
         }
 
+        // The app for Windows opens its "music:" links but does not search for what they say. So the words are
+        // typed into its own search box, and the app comes to the front, because one wants to see it.
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, int flags, IntPtr extra);
+
+        public void ShowInApple(string words, Action failed)
+        {
+            var work = new Thread(() => {
+                try { if (TypeIntoApple(words)) return; }
+                catch (Exception ex) { Error = ex.GetBaseException().Message; }
+                failed();
+            });
+            work.IsBackground = true;
+            work.Start();
+        }
+
+        static bool TypeIntoApple(string words)
+        {
+            var handle = WindowOf("AppleMusic");
+            bool fresh = handle == IntPtr.Zero;
+            if (fresh)
+            {
+                Process.Start("music:");
+                if (!Wait(() => WindowOf("AppleMusic") != IntPtr.Zero, 15000)) return false;
+                handle = WindowOf("AppleMusic");
+            }
+            if (IsIconic(handle)) ShowWindow(handle, 9);
+            SetForegroundWindow(handle);
+            AutomationElement box = null;
+            if (!Wait(() => (box = AppleSearchBox(AutomationElement.FromHandle(handle))) != null, fresh ? 15000 : 4000)) return false;
+            box.SetFocus();
+            ((ValuePattern)box.GetCurrentPattern(ValuePattern.Pattern)).SetValue(words);
+            Wait(() => ById(AutomationElement.FromHandle(handle), "SuggestionsList") != null, 2500);
+            Thread.Sleep(300);
+            // Enter shows the whole result page; never into another window
+            if (GetForegroundWindow() == handle) { keybd_event(0x0D, 0, 0, IntPtr.Zero); keybd_event(0x0D, 0, 2, IntPtr.Zero); }
+            return true;
+        }
+
         public void Play(LibraryEntry entry, bool shuffle) { startShuffle = shuffle; startEntry = entry; }
 
         void Run()
