@@ -15,7 +15,7 @@ namespace RetroDeck
     public class Station
     {
         public string Id = "", Name = "", Url = "", Icon = "", Country = "", Code = "";
-        public int Bitrate;
+        public int Bitrate, Clicks;           // Clicks: how often it was tuned lately; only for the order of a list
         public bool Hls;
 
         // one line of stations.txt
@@ -299,8 +299,10 @@ namespace RetroDeck
                 if (query == null) Add(state, Favorites, true);
                 try
                 {
+                    var found = new List<Station>();
                     foreach (var part in query == null ? new[] { place.StartsWith("tag:") ? "tag=" + Uri.EscapeDataString(place.Substring(4)) : "countrycode=" + place } : Filters(query))
-                        Add(state, Ask(part), false);
+                        found.AddRange(Ask(part));
+                    Add(state, found.OrderByDescending(s => s.Clicks), false);      // the most popular first, by name and by genre together
                 }
                 catch (Exception) { state.Status = "NO CONNECTION|KEINE VERBINDUNG"; }
                 if (mine == search) List = state;
@@ -378,6 +380,7 @@ namespace RetroDeck
                 Func<string, string> text = key => { object v; return d.TryGetValue(key, out v) && v != null ? Regex.Replace(Convert.ToString(v, CultureInfo.InvariantCulture), @"\s+", " ").Trim() : ""; };
                 var s = new Station { Id = text("stationuuid"), Name = text("name"), Url = text("url_resolved"), Icon = text("favicon"), Code = text("countrycode"), Hls = text("hls") == "1" };
                 int.TryParse(text("bitrate"), out s.Bitrate);
+                int.TryParse(text("clickcount"), out s.Clicks);
                 s.Country = s.Code.Length == 2 ? PlaceName(s.Code) : text("country");
                 string codec = text("codec").ToUpperInvariant();
                 if (s.Name.Length == 0 || !IsWeb(s.Url) || codec.Contains("OGG") || codec.Contains("OPUS")) continue;      // Windows has no player for these

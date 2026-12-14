@@ -185,7 +185,9 @@ namespace RetroDeck
         // KRAL shows the song on its own page; the stream itself says nothing.
         public static int KralNumber(string url)
         {
-            return url.IndexOf("radyotvonline.", StringComparison.OrdinalIgnoreCase) < 0 ? 0 : url.IndexOf("/kralfm/", StringComparison.OrdinalIgnoreCase) > 0 ? 112 : url.IndexOf("/kralpop/", StringComparison.OrdinalIgnoreCase) > 0 ? 113 : 0;
+            // the directory knows them under ".../kralpop/playlist.m3u8" and under ".../smil:kralpop.smil/playlist.m3u8"
+            var m = url.IndexOf("radyotvonline.", StringComparison.OrdinalIgnoreCase) < 0 ? null : Regex.Match(url, "[/:](kralfm|kralpop)([/.])", RegexOptions.IgnoreCase);
+            return m == null || !m.Success ? 0 : m.Groups[1].Value.ToLowerInvariant() == "kralfm" ? 112 : 113;
         }
 
         static string ReadKral(int number, out string cover)
