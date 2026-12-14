@@ -12,10 +12,9 @@ settings.ini
 crash.txt
 # scratch
 *.tmp
-# design drafts, only the logo used in the README is published
+# design drafts stay on the PC
 docs/design/
-docs/logos/*
-!docs/logos/peak-silver-1.png
+docs/logos/
 # your radio stations
 stations.txt
 # your music list and playlists

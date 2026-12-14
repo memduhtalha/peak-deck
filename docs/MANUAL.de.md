@@ -1,0 +1,185 @@
+# PEAK Anleitung
+
+[Zurück zur Startseite](../README.de.md) · [English](MANUAL.md)
+
+## Bedienung
+
+Du brauchst keine Tasten auswendig zu lernen. `Tab` (oder `MENU`) öffnet das Menü, und der Stern ganz links, der *Schnellzugriff*, führt zu Liedtext, Sendersuche, Weltreise, Wetter, Klang, Wecker, Verlauf und Handy. `DISP` wechselt zwischen Info, Film, Liedtext und Uhr.
+
+Von den Buchstaben wirken nur `L` (Liste), `Y` (Liedtext), `D` (Anzeige), `F` (Sender merken), `K` (Mini-Modus) und `M` (stumm), damit ein falscher Griff nichts verstellt. Wer alle Buchstaben und Ziffern aus dieser Tabelle nutzen möchte, schaltet sie unter System ▸ Verhalten ▸ *Alle Buchstaben als Tasten* ein.
+
+| Taste | Funktion |
+|---|---|
+| `1`-`9` | Visualisierung (nochmal drücken: Vollbild); `9` sind die Städte, `0` die PEAK-Filme |
+| `J` | Landschaften; `V` wechselt zur nächsten |
+| `V` | Nächster Stil |
+| `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
+| `←`, `→` oder die Skip-Tasten halten | Zurück- und vorspulen (wird schneller) |
+| `↑`, `↓`, Mausrad | Lautstärke |
+| `M`, `S` | Musik stumm, Player, eigene Musik oder Radio wechseln |
+| `L`, `P` | Warteliste, Suche und zuletzt gespielt |
+| `O` | Eigene Musik: Ordner öffnen |
+| `X`, `R` | Zufall, Wiederholen (auch die zwei kleinen Tasten neben Zurück und Weiter) |
+| `E` | Equalizer; zweimal: die Klang-Seite |
+| `F4` | Das Wetter |
+| `F6` | Weltreise |
+| `F5` | Den laufenden Song in Apple Music suchen, auch aus dem Radio |
+| `Z`, `W` | Sleep-Timer, Wecker stellen |
+| `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
+| `Q`, `Rücktaste` | Radio: diesen Song von vorn, zurück zu Live |
+| `Umschalt` + `←`, `→` | 10 Sekunden zurück oder vor |
+| `Tab` | Menü auf dem Display |
+| `Strg+Z` | Letzte Änderung am Aussehen rückgängig machen |
+| `F1` | Hilfe auf dem Display: alle Tasten |
+| `F2` | Handy verbinden (`Enter` = fertig, `Entf` = aus) |
+| `Y` | Liedtext (`Hoch`/`Runter`, `Enter` = hinspringen, `,` `.` = später, früher) |
+| `U` | Rückblick: Verlauf, Charts, Bilanz (Pfeile = Seite, `Tab` = Zeitraum) |
+| `D`, `C` | Anzeigemodus, Farbe |
+| `I` | Songtitel in den Animationen: alle 20 (Standard), 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
+| `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PEAK) |
+| `+`, `-`, unten rechts ziehen | Fenstergröße |
+| `K` oder Doppelklick | Mini-Modus ein und aus (Größe dort mit `+`, `-` oder `Strg` + Mausrad) |
+| `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
+| `Esc` zweimal | Ausschalten (noch einmal: End-Animation überspringen) |
+
+Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VIS` zeigt die nächste
+Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` öffnet
+den Equalizer, gehalten wechselt es die Voreinstellung.
+
+Mit `MENU` oder `Tab` öffnest du das Menü auf dem Display. Blättern mit Mausrad, Pfeiltasten oder Maus,
+auswählen mit `Enter` oder Klick, zurück mit Rechtsklick, der Taste *Zurück* unter dem Display, `MENU` oder `Esc`. Das Mausrad blättert in dem, was auf dem Display steht; über dem Knopf und dem Gehäuse ist es immer die Lautstärke. Ein Rechtsklick auf das Gehäuse zeigt dieselben Punkte als Schnellmenü.
+Die Sprache richtet sich nach Windows (Deutsch oder Englisch), ändern kannst du sie unter System, *Language / Sprache*. Geht etwas schief, schreibt PEAK es in `crash.txt` neben dem Programm; die Datei bleibt auf deinem PC.
+
+## Eigene Musik
+
+Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle einen Ordner.
+
+- Spielt MP3, M4A, FLAC, WAV, WMA, OGG und Opus, mit Titel und Cover aus den Dateien.
+- `LIST` zeigt die Songs, `SEARCH` findet einen, `Entf` nimmt ihn aus der Liste (die Datei bleibt).
+- Die kleinen Tasten links und rechts neben Zurück und Weiter (oder `X` und `R`) sind Zufall und
+  Wiederholen. Sie leuchten, solange sie an sind; Wiederholen wechselt von allen Songs zu diesem Song zu aus.
+- Läuft deine Musik schon, kommen abgelegte Songs ans Ende der Liste. *Eigene Musik > Playlists* speichert die Liste (`.m3u8`).
+- PEAK merkt sich Liste, Song und Stelle.
+
+## Internetradio
+
+`SRC` drücken, bis im Display RADIO steht, oder im Menü *Radio* wählen. Deine Musik pausiert solange.
+
+- `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
+  `kral`, `jazz`, `türkei rock`.
+- `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast.
+- Im Menü gibt es Sender nach Land und Musikrichtung.
+
+PEAK holt die Sender selbst und hält einige Sekunden Programm als Reserve, bis zu einer halben
+Minute, wenn der Sender es hergibt. Bricht die Verbindung ab, verbindet es sofort neu und spielt genau
+an der Stelle weiter. Dauert das länger, als die Reserve reicht, verbindet sich PEAK von selbst neu und versucht es, bis der Sender wieder da ist.
+
+**Senderwechsel.** Der alte Sender spielt, bis vom neuen der erste Ton kommt, dann gehen beide ineinander über. Das
+Display erzählt dabei eine von sechs kurzen Geschichten aus den Bergen: zwei Bergsteiger im Schneesturm, den Adlerflug,
+den Gipfelfunk von Lampe zu Lampe, eine Fahrt mit der Seilbahn, die Fahrt durch den Bergtunnel oder das Frequenzband,
+dessen stärkster Sender ein echter Gipfel ist. Jede Fahrt dauert so lange, wie der Sender braucht, und am Ende steht der
+neue Name in der Schrift des Logos da. Sie wechseln sich ab, oder du wählst eine unter *Radio* ▸ *Senderwechsel*. Antwortet der neue Sender zehn Sekunden lang nicht, bleibt PEAK beim alten.
+
+**Zeitmaschine.** PEAK behält die letzten 30 Minuten des Senders im Arbeitsspeicher, ab dem Moment, in dem du ihn einschaltest.
+
+- `Leertaste` hält das Programm an, später geht es genau dort weiter.
+- `←` oder die Zurück-Taste halten spult zurück, `→` spult vor. Auf dem Display läuft dabei eine Kassette und zeigt, wie
+  weit du zurück bist und wie spät es da war. Ein Klick auf den Balken unten springt direkt an eine Stelle.
+- `Q` spielt den Song von vorn, wenn der Sender seine Titel mitschickt und du beim Anfang schon dabei warst.
+- `Rücktaste` oder ein Klick auf *LIVE* bringt dich zurück ins laufende Programm.
+
+In der Pause lädt PEAK weiter, bis der Speicher voll ist. Beim Senderwechsel und beim Ausschalten wird alles verworfen,
+auf die Festplatte kommt nichts. Bei einigen wenigen Sendern, die nur Windows selbst abspielen kann, geht das Spulen nicht.
+
+**Welcher Song ist das?** PEAK zeigt den Titel, wenn der Sender ihn mitschickt. Bei KRAL FM und
+KRAL POP fragt es die Webseite des Senders. Manche Sender
+verraten ihre Songs gar nicht, dort steht der Name des Senders.
+
+Viele türkische Sender schicken ihre Titel ohne türkische Buchstaben. PEAK holt dann die richtige
+Schreibweise (und das Cover) aus der öffentlichen Musiksuche von Apple; gesendet werden nur Interpret und Titel.
+
+Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). Die Küsten der Weltkugel kommen von [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei). PEAK
+schickt dorthin deinen Suchtext und den gewählten Sender und verbindet sich direkt mit dem Sender, den du hörst.
+
+## Equalizer
+
+`EQ` oder `E` zeigt zehn Regler von 32 Hz bis 16 kHz. Du stellst sie mit der Maus, dem Mausrad oder den
+Pfeiltasten. Die Pfeile neben dem Namen (oder `Tab`) wechseln die Voreinstellung, `Enter` schaltet den Equalizer an und aus.
+
+Er wirkt bei eigener Musik und beim Internetradio. Apple Music und Spotify spielen in ihren eigenen
+Programmen, dort kann PEAK den Klang nicht verändern.
+
+## Sleep-Timer und Wecker
+
+**Sleep-Timer:** `Z` schaltet durch 15, 30, 45, 60, 90 und 120 Minuten und wieder aus. Die Uhr-Ansicht zeigt, wie lange
+es noch dauert. In den letzten 30 Sekunden wird die Musik leiser, dann pausiert sie und PEAK geht aus.
+Ist der Wecker an, bleibt stattdessen die Uhr gedimmt stehen. `Z` beim Leiserwerden gibt dir 15 Minuten mehr.
+
+**Wecker:** `W` drücken oder `DISP` halten. Die Uhrzeit tippst du ein (`0` `7` `3` `0`) oder stellst sie mit
+Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, Klang und Lautstärke stehen auch im Menü unter *Wecker*.
+
+- Wenn er klingelt: `Leertaste` = aus, `Z`, ein Klick aufs Display oder ein Druck auf den Drehknopf = 10 Minuten schlummern.
+- Die Musik wird in 30 Sekunden lauter. Antwortet der Sender nicht, kommt nach etwa 12 Sekunden der Weckton.
+- Ist Windows stummgeschaltet oder leiser als 25 %, stellt der Wecker es auf mindestens 25 %.
+- **PEAK muss laufen und der PC an oder im Standby sein.** Aus dem Standby weckt er den PC nur, wenn Windows es in den
+  Energieoptionen erlaubt (*Zeitgeber zur Aktivierung zulassen*). Einen heruntergefahrenen PC kann er nicht starten.
+
+## Alles, was PEAK kann
+
+- Titel, Interpret, Cover und Fortschritt von allem, was Windows als Wiedergabe meldet
+- Warteliste, Suche und zuletzt gespielt für Apple Music und Spotify
+- Drehknopf für die Lautstärke des Players
+- Visualisierungen, die nur den Player hören: zehn Spektrum-Stile, VU-Meter, Oszilloskop, Filme
+- Der Songname baut sich immer wieder neu auf, auf 13 Arten: aus Schnee, als Anzeigetafel, per Laser, gebracht vom Adler oder vom Bergsteiger ...
+- Anzeigen wechseln mit Auftritt: Lawine, Adlerflügel, Filmstreifen, ein Skifahrer schneidet das Bild durch ...
+- Mini-Modus (`K`): nur das Display in einem schmalen Rahmen, für eine Ecke des Bildschirms. Bleibt im Vordergrund, rastet am Rand ein, die Tasten erscheinen mit der Maus
+- Landschaften aus Musik (`J`): Alpen, Vulkan, Wüste, Sturmsee, Polarlicht, Palmenstrand, Wasserfälle, Mondbasis, Fuji, Gewitter, Drachenburg oder eine Rundreise durch alle
+- Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
+- PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
+- Sparsam: Schnelle Monitore bekommen jedes zweite Bild, und PEAK malt gar nicht, solange ein anderes Fenster es verdeckt, der PC gesperrt oder der Monitor aus ist
+- Eine Weltreise (`F6`): Die Weltkugel dreht sich, `Enter` hält sie irgendwo an und du hörst einen Radiosender von dort, dazu Uhrzeit und Wetter vor Ort. Mit `Links`/`Rechts` fliegst du zur nächsten Stadt, mit `Hoch`/`Runter` wählst du einen anderen Sender, mit `Esc` geht es zurück zu deiner Musik. 66 Städte, echte Tag- und Nachtseite
+- Das Wetter auf dem Display (`F4`): jetzt, die nächsten 24 Stunden und die Woche, gezeichnet und animiert. PEAK sagt bis zu eine Stunde vorher Bescheid, wenn Regen kommt, die Uhr zeigt die Temperatur, und regnet oder schneit es draußen, dann auch in den Landschaften und Städten. Wetterdaten von [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), kostenlos für nicht-kommerzielle Nutzung, ohne Konto; dorthin geht nur der Ort, den du eintippst
+- Besserer Klang für Radio und eigene Musik (zweimal `E`): alle Songs und Sender gleich laut (gemessen wie bei den Streamingdiensten, -14 LUFS, und für das nächste Mal gemerkt), Songs, die ineinander übergehen (2 bis 12 Sekunden), ein Bass, den auch kleine Lautsprecher spielen, und Raumklang: breit, Raum oder Kopfhörer. Eine Sicherung verhindert Verzerrungen. Spotify und Apple Music spielen selbst und werden nicht verändert
+- Dein Handy als Fernbedienung (`F2`): Code auf dem Display scannen, ohne App und ohne Konto. Es zeigt das Display live und hat Start, Weiter, Lautstärke, Spulen, Sendersuche, deine Songs, Liedtext und Sleep-Timer. Es geht nur im selben WLAN und nur mit dem geheimen Code; Windows fragt einmal, ob PEAK erreichbar sein darf (private Netzwerke wählen). Die Verbindung ist nicht verschlüsselt, also zu Hause benutzen und nicht im öffentlichen WLAN. Aus, bis du `F2` drückst; `Entf` auf dieser Seite schaltet es ab, im Menü gibt es einen neuen Code, der alle Handys aussperrt
+- Liedtexte zum Mitsingen (`Y`), Zeile für Zeile im Takt, aus einer `.lrc`-Datei neben deiner Musik oder vom kostenlosen Dienst [LRCLIB](https://lrclib.net). Aus, bis du zustimmst: Titel und Künstler werden dorthin geschickt, und nur solange der Text offen ist. `Hoch`/`Runter` und `Enter` springen zu einer Zeile; im Radio sagt `Enter`, welche Zeile gerade läuft; `,` und `.` verschieben den Text
+- Rückblick (`U`): was du gehört hast, deine eigenen Charts für Songs, Künstler und Sender mit Pfeilen wie in der Hitparade, und wie viele Stunden es waren. `Enter` spielt es noch einmal; ein Song, der gerade im Radio lief, kommt aus der Zeitmaschine zurück. Alles bleibt in `history.txt` auf deinem PC und lässt sich im Menü abschalten oder löschen
+- Ein richtiges Menü auf dem Display mit sieben Kategorien (Radio, Musik, Klang, Anzeige, Design, Zeit, System); Gehäuse und Farben siehst du schon beim Blättern
+- 16 Gehäuse (Menü: *Design*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic, Mitternachtsblau, Racing-Grün, Chamäleon-Lack, Kupfer, weißer und schwarzer Marmor, Leder, Damaststahl; bei Rauchchrom, Carbon und Damaststahl leuchten die Tasten in der Displayfarbe
+- Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
+- Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
+- Reißt die Verbindung ab, spielt das Radio ohne Lücke weiter
+- Weicher Senderwechsel: Der alte Sender läuft weiter, bis der neue zu hören ist, dann blendet PEAK über
+- Zeitmaschine fürs Radio: Live-Programm anhalten, bis zu 30 Minuten zurückspulen, mit einer Taste zurück zu Live
+- Türkische Songtitel mit den richtigen Buchstaben, auch wenn der Sender sie ohne schickt
+- Tasten für Zufall und Wiederholen: für eigene Musik und für Player, die es erlauben
+- Neun Start- und neun End-Animationen rund um Gipfel und Adler
+- Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
+- Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
+- Alles bewegt sich im Takt: Palmen, Laternen, Leuchtturm, Fische und Sterne
+- Der Songtitel kommt in den Animationen immer wieder ins Bild, jedes Mal mit einer anderen Bewegung
+- 28 Farben, fünf davon in Bewegung (Polarlicht, Regenbogen, Tanzfläche, langsamer Farbwechsel, Lava), dazu eine selbst gemischte, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
+- Aktualisiert sich selbst über GitHub-Releases
+
+## Updates
+
+Bei jedem Start fragt PEAK bei GitHub nach dem neuesten Release. Ist es neuer, wird es im
+Hintergrund heruntergeladen, gebaut und installiert; Einstellungen und Clips bleiben erhalten.
+Geht etwas schief, bleibt die alte Version, wie sie war. Die neue Version läuft ab dem nächsten
+Start (oder sofort über *Neu starten* im Menü).
+
+Abschalten lässt sich das im Menü mit *Updates automatisch installieren*, von Hand suchen mit
+*Nach Updates suchen*. In einem `git clone` meldet PEAK nur die neue Version; dort `git pull`
+benutzen.
+
+Ein Update führt den in diesem Repository veröffentlichten Code auf deinem Rechner aus.
+Installiere PEAK deshalb nur aus einer Quelle, der du vertraust.
+
+## Original-Animationen (optional)
+
+PEAK kann die `.lkd`-Animationen von [carozerra](https://github.com/youxufkhan/carozerra)
+abspielen. Das sind Original-Animationen eines Autoradios, sie sind **nicht Teil dieses Projekts**
+und nur für den privaten Gebrauch:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\Get-Clips.ps1
+```

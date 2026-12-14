@@ -1,309 +1,106 @@
-# PeakDeck
+<p align="center">
+  <img src="docs/img/banner.png" alt="PEAK, ein Retro-Autoradio für Windows" width="100%">
+</p>
 
-[English](README.md) | **Deutsch**
+<h3 align="center">Ein Retro-Autoradio für deinen Windows-Desktop.</h3>
 
-![peak](docs/logos/peak-silver-1.png)
+<p align="center">
+Es zeigt auf einem leuchtenden Punktmatrix-Display, was Apple Music, Spotify oder ein anderer Player spielt,<br>
+spielt Internetradio und deine eigene Musik und macht aus der Musik bewegte Bilder.
+</p>
 
-Ein Retro-Autoradio für den Windows-Desktop. Es zeigt auf einem leuchtenden Punktmatrix-Display,
-was Apple Music, Spotify oder ein anderer Player gerade spielt, mit lebendigen Visualisierungen
-und einem Lautstärkeregler.
+<p align="center">
+  <a href="https://github.com/memduhtalha/peak-deck/releases/latest"><img src="https://img.shields.io/github/v/release/memduhtalha/peak-deck?color=c8102e&label=Version" alt="Neueste Version"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2e3036" alt="Windows 10 | 11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-2e3036" alt="MIT"></a>
+</p>
 
-![Aktueller Titel](docs/screenshot-info.png)
+<p align="center">
+  <a href="#herunterladen"><b>Herunterladen</b></a> ·
+  <a href="#höhepunkte">Höhepunkte</a> ·
+  <a href="#galerie">Galerie</a> ·
+  <a href="docs/MANUAL.de.md">Anleitung</a> ·
+  <a href="README.md">English</a>
+</p>
 
-![Gehäuse in Rauchchrom](docs/screenshot-dark.png)
+## Herunterladen
 
-![Menü auf dem Display](docs/menu.gif)
+1. **PEAK-…-portable.zip** aus dem [neuesten Release](https://github.com/memduhtalha/peak-deck/releases/latest) laden.
+2. Die ZIP-Datei ganz entpacken.
+3. **PeakDeck.exe** starten.
 
-![Das Wetter](docs/weather.png)
+Eine Installation gibt es nicht. Windows 10 (ab 2004) oder Windows 11. Weil das Programm nicht signiert ist, fragt Windows beim ersten Start eventuell nach: *Weitere Informationen* ▸ *Trotzdem ausführen*.
 
-![Die Weltreise](docs/worldtrip.png)
+## Höhepunkte
 
-![Die Klang-Seite](docs/sound.png)
-
-![Das Handy als Fernbedienung](docs/phone.png)
-
-![Liedtexte zum Mitsingen](docs/lyrics.gif)
-
-![Verlauf und Charts](docs/charts.png)
-
-![Acht Gehäuse](docs/housings.png)
-
-![Acht weitere Gehäuse](docs/housings-2.png)
-
-![PEAK-Filme](docs/films.gif)
-
-![Landschaften](docs/landscapes.gif)
-
-![Equalizer](docs/screenshot-eq.png)
-
-![Wecker](docs/screenshot-alarm.png)
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/img/now-playing.png" alt="Läuft gerade"><br><b>Läuft gerade</b><br>Titel, Interpret, Cover und Fortschritt aus jedem Player, mit Drehknopf für seine Lautstärke.</td>
+    <td width="50%" valign="top"><img src="docs/img/visualizer.png" alt="Visualisierungen"><br><b>Visualisierungen</b><br>Spektrum, VU-Meter, Landschaften, Städte bei Nacht und kurze Filme im Takt der Musik.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/img/world-trip.png" alt="Weltreise"><br><b>Weltreise</b><br>Die Weltkugel drehen, irgendwo anhalten und einen Sender von dort hören.</td>
+    <td width="50%" valign="top"><img src="docs/img/weather.png" alt="Wetter"><br><b>Wetter</b><br>Jetzt, die nächsten 24 Stunden und die Woche, gezeichnet und animiert.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/img/phone.png" alt="Handy als Fernbedienung"><br><b>Handy als Fernbedienung</b><br>Code scannen und PEAK vom Handy aus steuern. Ohne App, ohne Konto.</td>
+    <td width="50%" valign="top"><img src="docs/img/lyrics.gif" alt="Mitsingen"><br><b>Mitsingen</b><br>Der Liedtext, Zeile für Zeile im Takt der Musik.</td>
+  </tr>
+</table>
 
 ## Funktionen
 
-- Titel, Interpret, Cover und Fortschritt von allem, was Windows als Wiedergabe meldet
-- Warteliste, Suche und zuletzt gespielt für Apple Music und Spotify
-- Drehknopf für die Lautstärke des Players
-- Visualisierungen, die nur den Player hören: zehn Spektrum-Stile, VU-Meter, Oszilloskop, Filme
-- Der Songname baut sich immer wieder neu auf, auf 13 Arten: aus Schnee, als Anzeigetafel, per Laser, gebracht vom Adler oder vom Bergsteiger ...
-- Anzeigen wechseln mit Auftritt: Lawine, Adlerflügel, Filmstreifen, ein Skifahrer schneidet das Bild durch ...
-- Mini-Modus (`K`): nur das Display in einem schmalen Rahmen, für eine Ecke des Bildschirms. Bleibt im Vordergrund, rastet am Rand ein, die Tasten erscheinen mit der Maus
-- Landschaften aus Musik (`J`): Alpen, Vulkan, Wüste, Sturmsee, Polarlicht, Palmenstrand, Wasserfälle, Mondbasis, Fuji, Gewitter, Drachenburg oder eine Rundreise durch alle
-- Städte bei Nacht: Istanbul, New York, Tokio, Paris, London, Berlin oder eine Weltreise durch alle
-- PEAK-Filme: vier kleine Geschichten rund um den Gipfel (Aufstieg mit Flagge, Abfahrt vor der Lawine, Adlerflug, Nachtfahrt über den Pass); sie beginnen auch von selbst, wenn drei Minuten keine Musik läuft (Menü: *Filme in Pausen*)
-- Sparsam: Schnelle Monitore bekommen jedes zweite Bild, und PEAK malt gar nicht, solange ein anderes Fenster es verdeckt, der PC gesperrt oder der Monitor aus ist
-- Eine Weltreise (`F6`): Die Weltkugel dreht sich, `Enter` hält sie irgendwo an und du hörst einen Radiosender von dort, dazu Uhrzeit und Wetter vor Ort. Mit `Links`/`Rechts` fliegst du zur nächsten Stadt, mit `Hoch`/`Runter` wählst du einen anderen Sender, mit `Esc` geht es zurück zu deiner Musik. 66 Städte, echte Tag- und Nachtseite
-- Das Wetter auf dem Display (`F4`): jetzt, die nächsten 24 Stunden und die Woche, gezeichnet und animiert. PEAK sagt bis zu eine Stunde vorher Bescheid, wenn Regen kommt, die Uhr zeigt die Temperatur, und regnet oder schneit es draußen, dann auch in den Landschaften und Städten. Wetterdaten von [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), kostenlos für nicht-kommerzielle Nutzung, ohne Konto; dorthin geht nur der Ort, den du eintippst
-- Besserer Klang für Radio und eigene Musik (zweimal `E`): alle Songs und Sender gleich laut (gemessen wie bei den Streamingdiensten, -14 LUFS, und für das nächste Mal gemerkt), Songs, die ineinander übergehen (2 bis 12 Sekunden), ein Bass, den auch kleine Lautsprecher spielen, und Raumklang: breit, Raum oder Kopfhörer. Eine Sicherung verhindert Verzerrungen. Spotify und Apple Music spielen selbst und werden nicht verändert
-- Dein Handy als Fernbedienung (`F2`): Code auf dem Display scannen, ohne App und ohne Konto. Es zeigt das Display live und hat Start, Weiter, Lautstärke, Spulen, Sendersuche, deine Songs, Liedtext und Sleep-Timer. Es geht nur im selben WLAN und nur mit dem geheimen Code; Windows fragt einmal, ob PEAK erreichbar sein darf (private Netzwerke wählen). Die Verbindung ist nicht verschlüsselt, also zu Hause benutzen und nicht im öffentlichen WLAN. Aus, bis du `F2` drückst; `Entf` auf dieser Seite schaltet es ab, im Menü gibt es einen neuen Code, der alle Handys aussperrt
-- Liedtexte zum Mitsingen (`Y`), Zeile für Zeile im Takt, aus einer `.lrc`-Datei neben deiner Musik oder vom kostenlosen Dienst [LRCLIB](https://lrclib.net). Aus, bis du zustimmst: Titel und Künstler werden dorthin geschickt, und nur solange der Text offen ist. `Hoch`/`Runter` und `Enter` springen zu einer Zeile; im Radio sagt `Enter`, welche Zeile gerade läuft; `,` und `.` verschieben den Text
-- Rückblick (`U`): was du gehört hast, deine eigenen Charts für Songs, Künstler und Sender mit Pfeilen wie in der Hitparade, und wie viele Stunden es waren. `Enter` spielt es noch einmal; ein Song, der gerade im Radio lief, kommt aus der Zeitmaschine zurück. Alles bleibt in `history.txt` auf deinem PC und lässt sich im Menü abschalten oder löschen
-- Ein richtiges Menü auf dem Display mit sieben Kategorien (Radio, Musik, Klang, Anzeige, Design, Zeit, System); Gehäuse und Farben siehst du schon beim Blättern
-- 16 Gehäuse (Menü: *Design*): Silber, Rauchchrom, Carbon, Walnussholz, gebürstetes Gold, Klavierlack, Perlmutt, Rot metallic, Mitternachtsblau, Racing-Grün, Chamäleon-Lack, Kupfer, weißer und schwarzer Marmor, Leder, Damaststahl; bei Rauchchrom, Carbon und Damaststahl leuchten die Tasten in der Displayfarbe
-- Spielt deine eigene Musik: Ordner, Dateien, Playlists, per Ziehen und Ablegen
-- Internetradio mit Suche und Favoriten, verbindet sich von selbst neu
-- Reißt die Verbindung ab, spielt das Radio ohne Lücke weiter
-- Weicher Senderwechsel: Der alte Sender läuft weiter, bis der neue zu hören ist, dann blendet PeakDeck über
-- Zeitmaschine fürs Radio: Live-Programm anhalten, bis zu 30 Minuten zurückspulen, mit einer Taste zurück zu Live
-- Türkische Songtitel mit den richtigen Buchstaben, auch wenn der Sender sie ohne schickt
-- Tasten für Zufall und Wiederholen: für eigene Musik und für Player, die es erlauben
-- Neun Start- und neun End-Animationen rund um Gipfel und Adler
-- Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
-- Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
-- Alles bewegt sich im Takt: Palmen, Laternen, Leuchtturm, Fische und Sterne
-- Der Songtitel kommt in den Animationen immer wieder ins Bild, jedes Mal mit einer anderen Bewegung
-- 28 Farben, fünf davon in Bewegung (Polarlicht, Regenbogen, Tanzfläche, langsamer Farbwechsel, Lava), dazu eine selbst gemischte, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
-- Aktualisiert sich selbst über GitHub-Releases
-
-## Bilder
-
-| VU-Meter | Oszilloskop |
+| | |
 |---|---|
-| ![VU-Meter](docs/screens/vu.png) | ![Oszilloskop](docs/screens/scope.png) |
+| **Player** | Apple Music, Spotify und alles, was Windows kennt: Warteliste, Suche, zuletzt gespielt |
+| **Radio** | Tausende Sender, keine Lücken bei schwacher Verbindung, Zeitmaschine für 30 Minuten zurück |
+| **Eigene Musik** | Ordner und Playlists, Equalizer, gleiche Lautstärke, weiche Übergänge |
+| **Display** | Visualisierungen, Landschaften, Städte und Filme; 28 Farben |
+| **Design** | 16 Gehäuse, Mini-Modus, auf Wunsch immer im Vordergrund |
+| **Alltag** | Sleep-Timer, Wecker, Hörverlauf und Charts |
+| **Sprache** | Deutsch und Englisch, folgt Windows |
 
-| Gipfel | Kreis |
-|---|---|
-| ![Gipfel](docs/screens/peak.png) | ![Kreis](docs/screens/ring.png) |
+Alles im Einzelnen steht in der [Anleitung](docs/MANUAL.de.md).
 
-| Istanbul | New York |
-|---|---|
-| ![Istanbul](docs/screens/istanbul.png) | ![New York](docs/screens/newyork.png) |
+## Galerie
 
-| Tokio | Paris |
-|---|---|
-| ![Tokio](docs/screens/tokyo.png) | ![Paris](docs/screens/paris.png) |
+Beim **Senderwechsel** läuft eine kurze Geschichte aus den Bergen, während der neue Sender lädt.
 
-| London | Berlin |
-|---|---|
-| ![London](docs/screens/london.png) | ![Berlin](docs/screens/berlin.png) |
+<p align="center"><img src="docs/img/station-change.gif" alt="Sechs Animationen beim Senderwechsel" width="100%"></p>
 
-| Highway | Skyline-Fahrt |
-|---|---|
-| ![Highway](docs/screens/highway.png) | ![Skyline-Fahrt](docs/screens/skyline.png) |
+<details>
+<summary><b>16 Gehäuse</b></summary>
+<br>
+<img src="docs/img/housings.png" alt="16 Gehäuse">
+</details>
 
-| Tunnel | Delfine |
-|---|---|
-| ![Tunnel](docs/screens/tunnel.png) | ![Delfine](docs/screens/dolphins.png) |
+<details>
+<summary><b>Visualisierungen, Städte und mehr</b></summary>
+<br>
+<img src="docs/img/visualizers.png" alt="Visualizers">
+</details>
 
-| Wale | Quallen |
-|---|---|
-| ![Wale](docs/screens/whales.png) | ![Quallen](docs/screens/jellyfish.png) |
+<details>
+<summary><b>Filme und Landschaften in Bewegung</b></summary>
+<br>
+<img src="docs/img/films.gif" alt="PEAK films">
+<img src="docs/img/landscapes.gif" alt="Landscapes">
+</details>
 
-| Fischschwarm | Hyperraum |
-|---|---|
-| ![Fischschwarm](docs/screens/fish.png) | ![Hyperraum](docs/screens/hyperspace.png) |
+## Datenschutz
 
-| Neon-Gitter | Schallplatte |
-|---|---|
-| ![Neon-Gitter](docs/screens/neongrid.png) | ![Schallplatte](docs/screens/vinyl.png) |
+Kein Konto, kein Tracking. PEAK geht nur für das ins Netz, was du benutzt: zum Senderverzeichnis [radio-browser.info](https://www.radio-browser.info) und zum Sender selbst, zu [Open-Meteo](https://open-meteo.com/) für das Wetter (CC BY 4.0), zu [LRCLIB](https://lrclib.net) für Liedtexte, wenn du zustimmst, zur öffentlichen Musiksuche von Apple für Cover und Schreibweisen und zu GitHub für Updates. Dein Verlauf bleibt auf deinem PC.
 
-| Kassette | CD |
-|---|---|
-| ![Kassette](docs/screens/cassette.png) | ![CD](docs/screens/cd.png) |
+## Selbst bauen
 
-| Cover | Uhr |
-|---|---|
-| ![Cover](docs/screens/cover.png) | ![Uhr](docs/screens/clock.png) |
-
-| Spektrum | Warteliste |
-|---|---|
-| ![Spektrum](docs/screens/spectrum.png) | ![Warteliste](docs/screenshot-queue.png) |
-
-| Alpen | Einschalten: Zündung |
-|---|---|
-| ![Alpen](docs/screens/alps.png) | ![Zündung](docs/screens/ignition.png) |
-
-| Einschalten: Gipfel | Ausschalten: Sonnenuntergang an der Hütte |
-|---|---|
-| ![Gipfel](docs/screens/start.png) | ![Sonnenuntergang an der Hütte](docs/screens/sunset.png) |
-
-## Installation
-
-Du brauchst Windows 10 (ab 2004) oder Windows 11. Sonst nichts: Gebaut wird das Programm mit dem
-C#-Compiler, der in Windows steckt.
-
-1. Beim [neuesten Release](https://github.com/memduhtalha/peak-deck/releases/latest) den Quellcode (ZIP) herunterladen und entpacken.
-2. `Start.bat` doppelklicken. Beim ersten Start wird `PeakDeck.exe` gebaut.
-
-## Bedienung
-
-Du brauchst keine Tasten auswendig zu lernen. `Tab` (oder `MENU`) öffnet das Menü, und der Stern ganz links, der *Schnellzugriff*, führt zu Liedtext, Sendersuche, Weltreise, Wetter, Klang, Wecker, Verlauf und Handy. `DISP` wechselt zwischen Info, Film, Liedtext und Uhr.
-
-Von den Buchstaben wirken nur `L` (Liste), `Y` (Liedtext), `D` (Anzeige), `F` (Sender merken), `K` (Mini-Modus) und `M` (stumm), damit ein falscher Griff nichts verstellt. Wer alle Buchstaben und Ziffern aus dieser Tabelle nutzen möchte, schaltet sie unter System ▸ Verhalten ▸ *Alle Buchstaben als Tasten* ein.
-
-| Taste | Funktion |
-|---|---|
-| `1`-`9` | Visualisierung (nochmal drücken: Vollbild); `9` sind die Städte, `0` die PEAK-Filme |
-| `J` | Landschaften; `V` wechselt zur nächsten |
-| `V` | Nächster Stil |
-| `Leertaste`, `←`, `→` | Play / Pause, voriger, nächster Titel |
-| `←`, `→` oder die Skip-Tasten halten | Zurück- und vorspulen (wird schneller) |
-| `↑`, `↓`, Mausrad | Lautstärke |
-| `M`, `S` | Musik stumm, Player, eigene Musik oder Radio wechseln |
-| `L`, `P` | Warteliste, Suche und zuletzt gespielt |
-| `O` | Eigene Musik: Ordner öffnen |
-| `X`, `R` | Zufall, Wiederholen (auch die zwei kleinen Tasten neben Zurück und Weiter) |
-| `E` | Equalizer; zweimal: die Klang-Seite |
-| `F4` | Das Wetter |
-| `F6` | Weltreise |
-| `F5` | Den laufenden Song in Apple Music suchen, auch aus dem Radio |
-| `Z`, `W` | Sleep-Timer, Wecker stellen |
-| `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
-| `Q`, `Rücktaste` | Radio: diesen Song von vorn, zurück zu Live |
-| `Umschalt` + `←`, `→` | 10 Sekunden zurück oder vor |
-| `Tab` | Menü auf dem Display |
-| `Strg+Z` | Letzte Änderung am Aussehen rückgängig machen |
-| `F1` | Hilfe auf dem Display: alle Tasten |
-| `F2` | Handy verbinden (`Enter` = fertig, `Entf` = aus) |
-| `Y` | Liedtext (`Hoch`/`Runter`, `Enter` = hinspringen, `,` `.` = später, früher) |
-| `U` | Rückblick: Verlauf, Charts, Bilanz (Pfeile = Seite, `Tab` = Zeitraum) |
-| `D`, `C` | Anzeigemodus, Farbe |
-| `I` | Songtitel in den Animationen: alle 20 (Standard), 45 oder 90 Sekunden, nur bei neuem Song, immer, nie |
-| `Pos1` | Standardanzeige: der Song mit Spektrum (damit startet PeakDeck) |
-| `+`, `-`, unten rechts ziehen | Fenstergröße |
-| `K` oder Doppelklick | Mini-Modus ein und aus (Größe dort mit `+`, `-` oder `Strg` + Mausrad) |
-| `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
-| `Esc` zweimal | Ausschalten (noch einmal: End-Animation überspringen) |
-
-Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VIS` zeigt die nächste
-Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` öffnet
-den Equalizer, gehalten wechselt es die Voreinstellung.
-
-Mit `MENU` oder `Tab` öffnest du das Menü auf dem Display. Blättern mit Mausrad, Pfeiltasten oder Maus,
-auswählen mit `Enter` oder Klick, zurück mit Rechtsklick, der Taste *Zurück* unter dem Display, `MENU` oder `Esc`. Das Mausrad blättert in dem, was auf dem Display steht; über dem Knopf und dem Gehäuse ist es immer die Lautstärke. Ein Rechtsklick auf das Gehäuse zeigt dieselben Punkte als Schnellmenü.
-Die Sprache richtet sich nach Windows (Deutsch oder Englisch), ändern kannst du sie unter System, *Language / Sprache*. Geht etwas schief, schreibt PEAK es in `crash.txt` neben dem Programm; die Datei bleibt auf deinem PC.
-
-## Eigene Musik
-
-Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle einen Ordner.
-
-- Spielt MP3, M4A, FLAC, WAV, WMA, OGG und Opus, mit Titel und Cover aus den Dateien.
-- `LIST` zeigt die Songs, `SEARCH` findet einen, `Entf` nimmt ihn aus der Liste (die Datei bleibt).
-- Die kleinen Tasten links und rechts neben Zurück und Weiter (oder `X` und `R`) sind Zufall und
-  Wiederholen. Sie leuchten, solange sie an sind; Wiederholen wechselt von allen Songs zu diesem Song zu aus.
-- Läuft deine Musik schon, kommen abgelegte Songs ans Ende der Liste. *Eigene Musik > Playlists* speichert die Liste (`.m3u8`).
-- PeakDeck merkt sich Liste, Song und Stelle.
-
-## Equalizer
-
-`EQ` oder `E` zeigt zehn Regler von 32 Hz bis 16 kHz. Du stellst sie mit der Maus, dem Mausrad oder den
-Pfeiltasten. Die Pfeile neben dem Namen (oder `Tab`) wechseln die Voreinstellung, `Enter` schaltet den Equalizer an und aus.
-
-Er wirkt bei eigener Musik und beim Internetradio. Apple Music und Spotify spielen in ihren eigenen
-Programmen, dort kann PeakDeck den Klang nicht verändern.
-
-## Sleep-Timer und Wecker
-
-**Sleep-Timer:** `Z` schaltet durch 15, 30, 45, 60, 90 und 120 Minuten und wieder aus. Die Uhr-Ansicht zeigt, wie lange
-es noch dauert. In den letzten 30 Sekunden wird die Musik leiser, dann pausiert sie und PeakDeck geht aus.
-Ist der Wecker an, bleibt stattdessen die Uhr gedimmt stehen. `Z` beim Leiserwerden gibt dir 15 Minuten mehr.
-
-**Wecker:** `W` drücken oder `DISP` halten. Die Uhrzeit tippst du ein (`0` `7` `3` `0`) oder stellst sie mit
-Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, Klang und Lautstärke stehen auch im Menü unter *Wecker*.
-
-- Wenn er klingelt: `Leertaste` = aus, `Z`, ein Klick aufs Display oder ein Druck auf den Drehknopf = 10 Minuten schlummern.
-- Die Musik wird in 30 Sekunden lauter. Antwortet der Sender nicht, kommt nach etwa 12 Sekunden der Weckton.
-- Ist Windows stummgeschaltet oder leiser als 25 %, stellt der Wecker es auf mindestens 25 %.
-- **PeakDeck muss laufen und der PC an oder im Standby sein.** Aus dem Standby weckt er den PC nur, wenn Windows es in den
-  Energieoptionen erlaubt (*Zeitgeber zur Aktivierung zulassen*). Einen heruntergefahrenen PC kann er nicht starten.
-
-## Internetradio
-
-`SRC` drücken, bis im Display RADIO steht, oder im Menü *Radio* wählen. Deine Musik pausiert solange.
-
-- `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
-  `kral`, `jazz`, `türkei rock`.
-- `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast.
-- Im Menü gibt es Sender nach Land und Musikrichtung.
-
-PeakDeck holt die Sender selbst und hält einige Sekunden Programm als Reserve, bis zu einer halben
-Minute, wenn der Sender es hergibt. Bricht die Verbindung ab, verbindet es sofort neu und spielt genau
-an der Stelle weiter. Dauert das länger, als die Reserve reicht, verbindet sich PeakDeck von selbst neu und versucht es, bis der Sender wieder da ist.
-
-**Senderwechsel.** Der alte Sender spielt, bis vom neuen der erste Ton kommt, dann gehen beide ineinander über. Das
-Display erzählt dabei eine von sechs kurzen Geschichten aus den Bergen: zwei Bergsteiger im Schneesturm, den Adlerflug,
-den Gipfelfunk von Lampe zu Lampe, eine Fahrt mit der Seilbahn, die Fahrt durch den Bergtunnel oder das Frequenzband,
-dessen stärkster Sender ein echter Gipfel ist. Jede Fahrt dauert so lange, wie der Sender braucht, und am Ende steht der
-neue Name in der Schrift des Logos da. Sie wechseln sich ab, oder du wählst eine unter *Radio* ▸ *Senderwechsel*. Antwortet der neue Sender zehn Sekunden lang nicht, bleibt PeakDeck beim alten.
-
-**Zeitmaschine.** PeakDeck behält die letzten 30 Minuten des Senders im Arbeitsspeicher, ab dem Moment, in dem du ihn einschaltest.
-
-- `Leertaste` hält das Programm an, später geht es genau dort weiter.
-- `←` oder die Zurück-Taste halten spult zurück, `→` spult vor. Auf dem Display läuft dabei eine Kassette und zeigt, wie
-  weit du zurück bist und wie spät es da war. Ein Klick auf den Balken unten springt direkt an eine Stelle.
-- `Q` spielt den Song von vorn, wenn der Sender seine Titel mitschickt und du beim Anfang schon dabei warst.
-- `Rücktaste` oder ein Klick auf *LIVE* bringt dich zurück ins laufende Programm.
-
-In der Pause lädt PeakDeck weiter, bis der Speicher voll ist. Beim Senderwechsel und beim Ausschalten wird alles verworfen,
-auf die Festplatte kommt nichts. Bei einigen wenigen Sendern, die nur Windows selbst abspielen kann, geht das Spulen nicht.
-
-**Welcher Song ist das?** PeakDeck zeigt den Titel, wenn der Sender ihn mitschickt. Bei KRAL FM und
-KRAL POP fragt es die Webseite des Senders. Manche Sender
-verraten ihre Songs gar nicht, dort steht der Name des Senders.
-
-Viele türkische Sender schicken ihre Titel ohne türkische Buchstaben. PeakDeck holt dann die richtige
-Schreibweise (und das Cover) aus der öffentlichen Musiksuche von Apple; gesendet werden nur Interpret und Titel.
-
-Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). Die Küsten der Weltkugel kommen von [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei). PeakDeck
-schickt dorthin deinen Suchtext und den gewählten Sender und verbindet sich direkt mit dem Sender, den du hörst.
-
-## Updates
-
-Bei jedem Start fragt PeakDeck bei GitHub nach dem neuesten Release. Ist es neuer, wird es im
-Hintergrund heruntergeladen, gebaut und installiert; Einstellungen und Clips bleiben erhalten.
-Geht etwas schief, bleibt die alte Version, wie sie war. Die neue Version läuft ab dem nächsten
-Start (oder sofort über *Neu starten* im Menü).
-
-Abschalten lässt sich das im Menü mit *Updates automatisch installieren*, von Hand suchen mit
-*Nach Updates suchen*. In einem `git clone` meldet PeakDeck nur die neue Version; dort `git pull`
-benutzen.
-
-Ein Update führt den in diesem Repository veröffentlichten Code auf deinem Rechner aus.
-Installiere PeakDeck deshalb nur aus einer Quelle, der du vertraust.
-
-## Original-Animationen (optional)
-
-PeakDeck kann die `.lkd`-Animationen von [carozerra](https://github.com/youxufkhan/carozerra)
-abspielen. Das sind Original-Animationen eines Autoradios, sie sind **nicht Teil dieses Projekts**
-und nur für den privaten Gebrauch:
+Reines C# 5, gebaut mit dem Compiler, der in Windows steckt:
 
 ```
-powershell -ExecutionPolicy Bypass -File Get-Clips.ps1
+Start.bat
 ```
 
-## Entwicklung
+`tools/portable.bat` baut die portable ZIP, `PeakDeck.exe --snapshot <Ordner>` erzeugt Testbilder. Die Gehäuse rendern `tools/faceplate.py` und `tools/skins.py`.
 
-Reines C# 5 in `src/`, gebaut mit `Start.bat build`. `tools/faceplate.py` rendert die Frontblende,
-`tools/skins.py` die anderen Materialien (Python mit numpy, scipy, pillow). `PeakDeck.exe --snapshot <Ordner>` erzeugt Testbilder.
+## Lizenz
 
-Neue Version veröffentlichen: Zahl in `VERSION` erhöhen, bei einem Fork `Repository` in
-`src/Updater.cs` anpassen, pushen und auf GitHub ein Release mit dem Tag `v` + Zahl anlegen
-(z. B. `v1.1.0`).
-
-## Hinweise
-
-Apple Music und Spotify haben unter Windows keine öffentliche Schnittstelle für Warteliste und
-Lautstärke. PeakDeck bedient deshalb ihre Fenster über UI Automation. Eine neue App-Version kann
-das kaputt machen.
-
-Unabhängiges Fanprojekt, ohne Verbindung zu Autoradio- oder Musikfirmen.
-[MIT-Lizenz](LICENSE).
+[MIT](LICENSE). Unabhängiges Fanprojekt, ohne Verbindung zu Autoradio- oder Musikfirmen. Küstenlinien von [Natural Earth](https://www.naturalearthdata.com).
