@@ -67,7 +67,9 @@ Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle eine
 
 - `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
   `kral`, `jazz`, `türkei rock`.
-- `F` merkt einen Sender (oder `LIST` halten), `Strg`+`1`-`9` ruft Favoriten auf, die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast.
+- `F` merkt einen Sender (oder `LIST` halten), die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast. Bei den Favoriten stehen die oben, die du am meisten hörst.
+- **Sendertasten 1-6** unter dem Display wie im Autoradio: Klick schaltet um, Halten legt den laufenden Sender darauf. Tasten: `Strg`+`1`-`6`, speichern mit `Strg`+`Umschalt`+`1`-`6`. Auch unter *Radio* ▸ *Sendertasten*.
+- Das **Herz** unter dem Display merkt den laufenden Song. Die Liste steht unter *Musik* ▸ *Gemerkte Songs*; von dort öffnest du ihn in Apple Music, Spotify oder YouTube. Sie bleibt in `liked.txt` auf deinem PC.
 - Im Menü gibt es Sender nach Land und Musikrichtung.
 
 PEAK holt die Sender selbst und hält einige Sekunden Programm als Reserve, bis zu einer halben
@@ -157,7 +159,7 @@ Mausrad, Klick oder Pfeiltasten. `Enter` schaltet den Wecker an und aus. Tage, K
 - Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
 - Alles bewegt sich im Takt: Palmen, Laternen, Leuchtturm, Fische und Sterne
 - Der Songtitel kommt in den Animationen immer wieder ins Bild, jedes Mal mit einer anderen Bewegung
-- 28 Farben, fünf davon in Bewegung (Polarlicht, Regenbogen, Tanzfläche, langsamer Farbwechsel, Lava), dazu eine selbst gemischte, Start- und End-Animationen, flüssig bis über 180 Bilder pro Sekunde
+- 28 Farben, fünf davon in Bewegung (Polarlicht, Regenbogen, Tanzfläche, langsamer Farbwechsel, Lava), dazu eine selbst gemischte, Start- und End-Animationen, sparsam mit etwa 60 Bildern pro Sekunde, auf Wunsch so viele wie der Bildschirm zeigt
 - Aktualisiert sich selbst über GitHub-Releases
 
 ## Updates

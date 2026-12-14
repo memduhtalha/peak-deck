@@ -47,6 +47,16 @@ namespace RetroDeck
         public string Place;                    // country code or "tag:pop"
         public Station Station;
         public List<Station> Favorites = new List<Station>();
+        public readonly Station[] Buttons = new Station[6];             // the station keys below the display
+        public Func<Dictionary<string, double>> Listened;               // seconds heard per station name, null = not known
+
+        // The favorites, the ones heard most on top; among equals the order in which they were kept.
+        public List<Station> Mine()
+        {
+            var heard = Listened == null ? null : Listened();
+            if (heard == null) return Favorites.ToList();
+            return Favorites.OrderByDescending(s => { double v; return heard.TryGetValue(s.Name, out v) ? v : 0; }).ToList();
+        }
 
         readonly string file;
         readonly Sound sound;
@@ -67,6 +77,7 @@ namespace RetroDeck
             try { File.Delete(Path.Combine(folder, "recognition.txt")); } catch (IOException) { } catch (UnauthorizedAccessException) { }     // the key of the old song recognition
             file = Path.Combine(folder, "stations.txt");
             Place = RegionInfo.CurrentRegion.TwoLetterISORegionName;
+            bool keys = false;
             try
             {
                 foreach (var line in File.ReadAllLines(file))
@@ -76,10 +87,15 @@ namespace RetroDeck
                     if (p[0] == "last") Station = Station.Parse(p, 1);
                     if (p[0] == "alarm") AlarmStation = Station.Parse(p, 1);
                     if (p[0] == "favorite") { var s = Station.Parse(p, 1); if (s != null) Favorites.Add(s); }
+                    if (p[0] == "buttons") keys = true;
+                    int n;
+                    if (p[0] == "button" && p.Length > 1 && int.TryParse(p[1], out n) && n >= 0 && n < Buttons.Length) Buttons[n] = Station.Parse(p, 2);
                 }
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
+            // the first time the keys get the first favorites, as Ctrl+1 to 6 had them
+            if (!keys) for (int i = 0; i < Buttons.Length && i < Favorites.Count; i++) Buttons[i] = Favorites[i];
         }
 
         public void Save()
@@ -88,6 +104,8 @@ namespace RetroDeck
             if (Station != null) lines.Add("last\t" + Station.Line());
             if (AlarmStation != null) lines.Add("alarm\t" + AlarmStation.Line());
             lines.AddRange(Favorites.Select(s => "favorite\t" + s.Line()));
+            lines.Add("buttons");
+            for (int i = 0; i < Buttons.Length; i++) if (Buttons[i] != null) lines.Add("button\t" + i + "\t" + Buttons[i].Line());
             try { Safe.Write(file, lines); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -311,12 +329,13 @@ namespace RetroDeck
             Query = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
             int mine = Interlocked.Increment(ref search);
             string query = Query, place = Place;
+            var mine_ = query == null ? Mine() : null;
             var first = new QueueState { App = Short(Header), Status = "LOADING ...|LADE ..." };
-            if (query == null) Add(first, Favorites, true);
+            if (query == null) Add(first, mine_, true);
             List = first;
             ThreadPool.QueueUserWorkItem(x => {
                 var state = new QueueState { App = first.App, Status = "NO STATIONS|KEINE SENDER" };
-                if (query == null) Add(state, Favorites, true);
+                if (query == null) Add(state, mine_, true);
                 try
                 {
                     var found = new List<Station>();
@@ -429,7 +448,7 @@ namespace RetroDeck
         }
 
         // Skipping goes through the favorites, or through the list that is shown now.
-        public void Remember(bool favorites) { row = favorites ? Favorites.ToList() : List.Entries.Select(e => ((StationEntry)e).Station).ToList(); }
+        public void Remember(bool favorites) { row = favorites ? Mine() : List.Entries.Select(e => ((StationEntry)e).Station).ToList(); }
 
         // The station before or after this one, in the list it was chosen from.
         public Station Neighbour(int step)

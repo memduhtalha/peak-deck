@@ -67,7 +67,9 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
 
 - `LIST` shows the stations, favorites first. `SEARCH` finds stations by name, genre or country:
   `kral`, `jazz`, `turkey rock`.
-- `F` keeps a station (or hold `LIST`), `Ctrl`+`1`-`9` tunes to a favorite, the skip buttons step through the list you chose the station from.
+- `F` keeps a station (or hold `LIST`), the skip buttons step through the list you chose the station from. Your favorites are listed with the ones you hear most on top.
+- **Station keys 1-6** below the display work like on a car radio: a click tunes, holding one puts the station that plays on it. Keys: `Ctrl`+`1`-`6`, store with `Ctrl`+`Shift`+`1`-`6`. Also under *Radio* ▸ *Station keys*.
+- The **heart** below the display remembers the song that plays. The list is under *Music* ▸ *Remembered songs*; from there you open a song in Apple Music, Spotify or YouTube. It stays in `liked.txt` on your PC.
 - The menu lists stations by country and genre.
 
 PEAK fetches the stations itself and keeps a few seconds of program in reserve, up to half a
@@ -155,7 +157,7 @@ arrow keys. `Enter` switches the alarm on and off. Days, sound and volume are al
 - Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
 - Everything moves with the beat: palms, street lamps, lighthouse, fish and stars
 - The song title comes back over the visualizers every now and then, each time with another movement
-- 28 color themes, five of them in motion (northern lights, rainbow, dance floor, slow color change, lava), plus your own mixed color, nine start and nine end animations about the summit and the eagle, smooth up to 180+ fps
+- 28 color themes, five of them in motion (northern lights, rainbow, dance floor, slow color change, lava), plus your own mixed color, nine start and nine end animations about the summit and the eagle, a sparing 60 or so frames per second, or as many as your screen shows if you want
 - Updates itself from GitHub releases
 
 ## Updates

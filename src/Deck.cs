@@ -258,7 +258,9 @@ namespace RetroDeck
 
         void Preset(int number)
         {
-            if (number < radio.Favorites.Count) { radio.Remember(true); Tune(radio.Favorites[number]); }
+            if (number < radio.Buttons.Length) { TuneButton(number); return; }
+            var mine = radio.Mine();
+            if (number < mine.Count) { radio.Remember(true); Tune(mine[number]); }
             else Say(T("NO FAVORITE |KEIN FAVORIT ") + (number + 1));
         }
 
@@ -269,12 +271,14 @@ namespace RetroDeck
             menu.Items.Add(Item("World trip: turn the globe (F6)|Weltreise: Kugel drehen (F6)", InTrip(), ToggleTrip));
             menu.Items.Add(Flip("Keep this station (F)|Diesen Sender merken (F)", radio.On && radio.IsFavorite(radio.Station), ToggleFavorite));
             var mine = Item("My stations|Meine Sender", false, null);
-            for (int i = 0; i < Math.Min(40, radio.Favorites.Count); i++)
+            var heard = radio.Mine();
+            for (int i = 0; i < Math.Min(40, heard.Count); i++)
             {
-                var s = radio.Favorites[i];
+                var s = heard[i];
                 mine.Items.Add(Item(s.Name.Replace('|', ' ').Replace("_", "__"), radio.On && radio.Station != null && radio.Station.Url == s.Url, () => { radio.Remember(true); Tune(s); }));
             }
             if (radio.Favorites.Count > 0) menu.Items.Add(mine);
+            menu.Items.Add(ButtonMenu());
             Action<string, string, MenuItem> add = (place, name, to) => to.Items.Add(Item(name, radio.Place == place, () => {
                 if (!radio.On) RadioOn(false);
                 radio.Choose(place);
@@ -741,11 +745,9 @@ namespace RetroDeck
         volatile bool lively;        // the hand is at the radio: every picture counts
         double screenRate = 60;      // pictures per second the screen shows
 
-        volatile bool film;          // the most expensive pictures
-
-        // Automatic: a fast screen (110 Hz and more) gets every second picture, for the films every third. The dots
-        // move in whole steps, so nobody sees a difference, and the radio needs half as much.
-        int Every { get { return settings.Fps != 0 || lively || screenRate <= 110 ? 1 : film && screenRate >= 170 ? 3 : 2; } }
+        // Automatic: about 60 pictures a second (every second one at 120 Hz, every fourth at 240 Hz), all of them
+        // while the hand is at the radio. The dots move in whole steps, so nobody sees a difference.
+        int Every { get { return settings.Fps != 0 || lively ? 1 : Math.Max(1, (int)(screenRate / 60 + 0.35)); } }
 
         void StartBeat()
         {
@@ -891,7 +893,11 @@ namespace RetroDeck
             radio = new Radio(AppDomain.CurrentDomain.BaseDirectory, sound);
             if (!settings.Auto) settings.View = View.Info;          // the radio starts with the song and the spectrum
             music = new Jukebox(AppDomain.CurrentDomain.BaseDirectory, sound);
-            if (!demo) { diary = new Diary(AppDomain.CurrentDomain.BaseDirectory); diary.Counted = SongCounted; }
+            if (!demo)
+            {
+                diary = new Diary(AppDomain.CurrentDomain.BaseDirectory); diary.Counted = SongCounted;
+                radio.Listened = () => !diary.Ready ? null : diary.Since(3).Where(h => h.Kind == 'R').GroupBy(h => h.Where).ToDictionary(g => g.Key, g => g.Sum(h => h.Seconds));
+            }
             sound.Volume = settings.RadioVolume / 100.0;
             ApplyEq(); ApplyTone(); LoadWeather();
             Lang.German = settings.German;
@@ -1600,6 +1606,7 @@ namespace RetroDeck
             if (menuOpen && MenuKeys(e)) { e.Handled = true; return; }
             if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || HelpKey(e) || TripKey(e) || WelcomeKey(e) || MenuKeys(e)) { e.Handled = true; return; }
             if (!Allowed(e.Key)) { Notice(T("EVERYTHING IS IN THE MENU: TAB|ALLES STEHT IM MENÜ: TAB")); e.Handled = true; return; }
+            if (e.Key >= Key.D1 && e.Key <= Key.D6 && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { StoreButton(e.Key - Key.D1); e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
             else if (e.Key >= Key.D1 && e.Key <= Key.D9) PickScene((Scene)(e.Key - Key.D1));
             else if (e.Key == Key.D0 || e.Key == Key.NumPad0) PickScene(Scene.Films);
@@ -1712,7 +1719,6 @@ namespace RetroDeck
             if (t < nextFrame - step * 0.07) return;
             nextFrame = Math.Max(nextFrame + step, t - step);
             callbacks++;
-            film = settings.View == View.Movie && settings.Scene == Scene.Films;
             lively = IsMouseOver || Turning || menuOpen || windDir != 0 || resizing || closingAt >= 0 || t - bootAt < Oel.IntroLength;
             long began = Stopwatch.GetTimestamp();
             try { Step(t); stepTicks += Stopwatch.GetTimestamp() - began; }
@@ -1781,6 +1787,7 @@ namespace RetroDeck
             FollowWelcome(t);
             FollowLooks();
             FollowBack();
+            FollowShelf();
             Oel.AllKeys = settings.AllKeys;
             FollowEco(t);
             track = Source_;

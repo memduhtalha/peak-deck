@@ -22,6 +22,8 @@ music.txt
 playlists/
 # what you heard
 history.txt
+# songs you kept with the heart
+liked.txt
 # words of songs, kept for the next time
 lyrics/
 # how loud songs and stations are

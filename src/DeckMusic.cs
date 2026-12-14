@@ -155,6 +155,7 @@ namespace RetroDeck
             song.Items.Add(Item("Find this song in Apple Music (F5)|Song in Apple Music suchen (F5)", false, FindInApple));
             song.Items.Add(Flip("Words from lrclib.net (title, artist)|Texte von lrclib.net (Titel, Künstler)", settings.Lyrics, () => { settings.Lyrics = !settings.Lyrics; settings.Save(); }));
             menu.Items.Add(song);
+            menu.Items.Add(LikedMenu());
             menu.Items.Add(Item("Queue (L)|Warteliste (L)", settings.View == View.List, ToggleList));
             menu.Items.Add(Item("Recently played (P)|Zuletzt gespielt (P)", InLib(), ToggleLibrary));
             menu.Items.Add(Item("Search for a song (Ctrl+F)|Song suchen (Strg+F)", searching, StartSearch));

@@ -336,6 +336,7 @@ namespace RetroDeck
             menu.Items.Add(Item("Sound and equalizer|Klang und Equalizer", InEq(), () => { tonePage = false; if (!InEq()) ToggleEq(); }));
             menu.Items.Add(Item("Alarm clock|Wecker", InAlarm(), ToggleAlarmScreen));
             menu.Items.Add(SleepMenu());
+            menu.Items.Add(LikedMenu());
             menu.Items.Add(Item("Recently played|Zuletzt gespielt", false, ToggleLibrary));
             menu.Items.Add(Item("Look back: charts|Rückblick: deine Charts", false, () => ToggleReview(-1)));
             menu.Items.Add(Item("Connect a phone|Handy verbinden", InPhone(), TogglePhone));
