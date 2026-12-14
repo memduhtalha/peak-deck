@@ -239,8 +239,9 @@ PeakDeck holt die Sender selbst und hält einige Sekunden Programm als Reserve, 
 Minute, wenn der Sender es hergibt. Bricht die Verbindung ab, verbindet es sofort neu und spielt genau
 an der Stelle weiter. Dauert das länger, als die Reserve reicht, verbindet sich PeakDeck von selbst neu und versucht es, bis der Sender wieder da ist.
 
-**Senderwechsel.** Der alte Sender spielt, bis vom neuen der erste Ton kommt, dann gehen beide ineinander über. Auf dem
-Display läuft dabei eine Senderskala. Antwortet der neue Sender zehn Sekunden lang nicht, bleibt PeakDeck beim alten.
+**Senderwechsel.** Der alte Sender spielt, bis vom neuen der erste Ton kommt, dann gehen beide ineinander über. Das
+Display zeigt dabei eine von fünf Animationen: Sternenstaub, Hyperraum, Gipfelfunk, Fallblatt oder Plattenwechsler.
+Sie wechseln sich ab, oder du wählst eine unter *Radio* ▸ *Senderwechsel*. Antwortet der neue Sender zehn Sekunden lang nicht, bleibt PeakDeck beim alten.
 
 **Zeitmaschine.** PeakDeck behält die letzten 30 Minuten des Senders im Arbeitsspeicher, ab dem Moment, in dem du ihn einschaltest.
 

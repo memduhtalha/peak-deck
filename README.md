@@ -236,8 +236,9 @@ PeakDeck fetches the stations itself and keeps a few seconds of program in reser
 minute where the station allows it. If the connection breaks, it connects again at once and goes on
 exactly where the sound stopped. If that takes longer than the reserve lasts, PeakDeck reconnects by itself and keeps trying until the station is back.
 
-**Changing the station.** The old station plays until the first sound of the new one arrives, then they cross. A tuner
-scale runs on the display meanwhile. If the new station does not answer for ten seconds, PeakDeck stays with the old one.
+**Changing the station.** The old station plays until the first sound of the new one arrives, then they cross. Meanwhile the
+display shows one of five animations: stardust, hyperspace, summit radio, flap board or record changer. They take
+turns, or you pick one under *Radio* ▸ *Station change*. If the new station does not answer for ten seconds, PeakDeck stays with the old one.
 
 **Time machine.** PeakDeck keeps the last 30 minutes of the station in memory, from the moment you switch it on.
 

@@ -62,13 +62,10 @@ namespace RetroDeck
         double tunePos, tuneWait, tuneSnap;
 
         // The band runs past the needle until the new station is heard; then its peak glides in and locks.
-        void TunerBox(Frame f)
+        void TuneBand(Frame f, double wait, double locked)
         {
-            double wait = f.TuneWait, locked = f.TuneLock;
             bool on = locked >= 0;
             int way = f.TuneWay;
-            if (f.TuneTo != tuneName || wait < tuneWait - 0.05) { tuneName = f.TuneTo; tuneSnap = 0; }
-            tuneWait = wait;
             double snap = on ? Ease(locked / 0.85) : 0;
             tunePos += way * (on ? 150 * (snap - tuneSnap) : (120 + 55 * Math.Sin(wait * 1.7) + 260 * Math.Exp(-wait * 2.5)) * f.Delta);
             tuneSnap = snap;
@@ -145,11 +142,11 @@ namespace RetroDeck
         }
 
         // As large as it fits.
-        Mask TuneText(string name)
+        Mask TuneText(string name, int room = 248)
         {
             name = Plain(name);
-            foreach (int size in new[] { 20, 17, 14, 12 }) { var m = Text(name, size, true); if (m.W <= 248) return m; }
-            while (name.Length > 8 && Text(name + " ...", 12, true).W > 248) name = name.Substring(0, name.Length - 1);
+            foreach (int size in new[] { 20, 17, 14, 12 }) { var m = Text(name, size, true); if (m.W <= room) return m; }
+            while (name.Length > 8 && Text(name + " ...", 12, true).W > room) name = name.Substring(0, name.Length - 1);
             return Text(name + " ...", 12, true);
         }
     }

@@ -666,7 +666,7 @@ namespace RetroDeck
             bool changed = Change(f);
             bool ready = f.Boot >= IntroLength && f.Closing < 0;
             if (ready && f.Menu == null && f.Flash != null && f.FlashAge < 0.6) Symbol(f.Flash, f.FlashAge / 0.6);
-            if (ready && f.Menu == null && f.Tuning >= 0 && f.Closing < 0) TunerBox(f);
+            if (ready && (f.Menu == null || f.TunePreview) && f.Tuning >= 0 && f.Closing < 0) TunerBox(f);
             else if (ready && f.Menu == null && f.Wind != 0) WindBox(f);
             if (f.Message != null && ready && (f.Loud || f.Menu != null || f.Tuning < 0 && f.Wind == 0))
             {
@@ -692,7 +692,7 @@ namespace RetroDeck
             // phosphor afterglow, then the wipe, then colour the dots
             // no afterglow for the list or clips: their pictures must stay sharp
             float keep = changed || f.Menu != null || f.View == View.List || f.View == View.Library || f.View == View.Eq || f.View == View.Alarm || f.View == View.Review || f.View == View.Lyrics || f.View == View.Phone || f.View == View.Weather || f.View == View.Help || f.View == View.World || f.View == View.Welcome || (f.Scene == Scene.Clips && f.View == View.Movie) ? 0f : (float)Math.Exp(-f.Delta * 24);
-            if (f.Menu == null && f.Tuning >= 0) keep = Math.Min(keep, (float)Math.Pow(0.5, f.Delta / 0.025));       // much moves here: only a short trail
+            if ((f.Menu == null || f.TunePreview) && f.Tuning >= 0) keep = f.TunePreview ? (float)Math.Pow(0.5, f.Delta / 0.025) : Math.Min(keep, (float)Math.Pow(0.5, f.Delta / 0.025));       // much moves here: only a short trail
             wipe = Math.Min(1, wipe + f.Delta / 0.35);
             int edgeX = (int)(wipe * (W + 4));
             for (int y = 0; y < H; y++)
@@ -797,7 +797,8 @@ namespace RetroDeck
         public bool Loud;           // the volume is being changed: it is shown above all else
         public double Tuning = -1;  // radio: on the way from one station to the next, 0..1
         public string TuneFrom, TuneTo;
-        public int TuneWay;
+        public int TuneWay = 1, TuneStyle;     // the direction; which picture, 0 = they take turns
+        public bool TunePreview;   // chosen in the menu: shown above it
         public string TapeTime;     // radio: when the station sent what is heard
         public Clip Clip;
         public QueueState Queue;

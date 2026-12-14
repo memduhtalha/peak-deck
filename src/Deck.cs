@@ -37,7 +37,7 @@ namespace RetroDeck
         public int LyricShift;                                 // hundredths of a second, plus = earlier
         public bool Diary = true;                              // keep history.txt
         public bool Smooth = true, OwnColors = true, KnobPlayer = true, AllSound, Update = true, AllKeys;
-        public int ClickLevel = 2;
+        public int ClickLevel = 2, TuneStyle;
         public Scene Scene = Scene.Spectrum;
         public View View = View.Info;
         public int Finish;                                 // the housing, see Finishes
@@ -91,6 +91,7 @@ namespace RetroDeck
                     if (p[0] == "alarmvolume") s.AlarmVolume = Math.Max(10, Math.Min(100, v));
                     if (p[0] == "alarmwake") s.AlarmWake = v != 0;
                     if (p[0] == "click") s.Click = v != 0;
+                    if (p[0] == "tunestyle") s.TuneStyle = Math.Max(0, Math.Min(Oel.TuneStyles.Length - 1, v));
                     if (p[0] == "clicklevel") s.ClickLevel = Math.Max(1, Math.Min(3, v));
                     if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 11);
                     if (p[0] == "view") s.View = (View)(Math.Abs(v) % 3);
@@ -151,7 +152,7 @@ namespace RetroDeck
         string[] Lines()
         {
                 return new[] {
-                    "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "clicklevel=" + ClickLevel, "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
+                    "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "clicklevel=" + ClickLevel, "tunestyle=" + TuneStyle, "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "allkeys=" + (AllKeys ? 1 : 0), "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
@@ -287,6 +288,7 @@ namespace RetroDeck
             menu.Items.Add(lands);
             menu.Items.Add(kinds);
             menu.Items.Add(new Separator());
+            menu.Items.Add(ZapMenu());
             menu.Items.Add(TapeMenu());
             return menu;
         }
@@ -1695,7 +1697,7 @@ namespace RetroDeck
             bool ending = closingAt >= 0 || previewAt >= 0 && t - previewAt < Oel.OutroLength;
             if (unseen && !ending) return 0.1;
             if (ending || (track != null && track.Playing) || !analyzer.Silent || analyzer.Energy > 0.01 || IsMouseOver || Turning || windDir != 0 || resizing || ringing || menuOpen
-                || t < messageUntil || t - bootAt < Oel.IntroLength + 1 || t - flashAt < 1 || radio.On && radio.Tuning >= 0) busyUntil = t + 2;
+                || t < messageUntil || t - bootAt < Oel.IntroLength + 1 || t - flashAt < 1 || radio.On && radio.Tuning >= 0 || t - zapAt < ZapWait + 2) busyUntil = t + 2;
             return t < busyUntil ? 0 : settings.View == View.Movie && !resting ? 1.0 / 60 : 1.0 / 30;       // nothing plays: the half is enough
         }
 
@@ -1816,6 +1818,7 @@ namespace RetroDeck
                 Queue = ActiveList(), Header = radio.On ? "STATIONS|SENDER" : music.On ? "MY MUSIC|EIGENE MUSIK" : InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : ListQuery) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince };
             if (resting) { picture.Scene = Scene.Films; picture.View = View.Movie; picture.Style = 0; picture.Titles = 2; }
             FillNight(picture);
+            ShowZap(picture, t);
             FlowColor(t);
             if (WindowState != WindowState.Minimized || closingAt >= 0 || remote.Watched) Draw(picture);
             FollowRemote(t);
