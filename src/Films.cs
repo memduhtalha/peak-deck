@@ -143,8 +143,8 @@ namespace RetroDeck
             }
         }
 
-        static World world;
-        static World Earth { get { return world ?? (world = new World()); } }
+        static readonly Lazy<World> world = new Lazy<World>(() => new World());      // made once, also when two ask at the same time
+        static World Earth { get { return world.Value; } }
         static double Ground(double x, double y) { return World.Read(Earth.High, x, y); }
         static double Summit { get { return Ground(World.Top, World.Top); } }
 
