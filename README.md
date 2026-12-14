@@ -57,7 +57,7 @@ There is nothing to install. Windows 10 (2004 or newer) or Windows 11. Because t
 | **Own music** | Folders and playlists, equalizer, equal loudness, crossfade |
 | **Display** | Visualizers, landscapes, cities and films; 28 color themes |
 | **Design** | Sixteen housings, mini mode, stays on top if you like |
-| **Everyday** | Tray icon, global keys, your week, Keep songs with the heart, sleep timer, alarm clock, listening history and charts |
+| **Everyday** | Tray icon, global keys, your week, keep songs with the heart, sleep timer, alarm clock, listening history and charts |
 | **Language** | English and German, follows Windows |
 
 Everything in detail is in the [manual](docs/MANUAL.md).
