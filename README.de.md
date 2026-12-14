@@ -66,7 +66,6 @@ und einem Lautstärkeregler.
 - Zeitmaschine fürs Radio: Live-Programm anhalten, bis zu 30 Minuten zurückspulen, mit einer Taste zurück zu Live
 - Türkische Songtitel mit den richtigen Buchstaben, auch wenn der Sender sie ohne schickt
 - Tasten für Zufall und Wiederholen: für eigene Musik und für Player, die es erlauben
-- Songerkennung für Sender, die keinen Titel anzeigen (braucht einen eigenen AudD-Schlüssel)
 - Neun Start- und neun End-Animationen rund um Gipfel und Adler
 - Equalizer mit zehn Reglern und Voreinstellungen für eigene Musik und Radio
 - Sleep-Timer und Wecker, der mit einem Sender, eigener Musik oder einem Weckton weckt
@@ -169,7 +168,6 @@ Von den Buchstaben wirken nur `L` (Liste), `Y` (Liedtext), `D` (Anzeige), `F` (S
 | `F5` | Den laufenden Song in Apple Music suchen, auch aus dem Radio |
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
-| `H` | Welcher Song läuft im Radio? |
 | `Q`, `Rücktaste` | Radio: diesen Song von vorn, zurück zu Live |
 | `Umschalt` + `←`, `→` | 10 Sekunden zurück oder vor |
 | `Tab` | Menü auf dem Display |
@@ -256,11 +254,8 @@ In der Pause lädt PeakDeck weiter, bis der Speicher voll ist. Beim Senderwechse
 auf die Festplatte kommt nichts. Bei einigen wenigen Sendern, die nur Windows selbst abspielen kann, geht das Spulen nicht.
 
 **Welcher Song ist das?** PeakDeck zeigt den Titel, wenn der Sender ihn mitschickt. Bei KRAL FM und
-KRAL POP fragt es die Webseite des Senders. Für alle anderen gibt es die Songerkennung. Sie ist aus, bis du
-sie einrichtest: `H` drücken, bei [AudD](https://audd.io/) einen Zugangsschlüssel (API-Token) holen und
-einfügen. Danach erkennt PeakDeck die Songs von selbst, mit etwa einer Abfrage pro Song, oder wenn du `H`
-drückst. Die ersten 300 Abfragen sind kostenlos, danach verlangt AudD Geld dafür. Pro Abfrage gehen
-11 Sekunden vom Radioprogramm an AudD, nie dein Mikrofon. Der Schlüssel liegt verschlüsselt auf deinem PC.
+KRAL POP fragt es die Webseite des Senders. Manche Sender
+verraten ihre Songs gar nicht, dort steht der Name des Senders.
 
 Viele türkische Sender schicken ihre Titel ohne türkische Buchstaben. PeakDeck holt dann die richtige
 Schreibweise (und das Cover) aus der öffentlichen Musiksuche von Apple; gesendet werden nur Interpret und Titel.

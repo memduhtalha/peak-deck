@@ -46,7 +46,7 @@ namespace RetroDeck
         public readonly double[] EqBands = new double[10];      // the curve the user made
         public int RadioVolume = 50;
         public int AlarmTime = 7 * 60, AlarmDays, AlarmWith, AlarmVolume = 55;      // minutes after midnight; with 0 = station, 1 = my music, 2 = tone
-        public bool AlarmOn, AlarmWake = true, Ear = true;
+        public bool AlarmOn, AlarmWake = true;
         public int Rest = 3;       // minutes without music until the films start, 0 = never
         public int Titles;          // 0, 3, 4 = every 20, 45, 90 seconds, 5 = only for a new song, 1 = always, 2 = never
 
@@ -90,7 +90,6 @@ namespace RetroDeck
                     if (p[0] == "alarmwith") s.AlarmWith = Math.Max(0, Math.Min(2, v));
                     if (p[0] == "alarmvolume") s.AlarmVolume = Math.Max(10, Math.Min(100, v));
                     if (p[0] == "alarmwake") s.AlarmWake = v != 0;
-                    if (p[0] == "ear") s.Ear = v != 0;
                     if (p[0] == "click") s.Click = v != 0;
                     if (p[0] == "clicklevel") s.ClickLevel = Math.Max(1, Math.Min(3, v));
                     if (p[0] == "scene") s.Scene = (Scene)(Math.Abs(v) % 11);
@@ -153,7 +152,7 @@ namespace RetroDeck
         {
                 return new[] {
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "clicklevel=" + ClickLevel, "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
-                    "ear=" + (Ear ? 1 : 0), "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
+                    "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "allkeys=" + (AllKeys ? 1 : 0), "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
@@ -289,7 +288,6 @@ namespace RetroDeck
             menu.Items.Add(kinds);
             menu.Items.Add(new Separator());
             menu.Items.Add(TapeMenu());
-            menu.Items.Add(EarMenu());
             return menu;
         }
         readonly Updater updater = new Updater(AppDomain.CurrentDomain.BaseDirectory, Updater.Embedded(), Updater.Repository);
@@ -889,7 +887,6 @@ namespace RetroDeck
         {
             demo = demoMode;
             radio = new Radio(AppDomain.CurrentDomain.BaseDirectory, sound);
-            radio.Ear.Auto = settings.Ear;
             if (!settings.Auto) settings.View = View.Info;          // the radio starts with the song and the spectrum
             music = new Jukebox(AppDomain.CurrentDomain.BaseDirectory, sound);
             if (!demo) { diary = new Diary(AppDomain.CurrentDomain.BaseDirectory); diary.Counted = SongCounted; }
@@ -1612,7 +1609,6 @@ namespace RetroDeck
             else if (e.Key == Key.P) ToggleLibrary();
             else if (e.Key == Key.O) OpenFolder();
             else if (e.Key == Key.E) EqButton();
-            else if (e.Key == Key.H) Identify();
             else if (e.Key == Key.Home) GoHome();
             else if (e.Key == Key.Back && radio.On) RadioLive();
             else if (e.Key == Key.Q && radio.On) SongFromStart();

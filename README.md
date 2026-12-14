@@ -64,7 +64,6 @@ is playing on a glowing dot-matrix display, with live visualizers and a volume k
 - Time machine for the radio: pause the live program, rewind up to 30 minutes, return to live with one key
 - Turkish song titles with their proper letters, even when the station sends them without
 - Shuffle and repeat keys for your own music, and for players that allow it
-- Song recognition for stations that do not tell what they play (needs your own AudD key)
 - Ten band equalizer with presets for your own music and the radio
 - Sleep timer, and an alarm clock that wakes you with a station, your own music or a tone
 - Everything moves with the beat: palms, street lamps, lighthouse, fish and stars
@@ -166,7 +165,6 @@ Of the letters only `L` (list), `Y` (words), `D` (display), `F` (keep the statio
 | `F5` | Find the song that plays now in Apple Music, also from the radio |
 | `Z`, `W` | Sleep timer, set the alarm |
 | `A` | Automatic show: changes the visualizer by itself and always shows the song |
-| `H` | Which song is on the radio? |
 | `Q`, `Backspace` | Radio: this song from the beginning, back to live |
 | `Shift` + `←`, `→` | 10 seconds back or forward |
 | `Tab` | Menu on the display |
@@ -253,11 +251,8 @@ During a pause PeakDeck goes on loading until the memory is full. Everything is 
 switch off; nothing is written to the disk. Winding does not work for the few stations that only Windows itself can play.
 
 **Which song is this?** PeakDeck shows the title when the station sends it. For KRAL FM and KRAL POP it
-asks the station's website. For all others there is song recognition, which is off until you set it up:
-press `H`, get an access key (API token) from [AudD](https://audd.io/) and paste it. Then PeakDeck
-recognizes songs by itself, about one request per song, or whenever you press `H`. The first 300
-requests are free, after that AudD charges for them. Each request sends 11 seconds of the radio
-program to AudD, never your microphone. The key is stored encrypted on your PC.
+asks the station's website. Some stations
+do not tell their songs at all; there it shows the name of the station.
 
 Many Turkish stations send their titles without Turkish letters. PeakDeck then looks up the right
 spelling (and the cover) in Apple's public music search; only artist and title are sent.

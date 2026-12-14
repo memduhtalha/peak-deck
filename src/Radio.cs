@@ -64,7 +64,7 @@ namespace RetroDeck
         {
             this.sound = sound;
             sound.Reopening = () => { var fed = feed; if (On && fed != null) { fed.Again(); jumped = DateTime.UtcNow; } };
-            Ear = new Recognizer(folder);
+            try { File.Delete(Path.Combine(folder, "recognition.txt")); } catch (IOException) { } catch (UnauthorizedAccessException) { }     // the key of the old song recognition
             file = Path.Combine(folder, "stations.txt");
             Place = RegionInfo.CurrentRegion.TwoLetterISORegionName;
             try

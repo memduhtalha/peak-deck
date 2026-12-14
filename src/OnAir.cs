@@ -1,12 +1,10 @@
-﻿// Keeps a station on air, and finds out which song it plays: from the station itself if it tells,
-// otherwise by listening (AudD, only with the user's own access key).
+﻿// Keeps a station on air, and finds out which song it plays, if the station tells.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -90,32 +88,12 @@ namespace RetroDeck
         }
 
         // ---------- the song on air ----------
-        public readonly Recognizer Ear;
         volatile byte[] picture;                // the cover of the song
-        volatile string songFrom = "";          // "station" or "ear"
         string told = "";                       // the song as the station spelled it
-        volatile bool askNow;                   // the user wants to know
-        DateTime askAt, blankSince;
-        int misses;
-        readonly HashSet<string> hinted = new HashSet<string>();
 
         void NewStation()
         {
-            song = ""; songFrom = ""; told = ""; picture = null;
-            askNow = false; misses = 0;
-            blankSince = DateTime.MinValue;
-            askAt = DateTime.UtcNow.AddSeconds(14);
-            Ear.Trouble = false;
-        }
-
-        // The user pressed the key. Returns false without an access key.
-        public bool Identify()
-        {
-            if (!Ear.Ready) return false;
-            Ear.Trouble = false;
-            askNow = true;
-            wake.Set();
-            return true;
+            song = ""; told = ""; picture = null;
         }
 
         void WatchSong()
@@ -127,11 +105,11 @@ namespace RetroDeck
             while (running)
             {
                 var fed = feed;
-                bool near = askNow || fed != null && (fed.Tells || Behind > 1.5 || fed.End <= 0);
+                bool near = fed != null && (fed.Tells || Behind > 1.5 || fed.End <= 0);
                 wake.WaitOne(near ? 1000 : 12000);
                 var s = Station;
                 fed = feed;
-                if (!running || !(playing || held) || s == null) { askNow = false; continue; }
+                if (!running || !(playing || held) || s == null) continue;
                 if (fed != before) { before = fed; lock (log) log.Clear(); latest = ""; latestCover = null; pollAt = DateTime.MinValue; }
                 string title = null, cover = null;
                 bool apart = KralNumber(s.Url) > 0;         // this one tells its songs somewhere else
@@ -162,35 +140,25 @@ namespace RetroDeck
                     if (Behind > 1.5) lock (log) { var then = log.LastOrDefault(a => a.When <= fed.Here); if (then != null) { title = then.Title; cover = then.Cover; } }
                 }
                 if (s != Station) continue;
-                // tell once that listening could help
-                if (title == null && playing && !Ear.Ready && !quiet && (DateTime.UtcNow - opened).TotalSeconds > 15 && hinted.Add(s.Url)) Message = "WHICH SONG? KEY H|WELCHER SONG? TASTE H";
                 if (!string.IsNullOrEmpty(title))
                 {
-                    blankSince = DateTime.MinValue;
-                    if (title != told || songFrom != "station" || song.Length == 0)
+                    if (title != told || song.Length == 0)
                     {
                         string shown = s.Code == "TR" ? Spelling.Turkish(title, ref cover) : title;
                         if (s != Station) continue;
                         told = title;
-                        NewSong(shown, "station");
+                        NewSong(shown);
                         LoadPicture(cover, s);
                     }
-                    if (!askNow) continue;
                 }
-                else
-                {
-                    if (blankSince == DateTime.MinValue) blankSince = DateTime.UtcNow;
-                    // news or adverts: a station that usually tells its songs is believed for a while
-                    if (title != null && (DateTime.UtcNow - blankSince).TotalSeconds < 60) { if (songFrom == "station" && song.Length > 0) NewSong("", "station"); if (!askNow) continue; }
-                }
-                Listen(s);
+                else if (title != null && song.Length > 0) NewSong("");     // news or adverts
             }
         }
 
         // The display only changes for another song.
-        void NewSong(string title, string from)
+        void NewSong(string title)
         {
-            song = title; songFrom = from;
+            song = title;
             picture = null; iconId--;
             ShowOutside();
         }
@@ -205,36 +173,6 @@ namespace RetroDeck
                 if (now == song && s == Station) { picture = bytes; iconId--; }
             }
             catch (Exception) { }
-        }
-
-        // Listening costs the user a request each time, so ask about once per song.
-        void Listen(Station s)
-        {
-            bool asked = askNow;
-            if (!playing || (!asked && Behind > 1.5)) { askNow = false; return; }
-            if (!Ear.Ready || (!asked && (!Ear.Auto || Ear.Trouble || DateTime.UtcNow < askAt))) { askNow = false; return; }
-            var wav = quiet ? null : sound.Record(11);
-            if (wav == null) return;            // not enough heard yet
-            askNow = false;
-            var found = Ear.Ask(wav, s.Code);
-            if (s != Station || !playing) return;
-            if (Ear.Trouble) { Message = Ear.Problem; return; }
-            if (found == null)
-            {
-                misses++;
-                askAt = DateTime.UtcNow.AddSeconds(Math.Min(240, 30 << Math.Min(3, misses)));
-                if (asked) Message = "SONG NOT RECOGNIZED|SONG NICHT ERKANNT";
-                if (songFrom == "ear" && song.Length > 0) NewSong("", "ear");
-                return;
-            }
-            misses = 0;
-            // the next question comes when this song should be over
-            double left = found.Length > 0 && found.At >= 0 ? found.Length - found.At + 15 : 150;
-            askAt = DateTime.UtcNow.AddSeconds(Math.Max(40, Math.Min(420, left)));
-            string title = found.Artist + " - " + found.Title;
-            if (title == song) return;
-            NewSong(title, "ear");
-            LoadPicture(found.Cover, s);
         }
 
         // "Radyo 7" or "Radyo 7 - Live" is no song
@@ -317,128 +255,6 @@ namespace RetroDeck
         {
             object v;
             return from != null && from.TryGetValue(key, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : "";
-        }
-    }
-
-    public class Found
-    {
-        public string Artist, Title, Cover;
-        public double At = -1, Length;          // where in the song we are, seconds
-    }
-
-    // Recognizes a song by its sound: sends some seconds of the radio program to audd.io.
-    public class Recognizer
-    {
-        public const string SignUp = "https://dashboard.audd.io/";
-        public volatile bool Auto = true;       // without being asked
-        public volatile bool Trouble;           // the key is wrong or used up: do not go on asking
-        public volatile string Problem;
-        public int Asked;                       // how many requests so far
-        readonly string file;
-        string key = "";
-
-        public Recognizer(string folder)
-        {
-            file = Path.Combine(folder, "recognition.txt");
-            try
-            {
-                foreach (var line in File.ReadAllLines(file))
-                {
-                    var p = line.Split('\t');
-                    if (p[0] == "asked" && p.Length > 1) int.TryParse(p[1], out Asked);
-                    // readable only for this Windows user
-                    if (p[0] == "key" && p.Length > 1) key = Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(p[1]), null, DataProtectionScope.CurrentUser));
-                }
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-            catch (CryptographicException) { }
-            catch (FormatException) { }
-        }
-
-        public bool Ready { get { return key.Length > 0; } }
-
-        public void SetKey(string text)
-        {
-            string fresh = (text ?? "").Trim();
-            if (fresh != key) Asked = 0;
-            key = fresh;
-            Trouble = false;
-            Save();
-        }
-
-        void Save()
-        {
-            try
-            {
-                if (key.Length == 0) { File.Delete(file); return; }
-                File.WriteAllLines(file, new[] { "asked\t" + Asked, "key\t" + Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(key), null, DataProtectionScope.CurrentUser)) });
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-            catch (CryptographicException) { }
-        }
-
-        // null = not known, or no answer
-        public Found Ask(byte[] wav, string country)
-        {
-            try
-            {
-                ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;      // TLS 1.2
-                string border = "----peak" + Guid.NewGuid().ToString("N");
-                var body = new MemoryStream();
-                Action<string> write = t => { var b = Encoding.UTF8.GetBytes(t); body.Write(b, 0, b.Length); };
-                foreach (var field in new[] { "api_token=" + key, "return=apple_music", "market=" + (country.Length == 2 ? country.ToLowerInvariant() : "de") })
-                    write("--" + border + "\r\nContent-Disposition: form-data; name=\"" + field.Substring(0, field.IndexOf('=')) + "\"\r\n\r\n" + field.Substring(field.IndexOf('=') + 1) + "\r\n");
-                write("--" + border + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"radio.wav\"\r\nContent-Type: audio/wav\r\n\r\n");
-                body.Write(wav, 0, wav.Length);
-                write("\r\n--" + border + "--\r\n");
-
-                var request = (HttpWebRequest)WebRequest.Create("https://api.audd.io/");
-                request.Method = "POST";
-                request.UserAgent = "PeakDeck";
-                request.Timeout = request.ReadWriteTimeout = 20000;
-                request.ContentType = "multipart/form-data; boundary=" + border;
-                request.ContentLength = body.Length;
-                using (var to = request.GetRequestStream()) body.WriteTo(to);
-                string answer;
-                using (var response = request.GetResponse())
-                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8)) answer = reader.ReadToEnd();
-                Asked++;
-                Save();
-                return Read(answer);
-            }
-            catch (WebException) { return null; }
-            catch (IOException) { return null; }
-            catch (ArgumentException) { return null; }
-            catch (InvalidOperationException) { return null; }
-        }
-
-        public Found Read(string answer)
-        {
-            var all = Radio.Json(answer);
-            if (Radio.Text(all, "status") != "success")
-            {
-                string code = Radio.Text(Radio.Part(all, "error"), "error_code");
-                if (code == "900" || code == "901" || code == "902")
-                {
-                    Trouble = true;
-                    Problem = code == "900" ? "ACCESS KEY IS WRONG|ZUGANGSSCHLÜSSEL FALSCH" : "RECOGNITION USED UP|ERKENNUNG AUFGEBRAUCHT";
-                }
-                return null;
-            }
-            var r = Radio.Part(all, "result");
-            if (r == null || Radio.Text(r, "title").Length == 0) return null;
-            var found = new Found { Artist = Radio.Text(r, "artist"), Title = Radio.Text(r, "title") };
-            var time = Radio.Text(r, "timecode").Split(':');
-            int minutes, seconds;
-            if (time.Length == 2 && int.TryParse(time[0], out minutes) && int.TryParse(time[1], out seconds)) found.At = minutes * 60 + seconds;
-            var apple = Radio.Part(r, "apple_music");
-            double ms;
-            if (double.TryParse(Radio.Text(apple, "durationInMillis"), NumberStyles.Float, CultureInfo.InvariantCulture, out ms)) found.Length = ms / 1000;
-            string art = Radio.Text(Radio.Part(apple, "artwork"), "url");
-            if (art.Length > 0) found.Cover = art.Replace("{w}", "300").Replace("{h}", "300");
-            return found;
         }
     }
 }

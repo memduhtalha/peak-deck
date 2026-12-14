@@ -81,7 +81,6 @@ namespace RetroDeck
             behind = delta == far ? 0 : Math.Max(0, far - (to - here));
             if (held) { sound.Stop(); loose = true; f.Go(to); }
             else { f.Go(to); Reach(); }
-            if (songFrom == "ear" && song.Length > 0) NewSong("", "ear");       // recognized somewhere else
             wake.Set();
             return to - here;
         }
