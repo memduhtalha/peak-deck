@@ -50,7 +50,7 @@ Eine Installation gibt es nicht. Windows 10 (ab 2004) oder Windows 11. Weil das 
 
 ## Funktionen
 
-| | |
+| Bereich | Was drin ist |
 |---|---|
 | **Player** | Apple Music, Spotify und alles, was Windows kennt: Warteliste, Suche, zuletzt gespielt |
 | **Radio** | Tausende Sender, keine Lücken bei schwacher Verbindung, Zeitmaschine für 30 Minuten zurück |

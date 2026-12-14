@@ -50,7 +50,7 @@ There is nothing to install. Windows 10 (2004 or newer) or Windows 11. Because t
 
 ## Features
 
-| | |
+| Area | What you get |
 |---|---|
 | **Players** | Apple Music, Spotify and everything Windows knows about: queue, search, recently played |
 | **Radio** | Thousands of stations, no gaps on a weak connection, time machine to rewind 30 minutes |
