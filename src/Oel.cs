@@ -1,4 +1,4 @@
-// The dot matrix display: a 256 x 64 brightness buffer, drawing tools and all scenes.
+﻿// The dot matrix display: a 256 x 64 brightness buffer, drawing tools and all scenes.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -371,7 +371,7 @@ namespace RetroDeck
             Draw(IsMeter(f.Scene) ? f.Scene : Scene.Spectrum, f.Audio, f.Time, f.Delta, x, 38, 254 - x, 16);
             ink = Silver;
 
-            double pos = tr.Now();
+            double pos = SteadyPosition(tr);
             if (tr.Length > 0)
             {
                 string left = Clock(pos), right = "-" + Clock(tr.Length - pos);
@@ -386,8 +386,7 @@ namespace RetroDeck
                 ink = Silver;
                 if (tr.Playing)         // a glint runs along the bar
                 {
-                    int glint = (int)(f.Time * 55 % Math.Max(90, done + 60));
-                    for (int i = 0; i < 9 && glint + i < done; i++) Rect(x0 + glint + i, 59, 1, 3, 0.35f + 0.6f * (float)Math.Sin((i + 1) * Math.PI / 10));
+                    Glint(x0, done, f.Time);
                 }
                 Pill(x0 + done - 3, 57, 7, 7, 3, 1f); Rect(x0 + done, 60, 1, 1, 0.2f);
             }
@@ -403,6 +402,31 @@ namespace RetroDeck
                 LabelRight(tr.Playing ? "ON AIR" : "PAUSE", 254, 57, 0.7f);
             }
             ink = Glow;
+        }
+
+        // A glint runs along the filled part of a bar: always at the same pace, it does not jump when the bar grows.
+        void Glint(int x0, int done, double time)
+        {
+            double round = time / 2.4 % 1;
+            int at = (int)Math.Round(-12 + round * (done + 24));
+            for (int i = 0; i < 9; i++)
+            {
+                int x = at + i;
+                if (x >= 0 && x < done) Rect(x0 + x, 59, 1, 3, 0.35f + 0.6f * (float)Math.Sin((i + 1) * Math.PI / 10));
+            }
+        }
+
+        // The player reports its place a little late now and then: the knob never twitches back for that.
+        double barShown = -1;
+        string barSong;
+
+        double SteadyPosition(Track tr)
+        {
+            double pos = tr.Now();
+            string song = tr.Title + "|" + tr.Artist;
+            if (song != barSong || !tr.Playing || pos > barShown || barShown - pos > 2) barShown = pos;
+            barSong = song;
+            return barShown;
         }
 
         void Movie(Frame f)

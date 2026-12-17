@@ -60,7 +60,8 @@ namespace RetroDeck
         string app;
         float pending;
         bool waiting;
-        AutomationElement window, slider, spotifySlider;
+        AutomationElement window, slider, spotifySlider, scrubber;
+        double seekTo = -1;
         IntPtr peeked;          // player window we brought up from the taskbar
         float spotifyValue = -1;
         int spotifyTurned;
@@ -167,6 +168,13 @@ namespace RetroDeck
             t.Start();
         }
 
+        // Apple Music tells Windows that it cannot be wound, but the time line in its window can be moved.
+        public void Seek(double seconds)
+        {
+            lock (gate) { seekTo = seconds; waiting = true; }
+            wake.Set();
+        }
+
         // Gets the player ready (window restored, slider found) before the first real step.
         public void Prepare(string appId) { Add(appId, 0); }
 
@@ -191,14 +199,19 @@ namespace RetroDeck
                 if (!wake.WaitOne(peeked == IntPtr.Zero ? Timeout.Infinite : 2500)) { PutBack(); continue; }
                 string id;
                 float change;
+                double seek;
                 lock (gate)
                 {
                     if (!waiting) continue;
-                    id = app; change = pending;
-                    pending = 0; waiting = false;
+                    id = app; change = pending; seek = seekTo;
+                    pending = 0; waiting = false; seekTo = -1;
                 }
-                try { Found = Apply(id, change); }
-                catch (Exception) { window = slider = spotifySlider = null; Found = false; }
+                try
+                {
+                    if (seek >= 0) Wound = AppleSeek(seek);
+                    if (id != null && (seek < 0 || change != 0)) Found = Apply(id, change);
+                }
+                catch (Exception) { window = slider = spotifySlider = scrubber = null; Found = false; }
                 Changes++;
             }
         }
@@ -355,6 +368,30 @@ namespace RetroDeck
                     return true;
                 }
                 catch (Exception) { slider = null; }    // flyout closed or app restarted: look again
+            }
+            return false;
+        }
+
+        public volatile bool Wound;
+
+        bool AppleSeek(double target)
+        {
+            var process = Process.GetProcessesByName("AppleMusic").FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero);
+            if (process == null) return false;
+            var handle = process.MainWindowHandle;
+            var before = GetForegroundWindow();
+            if (Peek(handle)) { scrubber = null; Thread.Sleep(250); }
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    if (scrubber == null) { scrubber = ById(AutomationElement.FromHandle(handle), "LCDScrubber"); if (scrubber == null) return false; }
+                    var range = (RangeValuePattern)scrubber.GetCurrentPattern(RangeValuePattern.Pattern);
+                    range.SetValue(Math.Max(range.Current.Minimum, Math.Min(range.Current.Maximum - 1, target)));
+                    KeepFocus(before);
+                    return true;
+                }
+                catch (Exception) { scrubber = null; }
             }
             return false;
         }

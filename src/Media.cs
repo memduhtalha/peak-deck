@@ -32,6 +32,7 @@ namespace RetroDeck
 
     public class MediaWatcher
     {
+        public static Action<double> Scrub;     // Apple Music: its own time line instead (see PlayerVolume)
         public volatile Track Current;
         public volatile string Error;
         public volatile string Log;         // what the last command did, for diagnosis
@@ -215,7 +216,9 @@ namespace RetroDeck
                             : shown.Now() + double.Parse(command.Substring(5), System.Globalization.CultureInfo.InvariantCulture);
                         target = Math.Max(0, Math.Min(shown.Length - 1, target));
                         var asked = DateTimeOffset.Now;
-                        ok = Wait(s.TryChangePlaybackPositionAsync((long)(target * 10000000)));
+                        var scrub = Scrub;
+                        if (!controls.IsPlaybackPositionEnabled && PlayerVolume.IsApple(s.SourceAppUserModelId) && scrub != null) { scrub(target); ok = true; }
+                        else ok = Wait(s.TryChangePlaybackPositionAsync((long)(target * 10000000)));
                         if (ok) lock (seekLock) { seekPos = target; seekAsked = asked; seekStamp = Stopwatch.GetTimestamp(); seekKey = shown.AppId + "|" + shown.Title + "|" + shown.Artist; }
                     }
                 }

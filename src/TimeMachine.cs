@@ -1,4 +1,4 @@
-// The time machine: pause live radio, wind it back, hear a song from its beginning, return to the program on
+﻿// The time machine: pause live radio, wind it back, hear a song from its beginning, return to the program on
 // air. The sound comes from the memory of the feed (Feed.cs), half an hour at most.
 using System;
 using System.Collections.Generic;
@@ -297,8 +297,7 @@ namespace RetroDeck
             ink = Silver;
             if (tr.Playing)
             {
-                int glint = (int)(f.Time * 55 % Math.Max(90, done + 60));
-                for (int i = 0; i < 9 && glint + i < done; i++) Rect(x0 + glint + i, 59, 1, 3, 0.35f + 0.6f * (float)Math.Sin((i + 1) * Math.PI / 10));
+                Glint(x0, done, f.Time);
             }
             Pill(x0 + done - 3, 57, 7, 7, 3, 1f); Rect(x0 + done, 60, 1, 1, 0.2f);
             ink = Glow;

@@ -427,17 +427,27 @@ namespace RetroDeck
         readonly List<KeyCap> keys = new List<KeyCap>();
         readonly List<Tuple<FrameworkElement, string>> tips = new List<Tuple<FrameworkElement, string>>();
 
+        // No hints at the mouse. What a key does when held is told once on the display, the first time it is pressed.
         void Tip(FrameworkElement element, string pair)
         {
             tips.Add(Tuple.Create(element, pair));
-            element.ToolTip = T(pair);
+            element.PreviewMouseLeftButtonUp += (s, e) => {
+                if (!toldHold.Add(element)) return;
+                string text = T(pair);
+                int at = Math.Max(text.IndexOf("Hold", StringComparison.Ordinal), text.IndexOf("Halten", StringComparison.Ordinal));
+                if (at < 0) return;
+                string hold = text.Substring(at).Split('.', '(')[0].Trim().TrimEnd(',');
+                var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.4) };     // after what the key itself shows
+                later.Tick += (a, b) => { later.Stop(); Say(hold.ToUpperInvariant()); messageUntil += 1.5; };
+                later.Start();
+            };
         }
+        readonly HashSet<FrameworkElement> toldHold = new HashSet<FrameworkElement>();
 
         void SetLanguage(bool german)
         {
             settings.German = Lang.German = german;
             Thread.CurrentThread.CurrentUICulture = Lang.Culture;
-            foreach (var tip in tips) tip.Item1.ToolTip = T(tip.Item2);
             Say(german ? "DEUTSCH" : "ENGLISH");
         }
 
@@ -869,7 +879,6 @@ namespace RetroDeck
             keys.Add(knobKey);
             var hand = Circle(cx, cy, 96, Brushes.Transparent);
             Tip(hand, "Drag or mouse wheel = volume, press = mute (M)|Ziehen oder Mausrad = Lautstärke, Drücken = stumm (M)");
-            ToolTipService.SetInitialShowDelay(hand, 1200);
 
             // drag up/down to change the volume; the mouse wheel works everywhere
             hand.Cursor = Cursors.SizeNS;
@@ -972,6 +981,7 @@ namespace RetroDeck
                 queue.Start();
                 library.Start();
                 player.Start();
+                MediaWatcher.Scrub = player.Seek;
                 media.Start();
                 radio.Start();
                 music.Start();
