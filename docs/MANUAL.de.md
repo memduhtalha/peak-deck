@@ -41,7 +41,7 @@ Von den Buchstaben wirken nur `L` (Liste), `Y` (Liedtext), `D` (Anzeige), `F` (S
 | `+`, `-`, unten rechts ziehen | Fenstergröße |
 | `K` oder Doppelklick | Mini-Modus ein und aus; im Mini-Modus wechselt ein Doppelklick zwischen *mit Tasten* und *schlank* (Größe dort mit `+`, `-` oder `Strg` + Mausrad) |
 | `T` oder die Pin-Taste | Overlay: bleibt über anderen Fenstern |
-| `Esc` | Ausschalten (schließt sofort; die End-Animation ist im Menü wählbar) |
+| `Esc` | Ausschalten: die End-Animation läuft, dann schließt PEAK von selbst; nochmal drücken kürzt sie ab (im Menü abschaltbar) |
 
 Am Radio selbst: Drehknopf drehen für die Lautstärke, drücken für stumm. `VIS` zeigt die nächste
 Visualisierung, gehalten wechselt es den Stil (zum Beispiel Wale statt Delfine). `EQ` öffnet

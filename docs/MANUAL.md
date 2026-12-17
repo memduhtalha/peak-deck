@@ -41,7 +41,7 @@ Of the letters only `L` (list), `Y` (words), `D` (display), `F` (keep the statio
 | `+`, `-`, drag the lower right corner | Window size |
 | `K` or double-click | Mini mode on and off; in the mini mode a double-click switches between *with keys* and *slim* (size there: `+`, `-` or `Ctrl` + mouse wheel) |
 | `T` or the pin button | Overlay: stay on top of other windows |
-| `Esc` | Power off (closes at once; the end animation is optional in the menu) |
+| `Esc` | Power off: the closing animation plays, then PEAK closes by itself; press again to cut it short (can be switched off in the menu) |
 
 On the radio itself: turn the knob for volume and press it to mute. `VIS` shows the next visualizer,
 hold it for another style of the same one (for example whales instead of dolphins). `EQ` opens the
