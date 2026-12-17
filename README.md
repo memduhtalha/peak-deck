@@ -39,11 +39,11 @@ There is nothing to install. Windows 10 (2004 or newer) or Windows 11. Because t
     <td width="50%" valign="top"><img src="docs/img/visualizer.png" alt="Visualizers"><br><b>Visualizers</b><br>Spectrum, VU meters, landscapes, city nights and short films that move with the music.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/img/world-trip.png" alt="World trip"><br><b>World trip</b><br>Spin the globe, stop somewhere and hear a radio station from there.</td>
+    <td width="50%" valign="top"><img src="docs/img/world-trip.png" alt="World trip"><br><b>World trip</b><br>Let the globe roll out, fly on by plane, collect stamps in your passport and hear music from there.</td>
     <td width="50%" valign="top"><img src="docs/img/weather.png" alt="Weather"><br><b>Weather</b><br>Now, the next 24 hours and the week, drawn and moving.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/img/phone.png" alt="Phone remote"><br><b>Phone remote</b><br>Scan the code and control PEAK from your phone. No app, no account.</td>
+    <td width="50%" valign="top"><img src="docs/img/phone.png" alt="Phone remote"><br><b>Phone remote</b><br>Scan the code and your phone becomes the remote, with a knob, station keys and a heart. No app, no account.</td>
     <td width="50%" valign="top"><img src="docs/img/lyrics.gif" alt="Sing along"><br><b>Sing along</b><br>The words of the song, line by line in time with the music.</td>
   </tr>
 </table>
@@ -53,11 +53,11 @@ There is nothing to install. Windows 10 (2004 or newer) or Windows 11. Because t
 | Area | What you get |
 |---|---|
 | **Players** | Apple Music, Spotify and everything Windows knows about: queue, search, recently played |
-| **Radio** | Thousands of stations, six station memories, no gaps on a weak connection, time machine to rewind 30 minutes |
+| **Radio** | Thousands of stations with the song they play, six station memories, instant switching, fewer ads at tune-in, lopsided stations evened out, time machine to rewind 30 minutes |
 | **Own music** | Folders and playlists, equalizer, equal loudness, crossfade |
-| **Display** | Visualizers, landscapes, cities and films; 28 color themes |
-| **Design** | Sixteen housings, mini mode, stays on top if you like |
-| **Everyday** | Tray icon, global keys, your week, keep songs, sleep timer, alarm clock, listening history and charts |
+| **Display** | Visualizers, landscapes, cities and films, an auto show through all of them; 28 color themes |
+| **Design** | Sixteen housings, mini mode with or without keys, stays on top if you like |
+| **Everyday** | A menu you can search, tray icon, global keys, your week, keep songs, sleep timer, alarm clock, listening history and charts |
 | **Language** | English and German, follows Windows |
 
 Everything in detail is in the [manual](docs/MANUAL.md).
@@ -89,7 +89,7 @@ Everything in detail is in the [manual](docs/MANUAL.md).
 
 ## Privacy
 
-No account, no tracking. PEAK goes online only for what you use: the radio directory [radio-browser.info](https://www.radio-browser.info) and the station itself, [Open-Meteo](https://open-meteo.com/) for the weather (CC BY 4.0), [LRCLIB](https://lrclib.net) for lyrics if you agree, Apple's public music search for covers and spelling, and GitHub for updates. Your history stays on your PC.
+No account, no tracking. PEAK goes online only for what you use: the radio directory [radio-browser.info](https://www.radio-browser.info) and the station itself (for song names also its server's status page or the StreamTheWorld song list), [Open-Meteo](https://open-meteo.com/) for the weather (CC BY 4.0), [LRCLIB](https://lrclib.net) for lyrics if you agree, Apple's public music search for covers and spelling, and GitHub for updates. Your history stays on your PC.
 
 ## Build from source
 

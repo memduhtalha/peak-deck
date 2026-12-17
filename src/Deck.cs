@@ -1920,9 +1920,47 @@ namespace RetroDeck
         }
 
         // ---------- test pictures ----------
+        // Film strips for the pictures on the project page: DECK_GIF = "scene:first-last:frames", every frame a PNG of the bare display.
+        void SaveStrip(string folder, string spec)
+        {
+            var p = spec.Split(':');
+            var scene = (Scene)Enum.Parse(typeof(Scene), p[0]);
+            int from = int.Parse(p[1].Split('-')[0]), to = int.Parse(p[1].Split('-').Last()), frames = int.Parse(p[2]);
+            var track = new Track { Title = "Night Cruising", Artist = "Demo Artist", Source = "DEMO", Playing = true, Position = 83, Length = 241 };
+            SetColor(int.Parse(Environment.GetEnvironmentVariable("DECK_COLOR") ?? "1"), false);
+            int number = 0;
+            for (int style = from; style <= to; style++)
+                for (int n = 0; n < 60 + frames * 5; n++)
+                {
+                    double t = 10 + style * 3 + n / 60.0, beat = Math.Pow(1 - (t * 2) % 1.0, 2);
+                    for (int i = 0; i < LoopbackCapture.Size; i++)
+                    {
+                        double s = i / 48000.0 + t, v = 0.3 * beat * Math.Sin(2 * Math.PI * 62 * s), w = v;
+                        for (int q = 0; q < 20; q++) { double loud = 0.11 * Math.Pow(0.86, q) * (0.45 + 0.55 * Math.Sin(q * 2.1 + t * 3)), wave = Math.Sin(2 * Math.PI * 95 * Math.Pow(1.27, q) * s + q); v += loud * wave; w += loud * wave * (0.6 + 0.4 * Math.Sin(q * 1.3)); }
+                        analyzer.Left[i] = (float)v; analyzer.Right[i] = (float)w;
+                    }
+                    analyzer.Update(48000, 1.0 / 60);
+                    Draw(new Frame { Track = track, Audio = analyzer, Scene = scene, View = View.Movie, Time = t, Delta = 1f / 60, TrackAge = 20, Style = style, Boot = 10, Blink = true, Intro = 1, Outro = 1, Closing = -1, Queue = new QueueState(), Eq = Equalizer.Presets[0], EqName = Equalizer.Names[0], SleepLeft = -1, AlarmAt = 0, AlarmDays = Alarm.Days[1] });
+                    if (n < 60 || (n - 60) % 5 != 0) continue;
+                    int w2 = Oel.W * 2, h2 = Oel.H * 2, wide = Oel.W * Oel.Cell;
+                    var dots = new int[w2 * h2];
+                    for (int y = 0; y < h2; y++)
+                        for (int x = 0; x < w2; x++)
+                        {
+                            int r = 0, g = 0, b = 0;
+                            for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) { int c = oel.Pixels[(y * 2 + j) * wide + x * 2 + i]; r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255; }
+                            dots[y * w2 + x] = (r / 4) << 16 | (g / 4) << 8 | b / 4;
+                        }
+                    var picture = BitmapSource.Create(w2, h2, 96, 96, PixelFormats.Bgr32, null, dots, w2 * 4);
+                    var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(picture));
+                    using (var file = System.IO.File.Create(Path.Combine(folder, (number++).ToString("0000") + ".png"))) png.Save(file);
+                }
+        }
+
         public void SaveSnapshots(string folder)
         {
             Directory.CreateDirectory(folder);
+            if (Environment.GetEnvironmentVariable("DECK_GIF") != null) { SaveStrip(folder, Environment.GetEnvironmentVariable("DECK_GIF")); return; }
             double size_ = double.Parse(Environment.GetEnvironmentVariable("DECK_SCALE") ?? "1", CultureInfo.InvariantCulture);
             string finish = Environment.GetEnvironmentVariable("DECK_DARK");
             SetScale(size_, false);

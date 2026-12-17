@@ -39,11 +39,11 @@ Eine Installation gibt es nicht. Windows 10 (ab 2004) oder Windows 11. Weil das 
     <td width="50%" valign="top"><img src="docs/img/visualizer.png" alt="Visualisierungen"><br><b>Visualisierungen</b><br>Spektrum, VU-Meter, Landschaften, Städte bei Nacht und kurze Filme im Takt der Musik.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/img/world-trip.png" alt="Weltreise"><br><b>Weltreise</b><br>Die Weltkugel drehen, irgendwo anhalten und einen Sender von dort hören.</td>
+    <td width="50%" valign="top"><img src="docs/img/world-trip.png" alt="Weltreise"><br><b>Weltreise</b><br>Die Weltkugel ausrollen lassen, mit dem Flugzeug weiterfliegen, Stempel im Pass sammeln und Musik von dort hören.</td>
     <td width="50%" valign="top"><img src="docs/img/weather.png" alt="Wetter"><br><b>Wetter</b><br>Jetzt, die nächsten 24 Stunden und die Woche, gezeichnet und animiert.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><img src="docs/img/phone.png" alt="Handy als Fernbedienung"><br><b>Handy als Fernbedienung</b><br>Code scannen und PEAK vom Handy aus steuern. Ohne App, ohne Konto.</td>
+    <td width="50%" valign="top"><img src="docs/img/phone.png" alt="Handy als Fernbedienung"><br><b>Handy als Fernbedienung</b><br>Code scannen, und das Handy wird zur Fernbedienung mit Drehknopf, Senderspeichern und Herz. Ohne App, ohne Konto.</td>
     <td width="50%" valign="top"><img src="docs/img/lyrics.gif" alt="Mitsingen"><br><b>Mitsingen</b><br>Der Liedtext, Zeile für Zeile im Takt der Musik.</td>
   </tr>
 </table>
@@ -53,11 +53,11 @@ Eine Installation gibt es nicht. Windows 10 (ab 2004) oder Windows 11. Weil das 
 | Bereich | Was drin ist |
 |---|---|
 | **Player** | Apple Music, Spotify und alles, was Windows kennt: Warteliste, Suche, zuletzt gespielt |
-| **Radio** | Tausende Sender, sechs Senderspeicher, keine Lücken bei schwacher Verbindung, Zeitmaschine für 30 Minuten zurück |
+| **Radio** | Tausende Sender mit dem Song, den sie gerade spielen, sechs Senderspeicher, sofortiges Umschalten, weniger Werbung beim Einschalten, schiefe Sender ausgeglichen, Zeitmaschine für 30 Minuten zurück |
 | **Eigene Musik** | Ordner und Playlists, Equalizer, gleiche Lautstärke, weiche Übergänge |
-| **Display** | Visualisierungen, Landschaften, Städte und Filme; 28 Farben |
-| **Design** | 16 Gehäuse, Mini-Modus, auf Wunsch immer im Vordergrund |
-| **Alltag** | Symbol neben der Uhr, Tasten die überall gehen, deine Woche, Songs merken, Sleep-Timer, Wecker, Hörverlauf und Charts |
+| **Display** | Visualisierungen, Landschaften, Städte und Filme, eine Auto-Show durch alle; 28 Farben |
+| **Design** | 16 Gehäuse, Mini-Modus mit oder ohne Tasten, auf Wunsch immer im Vordergrund |
+| **Alltag** | Menü mit Suche, Symbol neben der Uhr, Tasten die überall gehen, deine Woche, Songs merken, Sleep-Timer, Wecker, Hörverlauf und Charts |
 | **Sprache** | Deutsch und Englisch, folgt Windows |
 
 Alles im Einzelnen steht in der [Anleitung](docs/MANUAL.de.md).
@@ -89,7 +89,7 @@ Beim **Senderwechsel** läuft eine kurze Geschichte aus den Bergen, während der
 
 ## Datenschutz
 
-Kein Konto, kein Tracking. PEAK geht nur für das ins Netz, was du benutzt: zum Senderverzeichnis [radio-browser.info](https://www.radio-browser.info) und zum Sender selbst, zu [Open-Meteo](https://open-meteo.com/) für das Wetter (CC BY 4.0), zu [LRCLIB](https://lrclib.net) für Liedtexte, wenn du zustimmst, zur öffentlichen Musiksuche von Apple für Cover und Schreibweisen und zu GitHub für Updates. Dein Verlauf bleibt auf deinem PC.
+Kein Konto, kein Tracking. PEAK geht nur für das ins Netz, was du benutzt: zum Senderverzeichnis [radio-browser.info](https://www.radio-browser.info) und zum Sender selbst (für Songnamen auch zur Statusseite seines Servers oder zur Songliste von StreamTheWorld), zu [Open-Meteo](https://open-meteo.com/) für das Wetter (CC BY 4.0), zu [LRCLIB](https://lrclib.net) für Liedtexte, wenn du zustimmst, zur öffentlichen Musiksuche von Apple für Cover und Schreibweisen und zu GitHub für Updates. Dein Verlauf bleibt auf deinem PC.
 
 ## Selbst bauen
 
