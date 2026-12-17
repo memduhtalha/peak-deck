@@ -40,7 +40,7 @@ Of the letters only `L` (list), `Y` (words), `D` (display), `F` (keep the statio
 | `+`, `-`, drag the lower right corner | Window size |
 | `K` or double-click | Mini mode on and off (size there: `+`, `-` or `Ctrl` + mouse wheel) |
 | `T` or the pin button | Overlay: stay on top of other windows |
-| `Esc` twice | Power off (once more: skip the end animation) |
+| `Esc` | Power off (closes at once; the end animation is optional in the menu) |
 
 On the radio itself: turn the knob for volume and press it to mute. `VIS` shows the next visualizer,
 hold it for another style of the same one (for example whales instead of dolphins). `EQ` opens the

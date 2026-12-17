@@ -435,6 +435,7 @@ namespace RetroDeck
             for (int i = 0; i < Oel.OutroNames.Length; i++) { int n = i + 1; outros.Items.Add(Item(Oel.OutroNames[i], settings.Outro == n, () => { settings.Outro = n; preview = n; })); }
             menu.Items.Add(intros);
             menu.Items.Add(outros);
+            menu.Items.Add(Flip("Play the power-off animation (else it closes at once)|End-Animation beim Ausschalten zeigen (sonst schließt es sofort)", settings.Farewell, () => settings.Farewell = !settings.Farewell));
             return menu;
         }
 
