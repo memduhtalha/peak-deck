@@ -1,4 +1,4 @@
-// The soft change of stations: the old one plays on until the new one is heard, then they cross. What the
+﻿// The soft change of stations: the old one plays on until the new one is heard, then they cross. What the
 // display shows meanwhile is in Zapping.cs and ZapScenes.cs.
 using System;
 
@@ -12,7 +12,7 @@ namespace RetroDeck
         bool returning;                         // nothing to see then, the sound does not change
         DateTime tunedAt, tonedAt;              // the change began; the new station was heard
 
-        void Leave() { if (parting != null) parting.Close(); parting = null; }
+        void Leave() { if (parting != null && !Park(parting)) parting.Close(); parting = null; }      // it stays fetched a while: switching back is at once
 
         void WatchTuning(DateTime now)
         {

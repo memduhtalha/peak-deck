@@ -37,7 +37,7 @@ namespace RetroDeck
             if (feed != null && !plain && feed.Source == address && (feed.Waiting < 20 || feed.Reserve > 5)) { feed.Again(); address = feed.Address; }      // only the player had trouble
             else
             {
-                if (feed != null) { feed.Close(); feed = null; }
+                if (feed != null) { if (feed.Source == address || !Park(feed)) feed.Close(); feed = null; }
                 var ready = plain ? null : TakeWarm(address);
                 if (ready != null)
                 {
@@ -83,18 +83,25 @@ namespace RetroDeck
             if (now < nextTry) return;
             attempts++;
             Reconnects++;
-            if (attempts == 2) LookUp(Station);       // a newer address is ready for the third try
+            if (attempts == 2 || attempts == 5) LookUp(Station);       // a newer address is ready for the next try
             Connect(heard ? Sound.Change.Hard : Sound.Change.Again);
         }
 
         void LookUp(Station station)
         {
-            if (station.Id.Length == 0) return;
             ThreadPool.QueueUserWorkItem(x => {
                 try
                 {
-                    var found = ParseList(Encoding.UTF8.GetString(Fetch("https://" + Servers[0] + ".api.radio-browser.info/json/stations/byuuid/" + Uri.EscapeDataString(station.Id), 200000, 6000)));
-                    if (found.Count > 0 && station == Station && found[0].Url != station.Url) detour = found[0].Url;
+                    string now = detour ?? station.Url;
+                    if (station.Id.Length > 0)
+                    {
+                        var found = ParseList(Encoding.UTF8.GetString(Fetch("https://" + Servers[0] + ".api.radio-browser.info/json/stations/byuuid/" + Uri.EscapeDataString(station.Id), 200000, 6000)));
+                        if (found.Count > 0 && station == Station && found[0].Url != now) { detour = found[0].Url; return; }
+                    }
+                    // the directory often knows the same station more than once: another address of it
+                    var twins = Ask("name=" + Uri.EscapeDataString(station.Name) + "&nameExact=true" + (station.Code.Length == 2 ? "&countrycode=" + station.Code : ""), 20)
+                        .Where(s => Fold(s.Name) == Fold(station.Name) && s.Url != station.Url && s.Url != now).ToList();
+                    if (twins.Count > 0 && station == Station) detour = twins[0].Url;
                 }
                 catch (Exception) { }
             });
@@ -216,6 +223,26 @@ namespace RetroDeck
             }
         }
 
+        // The station we leave stays fetched for a while: switching back is at once.
+        bool Park(Feed f)
+        {
+            lock (warm)
+            {
+                if (!Prewarm || f.Unfit || warm.ContainsKey(f.Source) || warm.Count >= 4) return false;
+                f.Warm = true; f.Played = null; f.Halted = false;
+                warm[f.Source] = f; wanted[f.Source] = DateTime.UtcNow;
+                return true;
+            }
+        }
+
+        public bool IsWarm(string url) { lock (warm) return warm.ContainsKey(url); }
+
+        // Seconds of a marked ad still to come on the station we hear; 0 = none.
+        public double AdLeft { get { var f = feed; return f == null ? 0 : Math.Max(0, f.AdEnd - f.Here); } }
+
+        // A station fetched in the background has its ad behind it (or never had one).
+        public bool AdOver(string url) { lock (warm) { Feed f; return !warm.TryGetValue(url, out f) || f.End > f.AdEnd + 0.5; } }
+
         public void CloseWarm() { lock (warm) { foreach (var f in warm.Values) f.Close(); warm.Clear(); wanted.Clear(); } }
 
         // A little reserve behind the newest sound; the start of the song when it began not long ago; never inside an ad.
@@ -267,20 +294,27 @@ namespace RetroDeck
         {
             foreach (var e in rows)
             {
-                var s = e.Station;
-                string url = s.Url;
-                lock (onNow)
+                string song = Probe(e.Station), shown = string.IsNullOrEmpty(song) ? e.Station.Country : song;
+                if (song != null && e.Artist != shown) e.Artist = shown;
+            }
+        }
+
+        // What a station plays now, as far as known: null = not asked yet, "" = it does not tell. Asks again when it is old.
+        public string Probe(Station s)
+        {
+            string url = s.Url, result = null;
+            lock (onNow)
+            {
+                Tuple<string, DateTime> known;
+                if (onNow.TryGetValue(url, out known))
                 {
-                    Tuple<string, DateTime> known;
-                    if (onNow.TryGetValue(url, out known))
-                    {
-                        string shown = known.Item1.Length > 0 ? known.Item1 : s.Country;
-                        if (e.Artist != shown) e.Artist = shown;
-                        if ((DateTime.UtcNow - known.Item2).TotalSeconds < (known.Item1.Length > 0 ? 60 : 300)) continue;
-                    }
-                    if (asking.Count >= 3 || !asking.Add(url)) continue;
-                    if (onNow.Count > 2000) onNow.Clear();
+                    result = known.Item1;
+                    if ((DateTime.UtcNow - known.Item2).TotalSeconds < (known.Item1.Length > 0 ? 60 : 300)) return result;
                 }
+                if (asking.Count >= 3 || !asking.Add(url)) return result;
+                if (onNow.Count > 2000) onNow.Clear();
+            }
+            {
                 ThreadPool.QueueUserWorkItem(x => {
                     string title = null;
                     try { title = NowOn(s); }
@@ -290,6 +324,7 @@ namespace RetroDeck
                     lock (onNow) { asking.Remove(url); onNow[url] = Tuple.Create(title, DateTime.UtcNow); }
                 });
             }
+            return result;
         }
 
         static string NowOn(Station s)

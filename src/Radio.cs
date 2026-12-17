@@ -1,4 +1,4 @@
-// Internet radio. Stations come from the free directory radio-browser.info, Windows plays the stream.
+﻿// Internet radio. Stations come from the free directory radio-browser.info, Windows plays the stream.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -142,7 +142,7 @@ namespace RetroDeck
             tunes++;
             playing = true; held = winding = false; behind = 0; failed = false; quiet = true; heard = false; attempts = 0; detour = null; plain = false;
             if (other) { icon = null; iconId--; }
-            if (feed != null) { feed.Close(); feed = null; }        // from the list or after a long pause: always live
+            if (feed != null) { if (!other || !Park(feed)) feed.Close(); feed = null; }        // the same one again, from the list or after a long pause: always live
             returning = false;
             tunedAt = DateTime.UtcNow; tonedAt = DateTime.MinValue;
             NewStation();

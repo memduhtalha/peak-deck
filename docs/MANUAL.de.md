@@ -23,6 +23,7 @@ Von den Buchstaben wirken nur `L` (Liste), `Y` (Liedtext), `D` (Anzeige), `F` (S
 | `E` | Equalizer; zweimal: die Klang-Seite |
 | `F4` | Das Wetter |
 | `F6` | Weltreise |
+| `F7` | Zum Sender, der gerade einen deiner gemerkten Songs spielt |
 | `F5` | Den laufenden Song suchen, auch aus dem Radio. Beim ersten Mal fragt PEAK, wo; später änderst du es im Menü (Musik, Dieser Song): die App, die gerade spielt, Apple Music, Spotify, YouTube oder YouTube Music |
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
@@ -68,6 +69,8 @@ Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle eine
 - `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
   `kral`, `jazz`, `türkei rock`. Ein Land zeigt bis zu 500 Sender; wo ein Sender seinen Song mitschickt, steht er in der Liste neben dem Namen.
 - PEAK holt die Sender, die du wahrscheinlich als Nächstes hörst, schon vorher still ab: den nächsten und vorigen in deiner Reihe, den markierten in der Liste und bei der Weltreise den Sender der nächsten Stadt, während das Flugzeug fliegt. Dann schaltet es sofort um, ein gerade begonnener Song ist von Anfang an zu hören, und die Werbung, die manche Sender jedem beim Einschalten vorspielen, ist schon vorbei. Die Weltreise bevorzugt Sender ohne solche Werbung. Abschaltbar im Menü (Radio).
+- Der Sender, den du verlässt, bleibt 20 Sekunden abgeholt, so geht das Zurückschalten sofort. Bricht ein Sender ab, nimmt PEAK still eine andere Adresse desselben Senders aus dem Verzeichnis.
+- Werbepausen, die der Sender in seinen Daten kennzeichnet: PEAK wechselt solange zu einem Nachbarsender und kommt zurück, wenn die Werbung vorbei ist. Deine Sender werden auf deine gemerkten Songs (♥) beobachtet: Läuft einer, sagt es das Display, und `F7` bringt dich hin. Beides ist im Menü (Radio) abschaltbar.
 - Ein Sender, der eine Seite lauter sendet als die andere (KRAL FM tut das, um 8 dB), wird nach ein paar Sekunden von selbst ausgeglichen.
 - `F` merkt einen Sender (oder `LIST` halten), die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast. Bei den Favoriten stehen die oben, die du am meisten hörst.
 - **Sechs Speicherplätze** wie im Autoradio: `Strg`+`1`-`6` schaltet um, `Strg`+`Umschalt`+`1`-`6` speichert den laufenden Sender. Auch unter *Radio* ▸ *Sendertasten*.

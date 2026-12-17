@@ -373,6 +373,7 @@ namespace RetroDeck
             if (ours && (radio.Playing || radio.Held) && t - tripTuned < 14) return;
             if (!ours && t - tripTuned > 20) { tripStation = null; return; }        // somebody chose another one
             tripTries++;
+            if (tripStation != null) deadTrip.Add(tripStation.Url);
             tripAt = (tripAt + 1) % all.Count;
             TuneTrip(all);
         }
@@ -380,6 +381,7 @@ namespace RetroDeck
         Stop rolledPast;
         bool newStamp;
         int tripChosen = -1;
+        static readonly HashSet<string> deadTrip = new HashSet<string>();      // stations of the trip that did not answer, until PEAK closes
 
         // Music we have not heard there yet, among the better known; stations that greet with an ad come last.
         int ChooseTrip(List<Station> all)
@@ -389,6 +391,8 @@ namespace RetroDeck
             var unheard = music.Where(i => !passHeard.Contains(all[i].Url)).ToArray();
             if (unheard.Length == 0) { foreach (var i in music) passHeard.Remove(all[i].Url); unheard = music; }      // all heard: from the start
             var top = unheard.Take(25).ToArray();
+            var alive = top.Where(i => !deadTrip.Contains(all[i].Url)).ToArray();
+            if (alive.Length > 0) top = alive;
             var clean = top.Where(i => !Radio.AdsLikely(all[i])).ToArray();
             if (clean.Length > 0) top = clean;
             return top.Length > 0 ? top[dice.Next(top.Length)] : 0;
@@ -411,10 +415,80 @@ namespace RetroDeck
             }
             else if (radio.On)
             {
+                if (escapeFrom != null) wish.Add(escapeFrom);
                 if (InLib() && t - selectedSince > 0.6 && selected < radio.List.Entries.Count) { var e = radio.List.Entries[selected] as StationEntry; if (e != null) wish.Add(e.Station); }
                 wish.Add(radio.NextInRow(1)); wish.Add(radio.NextInRow(-1));
             }
             radio.Warm(wish);
+            FleeAds(t);
+            WatchFavorites(t);
+        }
+
+        // ---------- away from an ad break, and back ----------
+        Station escapeFrom, escapeTo;
+        double escapeAt;
+
+        void FleeAds(double t)
+        {
+            if (escapeFrom != null)
+            {
+                if (!radio.On || radio.Station == null || radio.Station.Url != escapeTo.Url) { escapeFrom = null; return; }     // the user chose something else
+                if (t - escapeAt > 6 && radio.AdOver(escapeFrom.Url) || t - escapeAt > 240)
+                {
+                    var back = escapeFrom;
+                    escapeFrom = null;
+                    Tune(back);
+                    Notice(T("BACK ON|ZURÜCK AUF") + " " + back.Name.ToUpperInvariant());
+                }
+                return;
+            }
+            if (!settings.AdEscape || !radio.On || InTrip() || radio.Station == null || radio.AdLeft < 8) return;
+            var to = new[] { radio.NextInRow(1), radio.NextInRow(-1) }.Where(s => s != null).OrderByDescending(s => radio.IsWarm(s.Url)).FirstOrDefault();
+            if (to == null) return;
+            escapeFrom = radio.Station; escapeTo = to; escapeAt = t;
+            Tune(to);
+            Notice(T("AD BREAK ON|WERBEPAUSE AUF") + " " + escapeFrom.Name.ToUpperInvariant() + T(": BACK WHEN IT IS OVER|: ZURÜCK, SOBALD SIE VORBEI IST"));
+        }
+
+        // ---------- a remembered song on one of my stations ----------
+        double favoritesAt;
+        Station songOn;
+        double songOnAt = -999;
+        readonly HashSet<string> songsTold = new HashSet<string>();
+
+        Station SongFound() { return songOn != null && clock.Elapsed.TotalSeconds - songOnAt < 120 && (radio.Station == null || radio.Station.Url != songOn.Url) ? songOn : null; }
+
+        void GoToSong()
+        {
+            var s = SongFound();
+            if (s == null) { Say(T("NO REMEMBERED SONG ON AIR|KEIN GEMERKTER SONG IM RADIO")); return; }
+            songOn = null;
+            radio.Remember(true);
+            Tune(s);
+        }
+
+        void WatchFavorites(double t)
+        {
+            if (!settings.SongAlert || !radio.On || InTrip() || t - favoritesAt < 5) return;
+            favoritesAt = t;
+            var likes = Likes;
+            if (likes.Count == 0) return;
+            foreach (var s in radio.Favorites.Take(8).ToList())
+            {
+                if (radio.Station != null && s.Url == radio.Station.Url) continue;
+                string song = radio.Probe(s);
+                if (string.IsNullOrEmpty(song)) continue;
+                int dash = song.IndexOf(" - ", StringComparison.Ordinal);
+                if (dash <= 0) continue;
+                string a = song.Substring(0, dash).Trim(), b = song.Substring(dash + 3).Trim();
+                if (!likes.Any(l => l.Is(a, b) || l.Is(b, a))) continue;
+                if (!songsTold.Add(s.Url + "\n" + song)) continue;
+                if (songsTold.Count > 500) songsTold.Clear();
+                songOn = s; songOnAt = t;
+                Clicks.Tick();
+                Notice(T("YOUR SONG ON|DEIN SONG AUF") + " " + s.Name.ToUpperInvariant() + ": " + song + T("   F7 = GO THERE|   F7 = HIN"));
+                return;
+            }
         }
 
         Stop Nearest() { return Stops.OrderBy(s => Math.Abs(Turned(s.Lon - globeLon))).First(); }
