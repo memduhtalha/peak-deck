@@ -22,10 +22,10 @@ Y = (Y + 0.5) / K
 BODY = (22, 16, 1218, 432)
 BEZEL = (274, 38, 1126, 314)
 KNOB = (166, 184)
-ROUND = [('SRC', 136, 337, 26), ('MENU', 212, 367, 26), ('play', 418, 367, 33), ('shuffle', 272, 367, 17), ('repeat', 564, 367, 17),
+ROUND = [('SRC', 136, 337, 26), ('MENU', 212, 367, 26), ('play', 418, 367, 33), ('shuffle', 272, 367, 17), ('repeat', 564, 367, 17), ('heart', 610, 367, 17),
          ('min', 1127, 61, 9), ('close', 1151, 79, 9), ('pin', 1169, 103, 9)]
 PILLS = [('prev', 305, 348, 373, 386), ('next', 463, 348, 531, 386)]
-PILLS += [(n, 600 + i * 97, 345, 682 + i * 97, 385) for i, n in enumerate(['VIS', 'DISP', 'SEARCH', 'LIST', 'EQ'])]
+PILLS += [(n, 642 + i * 97, 345, 724 + i * 97, 385) for i, n in enumerate(['VIS', 'DISP', 'SEARCH', 'LIST', 'EQ'])]
 
 
 def smooth(a, b, x):

@@ -465,7 +465,7 @@ namespace RetroDeck
             Say(german ? "DEUTSCH" : "ENGLISH");
         }
 
-        KeyCap playKey, prevKey, nextKey, pinKey, shuffleKey, repeatKey;
+        KeyCap playKey, prevKey, nextKey, pinKey, shuffleKey, repeatKey, heartKey;
         KeyCap visKey, knobKey;
         bool kept;                  // the LIST key was held: it kept the station instead
         bool styled;                // the VIS key was held: it changed the style instead
@@ -513,6 +513,7 @@ namespace RetroDeck
             var track = Source_;
             bool playing = track != null && track.Playing;
             playKey.Rest = playing ? 0.55 + 0.4 * analyzer.Bass : 0.30 + 0.25 * Math.Sin(t * 2.6);
+            heartKey.Rest = SongLiked(t) ? 0.85 : 0;
             bool silent = (Own && UsePlayer ? sound.Mute : mutedApp != null) || (muted && !UsePlayer);
             knobRing.Opacity = silent ? 0.15 + 0.15 * Math.Sin(t * 4) : 1;        // muted: the ring breathes faintly
             FollowPill(t, dt, playing, silent);
@@ -740,18 +741,19 @@ namespace RetroDeck
             nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", 497, 367, 34, 19, false, () => { if (!wound) Skip("next"); });
             shuffleKey = Key_("Shuffle (X)|Zufällige Reihenfolge (X)", 272, 367, 17, 17, false, ToggleShuffle);
             repeatKey = Key_("Repeat: all, this song, off (R)|Wiederholen: alle, diesen Song, aus (R)", 564, 367, 17, 17, false, NextRepeat);
+            heartKey = Key_("Remember this song (it lights up when it is remembered)|Diesen Song merken (leuchtet, wenn er gemerkt ist)", 610, 367, 17, 17, false, ToggleLike);
             prevKey.Held = seconds => Wind(-1, seconds);
             nextKey.Held = seconds => Wind(1, seconds);
-            visKey = Key_("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", 641, 365, 41, 20, false, () => { if (!styled) NextScene(); styled = false; });
+            visKey = Key_("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", 683, 365, 41, 20, false, () => { if (!styled) NextScene(); styled = false; });
             visKey.Held = seconds => { if (seconds > 0.5 && !styled) { styled = true; NextStyle(); } };
             bool toAlarm = false;
-            var viewKey = Key_("Display: info / movie / clock (D). Hold = alarm clock (W)|Ansicht: Info / Film / Uhr (D). Halten = Wecker (W)", 738, 365, 41, 20, false, () => { if (!toAlarm) NextView(); toAlarm = false; });
+            var viewKey = Key_("Display: info / movie / clock (D). Hold = alarm clock (W)|Ansicht: Info / Film / Uhr (D). Halten = Wecker (W)", 780, 365, 41, 20, false, () => { if (!toAlarm) NextView(); toAlarm = false; });
             viewKey.Held = seconds => { if (seconds > 0.5 && !toAlarm) { toAlarm = true; ToggleAlarmScreen(); } };
-            Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 835, 365, 41, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
-            var listKey = Key_("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", 932, 365, 41, 20, false, () => { if (!kept) ToggleList(); kept = false; });
+            Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 877, 365, 41, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
+            var listKey = Key_("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", 974, 365, 41, 20, false, () => { if (!kept) ToggleList(); kept = false; });
             listKey.Held = seconds => { if (Own && seconds > 0.5 && !kept) { kept = true; if (radio.On) ToggleFavorite(); else ToggleShuffle(); } };
             bool nextPreset = false;
-            var eqKey = Key_("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", 1029, 365, 41, 20, false, () => { if (!nextPreset) EqButton(); nextPreset = false; });
+            var eqKey = Key_("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", 1071, 365, 41, 20, false, () => { if (!nextPreset) EqButton(); nextPreset = false; });
             eqKey.Held = seconds => { if (seconds > 0.5 && !nextPreset) { nextPreset = true; PickPreset(settings.EqPreset + 1); } };
 
             Key_("Minimize|Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
@@ -1490,6 +1492,18 @@ namespace RetroDeck
             restartWanted = true;
             HideMenu();
             PowerOff(true);
+        }
+
+        // Is the song that plays now among the remembered ones? Asked twice a second.
+        double likedLooked = -10;
+        bool likedNow;
+        bool SongLiked(double t)
+        {
+            if (t - likedLooked < 0.5) return likedNow;
+            likedLooked = t;
+            var song = SongNow();
+            likedNow = song != null && Likes.Any(l => l.Is(song.Artist, song.Title));
+            return likedNow;
         }
 
         void ToggleAuto()
