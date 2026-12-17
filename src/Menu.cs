@@ -376,7 +376,7 @@ namespace RetroDeck
                 for (int i = 0; i < names.Length; i++) { int n = i; styles.Items.Add(Item(names[i], settings.Style % names.Length == i, () => SetStyle(n))); }
                 menu.Items.Add(styles);
             }
-            menu.Items.Add(Item("Switch automatically (A)|Automatisch wechseln (A)", settings.Auto, ToggleAuto));
+            menu.Items.Add(Item("Auto show: all animations, changing with every song (A)|Auto-Show: alle Animationen, Wechsel bei jedem Song (A)", settings.Auto, ToggleAuto));
             var titles = Item("Show the song title|Songtitel einblenden", false, null);
             foreach (int i in Oel.TitleOrder) { int n = i; titles.Items.Add(Pick(Oel.TitleNames[i], settings.Titles == i, () => settings.Titles = n)); }
             menu.Items.Add(titles);

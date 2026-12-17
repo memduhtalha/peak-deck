@@ -1470,8 +1470,35 @@ namespace RetroDeck
             filmsSeen = oel.FilmsDone;
             settings.Auto = !settings.Auto;
             sceneSince = clock.Elapsed.TotalSeconds;
-            if (settings.Auto) settings.View = View.Movie;
-            Say(settings.Auto ? "AUTO ON" : "AUTO OFF");
+            if (settings.Auto) { tour = null; NextInTour(sceneSince); }
+            Say(settings.Auto ? T("AUTO SHOW: ALL ANIMATIONS|AUTO-SHOW: ALLE ANIMATIONEN") : T("AUTO SHOW OFF|AUTO-SHOW AUS"));
+        }
+
+        // The auto show goes through every animation in every style, mixed, each once before any comes again.
+        List<Tuple<View, Scene, int>> tour;
+        int tourAt;
+        string tourSong;
+
+        void NextInTour(double t)
+        {
+            if (tour == null || tourAt >= tour.Count)
+            {
+                var all = new List<Tuple<View, Scene, int>> { Tuple.Create(View.Info, Scene.Spectrum, 0), Tuple.Create(View.Clock, Scene.Spectrum, 0), Tuple.Create(View.Movie, Scene.Meters, 0) };
+                Action<Scene, int, int> add = (scene, from, count) => { for (int i = from; i < count; i++) all.Add(Tuple.Create(View.Movie, scene, i)); };
+                add(Scene.Spectrum, 0, Oel.SpectrumStyles.Length); add(Scene.Scope, 0, Oel.ScopeStyles.Length);
+                add(Scene.Landscapes, 1, Oel.LandStyles.Length); add(Scene.Highway, 0, Oel.RoadStyles.Length); add(Scene.Dolphins, 0, Oel.SeaStyles.Length);
+                add(Scene.Warp, 0, Oel.WarpStyles.Length); add(Scene.Cover, 0, Oel.CoverStyles.Length); add(Scene.Cities, 0, Oel.CityStyles.Length - 1); add(Scene.Films, 1, Oel.FilmStyles.Length);
+                var mixed = all.OrderBy(x => dice.Next()).ToList();
+                for (int i = 1; i < mixed.Count; i++)               // never the same animation twice in a row
+                    if (mixed[i].Item2 == mixed[i - 1].Item2) { int j = mixed.FindIndex(i + 1, x => x.Item2 != mixed[i - 1].Item2); if (j > 0) { var k = mixed[i]; mixed[i] = mixed[j]; mixed[j] = k; } }
+                tour = mixed; tourAt = 0;
+            }
+            var next = tour[tourAt++];
+            settings.View = next.Item1;
+            settings.Scene = next.Item2;
+            settings.Style = next.Item3;
+            sceneSince = t; filmsSeen = oel.FilmsDone;
+            oel.Switch();
         }
 
         // The housings. Lit: the keys shine in the colour of the display. Grip: how strong the ribs of the
@@ -1822,17 +1849,17 @@ namespace RetroDeck
             else oel.SetCover(null, 0);
 
             FollowRest(t);
-            if (!resting && settings.Auto && settings.View == View.Movie && (settings.Scene == Scene.Films ? oel.FilmsDone != filmsSeen : t - sceneSince > 22))
+            // the auto show: every 20 seconds and with every new song (a film runs to its end, at most a minute and a half)
+            if (!resting && settings.Auto && (settings.View == View.Movie || settings.View == View.Info || settings.View == View.Clock))
             {
-                sceneSince = t; filmsSeen = oel.FilmsDone;
-                if (settings.Scene == Scene.Clips) { clips.Open(clips.Index + 1); settings.Clip = clips.Index; }
-                else
+                bool film = settings.View == View.Movie && settings.Scene == Scene.Films;
+                bool newSong = tourSong != null && trackKey != tourSong && t - sceneSince > 8;
+                if (film ? oel.FilmsDone != filmsSeen || t - sceneSince > 90 : t - sceneSince > 20 || newSong)
                 {
-                    settings.Scene = SceneOrder[(Array.IndexOf(SceneOrder, settings.Scene) + 1) % 10];        // all but the clips
-                    // each round shows another drive, sea, flight or disc
-                    if (settings.Scene >= Scene.Highway) settings.Style = settings.Scene == Scene.Films ? settings.Style % 4 + 1 : settings.Scene == Scene.Landscapes ? settings.Style % (Oel.LandStyles.Length - 1) + 1 : (settings.Style + 1) % (settings.Scene == Scene.Cities ? 6 : StyleCount(settings.Scene));
+                    if (settings.View == View.Movie && settings.Scene == Scene.Clips) { sceneSince = t; clips.Open(clips.Index + 1); settings.Clip = clips.Index; }
+                    else NextInTour(t);
                 }
-                oel.Switch();
+                tourSong = trackKey;
             }
 
             if (restart > 0) { introStyle = restart; bootAt = t; restart = 0; }
