@@ -185,17 +185,24 @@ namespace RetroDeck
             s["shuffle"] = t != null && t.Shuffle; s["canshuffle"] = t != null && t.CanShuffle;
             s["repeat"] = t == null ? 0 : t.Repeat; s["canrepeat"] = t != null && t.CanRepeat;
             s["songs"] = music.Count;
+            s["buttons"] = radio.Buttons.Select(b => b == null ? "" : b.Name.Replace('|', ' ')).ToArray();
+            s["on"] = radio.On && radio.Station != null ? Array.FindIndex(radio.Buttons, b => b != null && b.Url == radio.Station.Url) : -1;
+            var song = SongNow();
+            s["song"] = song != null;
+            s["liked"] = song != null && Likes.Any(l => l.Is(song.Artist, song.Title));
             var cover = t == null ? null : t.Cover;
             s["cover"] = cover == null ? 0 : t.CoverId;
             if (cover == null || t.CoverId != phoneCover || remote.Cover == null) { remote.Cover = cover; phoneCover = cover == null ? -1 : t.CoverId; }
             return new JavaScriptSerializer().Serialize(s);
         }
 
-        // On a thread of the server: stations ("r") or my own songs ("m").
+        // On a thread of the server: stations ("r"), my own songs ("m") or the remembered ones ("l").
         string PhoneList(string kind, string words)
         {
             var rows = new List<object>();
-            if (kind == "m")
+            if (kind == "l")
+                Dispatcher.Invoke(new Action(() => { foreach (var l in Likes.Take(200)) rows.Add(new { id = "", title = l.Title, sub = l.Artist, star = false }); }));
+            else if (kind == "m")
                 foreach (var s in music.Look(words, 200)) rows.Add(new { id = Offer(s), title = s.Title, sub = s.Artist, star = false });
             else
                 foreach (var s in radio.Look(words)) rows.Add(new { id = Offer(s), title = s.Name, sub = s.Country, star = radio.IsFavorite(s) });
@@ -250,6 +257,10 @@ namespace RetroDeck
                 case "scene": NextScene(); break;
                 case "view": NextView(); break;
                 case "words": ToggleLyrics(); break;
+                case "like": ToggleLike(); break;
+                case "button": case "store":
+                    if (number && n >= 0 && n < radio.Buttons.Length) { if (what == "store") StoreButton((int)n); else TuneButton((int)n); }
+                    break;
                 case "eagle": settings.Scene = Scene.Films; settings.View = View.Movie; oel.Switch(); break;
             }
         }
