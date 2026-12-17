@@ -156,6 +156,48 @@ namespace RetroDeck
             }
         }
 
+        // ---------- what the stations in the list play now ----------
+        readonly Dictionary<string, Tuple<string, DateTime>> onNow = new Dictionary<string, Tuple<string, DateTime>>();
+        readonly HashSet<string> asking = new HashSet<string>();
+
+        // The rows in sight show the song instead of the country, when the station tells it. Three at a time, each again after a minute.
+        public void Peek(IEnumerable<StationEntry> rows)
+        {
+            foreach (var e in rows)
+            {
+                var s = e.Station;
+                string url = s.Url;
+                lock (onNow)
+                {
+                    Tuple<string, DateTime> known;
+                    if (onNow.TryGetValue(url, out known))
+                    {
+                        string shown = known.Item1.Length > 0 ? known.Item1 : s.Country;
+                        if (e.Artist != shown) e.Artist = shown;
+                        if ((DateTime.UtcNow - known.Item2).TotalSeconds < (known.Item1.Length > 0 ? 60 : 300)) continue;
+                    }
+                    if (asking.Count >= 3 || !asking.Add(url)) continue;
+                    if (onNow.Count > 2000) onNow.Clear();
+                }
+                ThreadPool.QueueUserWorkItem(x => {
+                    string title = null;
+                    try { title = NowOn(s); }
+                    catch (Exception) { }
+                    if (title == null || IsName(title, s.Name)) title = "";
+                    else if (s.Code == "TR") { string cover = null; title = Spelling.Turkish(title, ref cover); }
+                    lock (onNow) { asking.Remove(url); onNow[url] = Tuple.Create(title, DateTime.UtcNow); }
+                });
+            }
+        }
+
+        static string NowOn(Station s)
+        {
+            int kral = KralNumber(s.Url);
+            string cover;
+            if (kral > 0) return ReadKral(kral, out cover);
+            return s.Hls || s.Url.IndexOf(".m3u8", StringComparison.OrdinalIgnoreCase) > 0 ? ReadPlaylist(s.Url) : ReadSong(s);
+        }
+
         // The display only changes for another song.
         void NewSong(string title)
         {

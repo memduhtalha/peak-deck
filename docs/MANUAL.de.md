@@ -23,7 +23,7 @@ Von den Buchstaben wirken nur `L` (Liste), `Y` (Liedtext), `D` (Anzeige), `F` (S
 | `E` | Equalizer; zweimal: die Klang-Seite |
 | `F4` | Das Wetter |
 | `F6` | Weltreise |
-| `F5` | Den laufenden Song in Apple Music suchen, auch aus dem Radio |
+| `F5` | Den laufenden Song suchen, auch aus dem Radio. Wo, stellst du im Menü ein (Musik, Dieser Song): die App, die gerade spielt, Apple Music, Spotify, YouTube oder YouTube Music |
 | `Z`, `W` | Sleep-Timer, Wecker stellen |
 | `A` | Automodus: wechselt die Visualisierung von selbst und zeigt immer den Song |
 | `Q`, `Rücktaste` | Radio: diesen Song von vorn, zurück zu Live |
@@ -66,7 +66,8 @@ Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle eine
 `SRC` drücken, bis im Display RADIO steht, oder im Menü *Radio* wählen. Deine Musik pausiert solange.
 
 - `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
-  `kral`, `jazz`, `türkei rock`.
+  `kral`, `jazz`, `türkei rock`. Ein Land zeigt bis zu 500 Sender; wo ein Sender seinen Song mitschickt, steht er in der Liste neben dem Namen.
+- Ein Sender, der eine Seite lauter sendet als die andere (KRAL FM tut das, um 8 dB), wird nach ein paar Sekunden von selbst ausgeglichen.
 - `F` merkt einen Sender (oder `LIST` halten), die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast. Bei den Favoriten stehen die oben, die du am meisten hörst.
 - **Sechs Speicherplätze** wie im Autoradio: `Strg`+`1`-`6` schaltet um, `Strg`+`Umschalt`+`1`-`6` speichert den laufenden Sender. Auch unter *Radio* ▸ *Sendertasten*.
 - **Song merken:** im Schnellzugriff (Rechtsklick) *Diesen Song merken*. Die Liste steht unter *Musik* ▸ *Gemerkte Songs*; von dort öffnest du ihn in Apple Music, Spotify oder YouTube. Sie bleibt in `liked.txt` auf deinem PC.

@@ -1,4 +1,4 @@
-// Our own sound: plays files and radio streams through the audio graph of Windows, with a ten band
+﻿// Our own sound: plays files and radio streams through the audio graph of Windows, with a ten band
 // equalizer in between. One source at a time, only a radio station may stay until the next one is heard.
 using System;
 using System.Collections.Concurrent;
@@ -176,10 +176,10 @@ namespace RetroDeck
                 ApplyGains();
                 var listen = graph.CreateFrameOutputNode(format);
                 input.AddOutgoingConnection(listen);
-                var c = new Chain { Input = input, Speaker = speaker, Ear = listen, Lift = graph.CreateFrameInputNode(format), Shaper = new Shaper(Shape, Levels.Of(name), web), Name = name };
+                var c = new Chain { Input = input, Speaker = speaker, Ear = listen, Lift = graph.CreateFrameInputNode(format), Shaper = new Shaper(Shape, Levels.Of(name), web), Balance = web ? new Balance(name) : null, Name = name };
                 c.Lift.AudioFrameCompleted += (s, e) => { try { e.Frame.Dispose(); } catch (Exception) { } };
                 if (Check != null) { c.Proof = graph.CreateFrameOutputNode(format); c.Lift.AddOutgoingConnection(c.Proof); }
-                c.Connect(!Shape.Idle);
+                c.Connect(!Shape.Idle || web);         // a station always goes through: its balance may need help
                 chain = c;
                 ear = listen;
                 graph.QuantumStarted += (g, e) => {
@@ -252,6 +252,7 @@ namespace RetroDeck
             public AudioFrameOutputNode Ear, Proof;
             public AudioFrameInputNode Lift;
             public Shaper Shaper;
+            public Balance Balance;             // stations only
             public string Name;
             public float[] Data = new float[0];
             public volatile bool Through;       // false = straight to the speaker, nothing is changed
@@ -286,6 +287,7 @@ namespace RetroDeck
                         if (count == 0) return 0;
                         if (Data.Length < count) Data = new float[count];
                         Marshal.Copy(from, Data, 0, count);
+                        if (Balance != null) Balance.Run(Data, count);
                         return count;
                     }
                 }
@@ -344,12 +346,14 @@ namespace RetroDeck
             Shape.Even = even; Shape.Bass = bass; Shape.Space = space;
             jobs.Add(() => {
                 var c = chain;
-                if (c == null || c.Through == !Shape.Idle) return;
+                if (c == null) return;
+                bool through = !Shape.Idle || c.Balance != null;
+                if (c.Through == through) return;
                 try
                 {
                     c.Speaker.OutgoingGain = 0;
                     Thread.Sleep(25);
-                    c.Change(!Shape.Idle);
+                    c.Change(through);
                     Thread.Sleep(25);
                 }
                 catch (Exception) { }

@@ -247,8 +247,10 @@ namespace RetroDeck
             SearchApp(apple, h.Title + " " + h.Artist);
         }
 
-        // F5: the song that plays now, in the search of Apple Music.
-        void FindInApple()
+        static readonly string[] FindNames = { "The app that plays (else what is there)|Die App, die gerade spielt (sonst was da ist)", "Apple Music", "Spotify", "YouTube", "YouTube Music" };
+
+        // F5: the song that plays now, in the search of the service chosen in the menu.
+        void FindSong()
         {
             var track = Source_;
             if (track == null) { Say(T("NO MUSIC|KEINE MUSIK")); return; }
@@ -261,7 +263,24 @@ namespace RetroDeck
             if (title.Length == 0) { Say(T("NO SONG NAME|KEIN SONGNAME")); return; }
             // a web radio in another program: "Artist - Song" by "Some FM"
             if (title.Contains(" - ") && System.Text.RegularExpressions.Regex.IsMatch(artist, @"\b(FM|Radio|Radyo)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) artist = "";
-            SearchApp(true, title + " " + artist);
+            SearchWith(settings.FindIn, title + " " + artist);
+        }
+
+        void SearchWith(int where, string words)
+        {
+            if (where == 0)
+            {
+                // the app the song comes from; for the radio and my music an app that is here, else YouTube
+                var now = media.Current;
+                bool fromApp = !Own && now != null;
+                if (fromApp && PlayerVolume.IsApple(now.AppId)) where = 1;
+                else if (fromApp && now.AppId.IndexOf("Spotify", StringComparison.OrdinalIgnoreCase) >= 0) where = 2;
+                else where = Opens("spotify") ? 2 : Opens("music") ? 1 : 3;
+            }
+            if (where == 1 || where == 2 && Opens("spotify")) { SearchApp(where == 1, words); return; }
+            string page = where == 2 ? "https://open.spotify.com/search/" : where == 3 ? "https://www.youtube.com/results?search_query=" : "https://music.youtube.com/search?q=";
+            try { Launch(page + Uri.EscapeDataString(words.Trim())); Say(where == 2 ? "SPOTIFY" : where == 3 ? "YOUTUBE" : "YOUTUBE MUSIC"); }
+            catch (System.ComponentModel.Win32Exception) { Say(T("NO BROWSER FOUND|KEIN BROWSER GEFUNDEN")); }
         }
 
         public static Action<string> Launch = address => System.Diagnostics.Process.Start(address);

@@ -1,4 +1,4 @@
-// The head unit: faceplate, knob, buttons, menu, settings and the 60 fps loop.
+﻿// The head unit: faceplate, knob, buttons, menu, settings and the 60 fps loop.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -32,7 +32,8 @@ namespace RetroDeck
         public bool RainAlert = true, RealSky = true, Fahrenheit;
         public bool Fresh;                                     // the very first start
         public bool Even = true;                               // every song and station equally loud
-        public int Cross = 4, Bass, Space;                     // seconds; steps of the bass and the room
+        public int Cross = 4, Bass, Space;
+        public int FindIn;                                     // F5 searches in: 0 the app that plays, 1 Apple Music, 2 Spotify, 3 YouTube, 4 YouTube Music                     // seconds; steps of the bass and the room
         public bool Lyrics;                                    // ask lrclib.net for the words
         public int LyricShift;                                 // hundredths of a second, plus = earlier
         public bool Diary = true;                              // keep history.txt
@@ -115,6 +116,7 @@ namespace RetroDeck
                     if (p[0] == "realsky") s.RealSky = v != 0;
                     if (p[0] == "fahrenheit") s.Fahrenheit = v != 0;
                     if (p[0] == "even") s.Even = v != 0;
+                    if (p[0] == "findin") s.FindIn = Math.Max(0, Math.Min(4, v));
                     if (p[0] == "cross") s.Cross = Math.Max(0, Math.Min(12, v));
                     if (p[0] == "bass") s.Bass = Math.Max(0, Math.Min(2, v));
                     if (p[0] == "space") s.Space = Math.Max(0, Math.Min(3, v));
@@ -164,7 +166,7 @@ namespace RetroDeck
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "clicklevel=" + ClickLevel, "tunestyle=" + TuneStyle, "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "farewell=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "farewell=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "findin=" + FindIn, "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "minikeys=" + (MiniKeys ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
         }
     }
@@ -192,7 +194,7 @@ namespace RetroDeck
         readonly MusicQueue queue = new MusicQueue();
         readonly Library library = new Library();
         int selected, firstRow;
-        double selectedSince, clearAsked = -10;
+        double selectedSince, clearAsked = -10, peekedAt;
         View viewBeforeList = View.Info;
         readonly PlayerVolume player = new PlayerVolume();
         readonly Radio radio;
@@ -692,7 +694,6 @@ namespace RetroDeck
             screen.MouseLeftButtonUp += (s, e) => { eqDrag = barDrag = false; screen.ReleaseMouseCapture(); if (InTrip()) TripLetGo(); else tripDrag = false; };
             screen.MouseWheel += (s, e) => ScreenWheel(e.GetPosition(screen), e);
             screen.MouseRightButtonUp += (s, e) => { if (CanBack) { e.Handled = true; Clicks.Down(); GoBack(); } };
-            BuildBack();
             // the glow lies on top so it bleeds into the gaps like a real panel
             Put(glow, 306, 79.5);
             glassPicture = PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
@@ -1653,7 +1654,7 @@ namespace RetroDeck
             else if (e.Key == Key.F2) TogglePhone();
             else if (e.Key == Key.F6) ToggleTrip();
             else if (e.Key == Key.F4) ToggleWeather();
-            else if (e.Key == Key.F5) { if (!e.IsRepeat) FindInApple(); }
+            else if (e.Key == Key.F5) { if (!e.IsRepeat) FindSong(); }
             else if (e.Key == Key.D) NextView();
             else if (e.Key == Key.C) SetColor((settings.Color + 1) % Oel.Themes.Length, true);
             else if (e.Key == Key.A) ToggleAuto();
@@ -1792,7 +1793,6 @@ namespace RetroDeck
             KeepSettings(t);
             FollowWelcome(t);
             FollowLooks();
-            FollowBack();
             FollowWeek(t);
             if (ringing && !IsVisible) ComeBack();
             Oel.AllKeys = settings.AllKeys;
@@ -1817,6 +1817,12 @@ namespace RetroDeck
 
             if (restart > 0) { introStyle = restart; bootAt = t; restart = 0; }
             if (preview > 0) { outroStyle = preview; previewAt = t; preview = 0; }
+            if (radio.On && InLib() && t - peekedAt > 0.5)
+            {
+                peekedAt = t;
+                var rows = radio.List.Entries;
+                radio.Peek(rows.Skip(firstRow).Take(6).OfType<StationEntry>().ToList());
+            }
             var picture = new Frame {
                 Track = track, Audio = analyzer, Scene = settings.Scene, View = settings.View, Time = t,
                 Delta = (float)dt, TrackAge = t - trackSince, Boot = t - bootAt, Blink = (t % 1.0) < 0.6,

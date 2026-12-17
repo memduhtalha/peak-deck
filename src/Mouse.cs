@@ -1,4 +1,4 @@
-// The mouse on the display. The wheel scrolls what lies under it, everywhere else and on the knob it is the
+﻿// The mouse on the display. The wheel scrolls what lies under it, everywhere else and on the knob it is the
 // volume. A row lights up under the pointer, the bar at the right can be pulled, and one always gets back:
 // with the key below the display, the right button or the back button of the mouse.
 using System;
@@ -14,9 +14,6 @@ namespace RetroDeck
     {
         int wheelRest;
         bool barDrag;
-        Canvas backKey;
-        Rectangle backFace;
-        TextBlock backText;
 
         // Touchpads and fine wheels send many small turns; 120 is one notch.
         int Notches(MouseWheelEventArgs e)
@@ -149,44 +146,6 @@ namespace RetroDeck
             if (menuOpen) { menuFirst = first; MenuMark(Math.Max(first, Math.Min(first + 3, menuAt))); }
             else if (InList()) { firstRow = first; MarkRow(Math.Max(first, Math.Min(first + 3, selected))); }
             else { int to = Math.Max(first, Math.Min(first + 3, reviewAt)); reviewFirst = first; MarkReview(to); }
-        }
-
-        // ---------- the way back ----------
-        string BackColor { get { return settings.Mini ? "#F01C2028" : "#22FFFFFF"; } }
-
-        void BuildBack()
-        {
-            backKey = new Canvas { Width = 92, Height = 20, Visibility = Visibility.Hidden };
-            backFace = new Rectangle { Width = 92, Height = 20, RadiusX = 10, RadiusY = 10, Fill = Solid("#22FFFFFF"), Stroke = Solid("#70FFFFFF"), StrokeThickness = 1, Cursor = Cursors.Hand };
-            backText = new TextBlock { FontSize = 12, Foreground = Solid("#E8EDF4"), FontFamily = new FontFamily("Bahnschrift, Segoe UI"), Width = 92, TextAlignment = TextAlignment.Center, IsHitTestVisible = false };
-            Canvas.SetTop(backText, 2.5);
-            backKey.Children.Add(backFace); backKey.Children.Add(backText);
-            bool down = false;
-            backFace.MouseEnter += (s, e) => backFace.Fill = Solid(settings.Mini ? "#FF4A5160" : "#50FFFFFF");
-            backFace.MouseLeave += (s, e) => { down = false; backFace.Fill = Solid(BackColor); };
-            backFace.MouseLeftButtonDown += (s, e) => { down = true; Clicks.Down(); e.Handled = true; };
-            backFace.MouseLeftButtonUp += (s, e) => { e.Handled = true; if (!down) return; down = false; Clicks.Up(); GoBack(); };
-            Tip(backFace, "Back (right-click or Esc)|Zurück (Rechtsklick oder Esc)");
-        }
-
-        void FollowBack()
-        {
-            if (backKey.Parent != Stage)
-            {
-                var old = backKey.Parent as Canvas;
-                if (old != null) old.Children.Remove(backKey);
-                Stage.Children.Add(backKey);
-                // the mini radio has no room below: there it comes with the mouse, over the number at the top right
-                backKey.RenderTransform = settings.Mini ? new ScaleTransform(1.7, 1.7) : Transform.Identity;
-                backFace.Stroke = Solid("#70FFFFFF");
-                Canvas.SetLeft(backKey, settings.Mini ? MiniX + ScreenW - 92 * 1.7 : 314);
-                Canvas.SetTop(backKey, settings.Mini ? MiniY - 4 : 80.5 + ScreenH);
-                backFace.Fill = Solid(BackColor);
-            }
-            var wanted = CanBack && !ringing && closingAt < 0 && (!settings.Mini || IsMouseOver) ? Visibility.Visible : Visibility.Hidden;
-            if (backKey.Visibility != wanted) { backKey.Visibility = wanted; if (screenPicture.Cursor != null) screenPicture.Cursor = null; }
-            string text = T("<  BACK|<  ZURÜCK");
-            if (backText.Text != text) backText.Text = text;
         }
     }
 }

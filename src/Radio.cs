@@ -343,8 +343,9 @@ namespace RetroDeck
                 try
                 {
                     var found = new List<Station>();
+                    // a country or a genre: nearly all of it; a search: the best of names and genres
                     foreach (var part in query == null ? new[] { place.StartsWith("tag:") ? "tag=" + Uri.EscapeDataString(place.Substring(4)) : "countrycode=" + place } : Filters(query))
-                        found.AddRange(Ask(part));
+                        found.AddRange(Ask(part, query == null ? 500 : 200));
                     Add(state, found.OrderByDescending(s => s.Clicks), false);      // the most popular first, by name and by genre together
                 }
                 catch (Exception) { state.Status = "NO CONNECTION|KEINE VERBINDUNG"; }
@@ -356,7 +357,7 @@ namespace RetroDeck
         {
             foreach (var s in stations.ToList())
             {
-                if (state.Entries.Count >= 80) return;
+                if (state.Entries.Count >= 500) return;
                 if (state.Entries.Any(e => ((StationEntry)e).Station.Url == s.Url || Fold(e.Title) == Fold(s.Name))) continue;
                 state.Entries.Add(new StationEntry { Title = s.Name, Artist = s.Country, Station = s, Star = star || IsFavorite(s), Source = "radio" });
             }
@@ -404,9 +405,9 @@ namespace RetroDeck
             return sb.ToString();
         }
 
-        static List<Station> Ask(string filter)
+        static List<Station> Ask(string filter, int limit = 60)
         {
-            string path = ".api.radio-browser.info/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=60&" + filter;
+            string path = ".api.radio-browser.info/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=" + limit + "&" + filter;
             Exception last = null;
             foreach (var server in Servers)
                 try { return ParseList(Encoding.UTF8.GetString(Fetch("https://" + server + path, 4000000, 8000))); }

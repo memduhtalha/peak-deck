@@ -152,7 +152,10 @@ namespace RetroDeck
             var menu = Item("Music|Musik", music.On, null);
             var song = Item("This song|Dieser Song", false, null);
             song.Items.Add(Item("Words of the song (Y)|Liedtext zum Mitlesen (Y)", InLyrics(), ToggleLyrics));
-            song.Items.Add(Item("Find this song in Apple Music (F5)|Song in Apple Music suchen (F5)", false, FindInApple));
+            song.Items.Add(Item(T("Find this song (F5)|Song suchen (F5)") + ":  " + T(FindNames[settings.FindIn]), false, FindSong));
+            var where = Item("F5 searches in|F5 sucht in", false, null);
+            for (int i = 0; i < FindNames.Length; i++) { int n = i; where.Items.Add(Pick(FindNames[i], settings.FindIn == i, () => { settings.FindIn = n; settings.Save(); Say(T(FindNames[n]).ToUpperInvariant()); })); }
+            song.Items.Add(where);
             song.Items.Add(Flip("Words from lrclib.net (title, artist)|Texte von lrclib.net (Titel, Künstler)", settings.Lyrics, () => { settings.Lyrics = !settings.Lyrics; settings.Save(); }));
             menu.Items.Add(song);
             menu.Items.Add(LikedMenu());

@@ -59,6 +59,52 @@ namespace RetroDeck
         }
     }
 
+    // Some stations send one side much louder, all the time (KRAL FM: 8 dB on the left). Music is never
+    // that lopsided for half a minute, so a station that is gets both sides brought together, slowly.
+    public class Balance
+    {
+        const int Rate = 48000;
+        static readonly ConcurrentDictionary<string, double> known = new ConcurrentDictionary<string, double>();     // until PEAK closes
+        readonly string name;
+        double left, right, frames, fix, linL = 1, linR = 1;
+        public double Fix { get { return fix; } }               // dB, more than 0: the left side was louder
+
+        // a station heard before starts with the help it needed then
+        public Balance(string name)
+        {
+            this.name = name ?? "";
+            known.TryGetValue(this.name, out fix);
+            linL = Math.Pow(10, -fix / 40); linR = Math.Pow(10, fix / 40);
+        }
+
+        public void Run(float[] data, int length)
+        {
+            double sl = 0, sr = 0;
+            for (int i = 0; i + 1 < length; i += 2) { sl += data[i] * data[i]; sr += data[i + 1] * data[i + 1]; }
+            double n = length / 2, forget = Math.Pow(0.5, n / Rate / 20);      // the last 20 seconds count most
+            left = left * forget + sl; right = right * forget + sr; frames = frames * forget + n;
+            double want = fix;
+            if (frames > Rate * 4 && left > 1e-7 * frames && right > 1e-7 * frames)
+            {
+                double diff = 10 * Math.Log10(left / right);
+                // a side that is nearly empty is no fault of the balance; small differences are the music
+                want = Math.Abs(diff) > 20 || Math.Abs(diff) < (fix == 0 ? 2 : 1) ? 0 : Math.Max(-12, Math.Min(12, diff));
+            }
+            double was = fix;
+            fix += Math.Max(-2 * n / Rate, Math.Min(2 * n / Rate, want - fix));         // two decibels per second
+            if (fix != was) known[name] = fix;
+            double toL = Math.Pow(10, -fix / 40), toR = Math.Pow(10, fix / 40);
+            if (toL == linL && toR == linR && linL == 1) return;
+            double stepL = (toL - linL) / Math.Max(1, n), stepR = (toR - linR) / Math.Max(1, n);
+            for (int i = 0; i + 1 < length; i += 2)
+            {
+                linL += stepL; linR += stepR;
+                data[i] = (float)(data[i] * linL); data[i + 1] = (float)(data[i + 1] * linR);
+            }
+            linL = toL; linR = toR;
+        }
+    }
+
     public class Shaper
     {
         const int Rate = 48000;

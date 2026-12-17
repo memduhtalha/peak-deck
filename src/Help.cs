@@ -73,7 +73,7 @@ namespace RetroDeck
         {
             new[] { "PLAY|ABSPIELEN", "SPACE|LEER", "Play, pause|Start, Pause", "LR", "Back, next|Zurück, weiter", "UD", "Volume|Lautstärke", "M", "Mute|Stumm",
                 "S", "Source|Quelle wechseln", "X", "Shuffle|Zufall", "R", "Repeat|Wiederholen", "L", "List|Liste" },
-            new[] { "SONGS", "F5", "In Apple Music|In Apple Music", "Y", "Words|Liedtext", "U", "Look back|Rückblick", "P", "Recent|Zuletzt gespielt",
+            new[] { "SONGS", "F5", "Find the song|Song suchen", "Y", "Words|Liedtext", "U", "Look back|Rückblick", "P", "Recent|Zuletzt gespielt",
                 "F3", "Search|Suchen", "O", "My folder|Eigener Ordner", "I", "Show the title|Titel einblenden" },
             new[] { "RADIO", "F", "Keep the station|Sender merken", "L", "Stations|Sender", "Q", "Song from start|Song von vorn", "BACK|RÜCK", "Live again|Zurück zu Live",
                 "LR", "Hold = wind|Halten = spulen", "F3", "Find a station|Sender suchen", "F6", "World trip|Weltreise" },

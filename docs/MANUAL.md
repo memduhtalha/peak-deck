@@ -23,7 +23,7 @@ Of the letters only `L` (list), `Y` (words), `D` (display), `F` (keep the statio
 | `E` | Equalizer; twice: the sound page |
 | `F4` | The weather |
 | `F6` | World trip |
-| `F5` | Find the song that plays now in Apple Music, also from the radio |
+| `F5` | Find the song that plays now, also from the radio. Where is set in the menu (Music, This song): the app that plays, Apple Music, Spotify, YouTube or YouTube Music |
 | `Z`, `W` | Sleep timer, set the alarm |
 | `A` | Automatic show: changes the visualizer by itself and always shows the song |
 | `Q`, `Backspace` | Radio: this song from the beginning, back to live |
@@ -66,7 +66,8 @@ Drag songs, folders or playlists onto the radio, or press `O` and choose a folde
 Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your music pauses meanwhile.
 
 - `LIST` shows the stations, favorites first. `SEARCH` finds stations by name, genre or country:
-  `kral`, `jazz`, `turkey rock`.
+  `kral`, `jazz`, `turkey rock`. A country lists up to 500 stations; where a station tells its song, the list shows it beside the name.
+- A station that sends one side louder than the other (KRAL FM does, by 8 dB) is evened out by itself after a few seconds.
 - `F` keeps a station (or hold `LIST`), the skip buttons step through the list you chose the station from. Your favorites are listed with the ones you hear most on top.
 - **Six station memories** as on a car radio: `Ctrl`+`1`-`6` tunes, `Ctrl`+`Shift`+`1`-`6` stores the station that plays. Also under *Radio* ▸ *Station keys*.
 - **Remember a song:** *Remember this song* in the quick access menu (right click). The list is under *Music* ▸ *Remembered songs*; from there you open a song in Apple Music, Spotify or YouTube. It stays in `liked.txt` on your PC.
