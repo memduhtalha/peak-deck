@@ -26,7 +26,10 @@ namespace RetroDeck
     public class TripPicture
     {
         public double Lat, Lon;                 // what the globe turns towards us
-        public bool Spinning, Landed, Plane;
+        public bool Spinning, Landed, Plane, Rolling;
+        public double Roll;                     // 0..1 of the rolling out
+        public int Stamps, Total;               // the passport
+        public bool NewStamp;                   // a city seen for the first time
         public Stop From, To;                   // To = where we go or are
         public double Way;                      // 0..1 of the flight
         public double LandedFor;
@@ -132,7 +135,7 @@ namespace RetroDeck
 
         public static IEnumerable<Stop> AllStops { get { return Stops; } }
 
-        enum Going { Spin, Fly, There }
+        enum Going { Spin, Fly, There, Hold }      // Hold: a hand on the globe
         const double SpinSpeed = 110;           // degrees in a second
 
         Going going;
@@ -193,14 +196,25 @@ namespace RetroDeck
 
         void Spin() { going = Going.Spin; }
 
-        // The globe runs out and stops at a place nobody knows before.
-        void StopGlobe()
+        // The globe runs out and stops where it stops: the name on the display is the place.
+        void StopGlobe() { Roll(SpinSpeed); }
+
+        // speed in degrees a second, + = the way it spins; it slows down evenly and halts on a city not seen lately
+        void Roll(double speed)
         {
+            int way = speed < 0 ? -1 : 1;
+            double fast = Math.Max(40, Math.Min(700, Math.Abs(speed))), wish = fast * 1.2;
+            Func<Stop, double> ahead = s => { double d = ((s.Lon - globeLon) * way % 360 + 360) % 360; return d < wish * 0.35 ? d + 360 : d; };
             var fresh = Stops.Where(s => !visited.Contains(s)).ToArray();
-            GoTo(fresh[dice.Next(fresh.Length)], false);
+            var near = fresh.Where(s => ahead(s) > wish * 0.6 && ahead(s) < wish * 1.6).ToArray();
+            var to = near.Length > 0 ? near[dice.Next(near.Length)] : fresh.OrderBy(s => Math.Abs(ahead(s) - wish)).First();
+            double far = ahead(to);
+            GoTo(to, false, far * way, Math.Max(0.9, Math.Min(7, 2 * far / fast)));
         }
 
-        void GoTo(Stop to, bool plane)
+        void GoTo(Stop to, bool plane) { GoTo(to, plane, 0, 0); }
+
+        void GoTo(Stop to, bool plane, double rollWay, double rollTime)
         {
             stopBefore = plane ? stop : null;
             stop = to;
@@ -215,12 +229,14 @@ namespace RetroDeck
                 goWay = Turned(to.Lon - globeLon);
                 goTime = 1.4 + Oel.Apart(stopBefore, to) / 180 * 2.2;
             }
+            else if (rollTime > 0) { goWay = rollWay; goTime = rollTime; }
             else
             {
                 goWay = ((to.Lon - globeLon) % 360 + 360) % 360;
                 if (goWay < 170) goWay += 360;
-                goTime = 2 * goWay / SpinSpeed * 0.8;
+                goTime = 2 * goWay / SpinSpeed;
             }
+            rolledPast = null;
             // the stations and the weather come while we are on the way
             int mine = Interlocked.Increment(ref tripTurn);
             tripStations = null; tripLoading = true; tripOffline = false; tripStation = null; tripTries = 0;
@@ -232,6 +248,7 @@ namespace RetroDeck
 
         void NextStop(int step)
         {
+            if (going == Going.Hold) return;
             if (going == Going.Spin || stop == null) { StopGlobe(); return; }
             GoTo(Stops[(Array.IndexOf(Stops, stop) + step + Stops.Length) % Stops.Length], true);
         }
@@ -245,7 +262,38 @@ namespace RetroDeck
             TuneTrip(all);
         }
 
-        static readonly Regex Talk = new Regex(@"news|talk|info|notici|sport|quran|قرآن|parlament", RegexOptions.IgnoreCase);
+        // Words, prayers and sport: the trip wants music. Names and tags in many languages.
+        static readonly Regex Talk = new Regex(@"news|talk|info|notici|nachricht|haber|sport|quran|koran|coran|qur'an|islam|religio|christ|church|kirche|gospel|sermon|predigt|bible|bibel|catholic|katoli|worship|prayer|ilahi|dini|parlament|parliament|politic|قرآن|القرآن|إسلام|دين|بث مباشر", RegexOptions.IgnoreCase);
+        static bool Music(Station s) { return !Talk.IsMatch(s.Name + " " + s.Tags); }
+
+        // ---------- the passport: where we were, and which stations we heard there ----------
+        HashSet<string> pass, passHeard;
+        string PassFile { get { return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "passport.txt"); } }
+
+        void ReadPass()
+        {
+            if (pass != null) return;
+            pass = new HashSet<string>(); passHeard = new HashSet<string>();
+            try
+            {
+                if (System.IO.File.Exists(PassFile))
+                    foreach (var line in System.IO.File.ReadAllLines(PassFile))
+                    {
+                        if (line.StartsWith("C\t")) pass.Add(line.Substring(2));
+                        else if (line.StartsWith("S\t")) passHeard.Add(line.Substring(2));
+                    }
+            }
+            catch (Exception) { }
+        }
+
+        void WritePass()
+        {
+            if (demo) return;
+            try { System.IO.File.WriteAllLines(PassFile, pass.Select(c => "C\t" + c).Concat(passHeard.Select(s => "S\t" + s)).ToArray()); }
+            catch (Exception) { }
+        }
+
+        int Stamps { get { ReadPass(); return Stops.Count(s => pass.Contains(s.City)); } }
 
         void TuneTrip(List<Station> all)
         {
@@ -272,18 +320,32 @@ namespace RetroDeck
                 double part = Math.Min(1, (t - goFrom) / goTime), eased = byPlane ? part * part * (3 - 2 * part) : 1 - (1 - part) * (1 - part), aim = Math.Max(-42, Math.Min(42, stop.Lat));
                 if (byPlane) Oel.Along(stopBefore, stop, eased, out globeLat, out globeLon); else { globeLon = Turned(goLon + goWay * eased); globeLat = goLat + (aim - goLat) * eased; }
                 globeLat = Math.Max(-42, Math.Min(42, globeLat));
+                if (!byPlane)                                   // every city that passes ticks, slower and slower
+                {
+                    var past = Nearest();
+                    if (past != rolledPast) { if (rolledPast != null && part < 0.97) Clicks.Tick(); rolledPast = past; }
+                }
                 if (part < 1) return;
                 going = Going.There;
                 goFrom = t;
                 tripAt = -1;
+                ReadPass();
+                newStamp = pass.Add(stop.City);
+                if (newStamp) { WritePass(); Clicks.Down(); }
             }
             if (going != Going.There) return;
             var all = tripStations;
             if (all == null || all.Count == 0) return;
-            if (tripAt < 0)                                     // just landed: one of the popular ones, with music if possible
+            if (tripAt < 0)                                     // just landed: music we have not heard there yet, among the better known
             {
-                var top = Enumerable.Range(0, all.Count).Where(i => !Talk.IsMatch(all[i].Name)).Take(6).ToArray();
+                ReadPass();
+                var music = Enumerable.Range(0, all.Count).Where(i => Music(all[i])).ToArray();
+                var unheard = music.Where(i => !passHeard.Contains(all[i].Url)).ToArray();
+                if (unheard.Length == 0) { foreach (var i in music) passHeard.Remove(all[i].Url); unheard = music; }      // all heard: from the start
+                var top = unheard.Take(25).ToArray();
                 tripAt = top.Length > 0 ? top[dice.Next(top.Length)] : 0;
+                passHeard.Add(all[tripAt].Url);
+                WritePass();
                 TuneTrip(all);
                 if (cameFrom != null && !tripTold) { tripTold = true; Notice(T("ESC = BACK TO YOUR MUSIC,  F6 = KEEP THE STATION|ESC = ZURÜCK ZUR MUSIK,  F6 = SENDER BEHALTEN")); }
                 return;
@@ -298,12 +360,18 @@ namespace RetroDeck
             TuneTrip(all);
         }
 
+        Stop rolledPast;
+        bool newStamp;
+
+        Stop Nearest() { return Stops.OrderBy(s => Math.Abs(Turned(s.Lon - globeLon))).First(); }
+
         TripPicture TripNow(double t)
         {
             if (!InTrip()) return null;
-            var p = new TripPicture { Lat = globeLat, Lon = globeLon, Spinning = going == Going.Spin, Landed = going == Going.There, Plane = byPlane, From = stopBefore, To = stop, LandedFor = t - goFrom };
-            if (going == Going.Spin) { p.To = Stops.OrderBy(s => Math.Abs(Turned(s.Lon - globeLon))).First(); return p; }
+            var p = new TripPicture { Lat = globeLat, Lon = globeLon, Spinning = going == Going.Spin || going == Going.Hold, Landed = going == Going.There, Plane = byPlane, From = stopBefore, To = stop, LandedFor = t - goFrom, Stamps = Stamps, Total = Stops.Length, NewStamp = newStamp };
+            if (p.Spinning) { p.To = Nearest(); return p; }
             p.Way = going == Going.There ? 1 : Math.Min(1, (t - goFrom) / goTime);
+            if (going == Going.Fly && !byPlane) { p.Rolling = true; p.Roll = p.Way; p.To = p.Way > 0.92 ? stop : Nearest(); return p; }
             if (going != Going.There) return p;
             p.Report = away.Now;
             if (tripLoading) p.Station = T("Looking for stations ...|Suche Sender ...");
@@ -333,5 +401,36 @@ namespace RetroDeck
         }
 
         void TripEnter() { if (going == Going.Spin) StopGlobe(); else if (going == Going.There) Spin(); }
+
+        // ---------- the hand on the globe: a click stops it, pulling turns it, letting go rolls it out ----------
+        bool tripDrag, tripMoved;
+        double dragX, dragAt, dragSpeed;
+
+        void TripPress(double x)
+        {
+            if (x > 70 || going == Going.Fly) { TripEnter(); return; }
+            tripDrag = true; tripMoved = false; dragX = x; dragAt = clock.Elapsed.TotalSeconds; dragSpeed = 0;
+        }
+
+        void TripPull(double x)
+        {
+            if (!tripDrag) return;
+            double t = clock.Elapsed.TotalSeconds, dx = x - dragX, dt = Math.Max(0.005, t - dragAt);
+            if (!tripMoved && Math.Abs(dx) < 1.5) return;
+            if (!tripMoved) { tripMoved = true; going = Going.Hold; }
+            double turn = -dx * 2.0;                            // a dot on the display is two degrees on the globe
+            globeLon = Turned(globeLon + turn);
+            dragSpeed = dragSpeed * 0.5 + turn / dt * 0.5;
+            dragX = x; dragAt = t;
+        }
+
+        void TripLetGo()
+        {
+            if (!tripDrag) return;
+            tripDrag = false;
+            if (!tripMoved) { TripEnter(); return; }
+            double speed = clock.Elapsed.TotalSeconds - dragAt > 0.15 ? 0 : dragSpeed;
+            Roll(Math.Abs(speed) < 40 ? (speed < 0 ? -40 : 40) : speed);
+        }
     }
 }

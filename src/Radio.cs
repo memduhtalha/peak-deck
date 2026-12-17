@@ -15,6 +15,7 @@ namespace RetroDeck
     public class Station
     {
         public string Id = "", Name = "", Url = "", Icon = "", Country = "", Code = "";
+        public string Tags = "";              // from the directory, not kept
         public int Bitrate, Clicks;           // Clicks: how often it was tuned lately; only for the order of a list
         public bool Hls;
 
@@ -420,7 +421,7 @@ namespace RetroDeck
             foreach (var d in all)
             {
                 Func<string, string> text = key => { object v; return d.TryGetValue(key, out v) && v != null ? Regex.Replace(Convert.ToString(v, CultureInfo.InvariantCulture), @"\s+", " ").Trim() : ""; };
-                var s = new Station { Id = text("stationuuid"), Name = text("name"), Url = text("url_resolved"), Icon = text("favicon"), Code = text("countrycode"), Hls = text("hls") == "1" };
+                var s = new Station { Id = text("stationuuid"), Name = text("name"), Url = text("url_resolved"), Icon = text("favicon"), Code = text("countrycode"), Hls = text("hls") == "1", Tags = text("tags") };
                 int.TryParse(text("bitrate"), out s.Bitrate);
                 int.TryParse(text("clickcount"), out s.Clicks);
                 s.Country = s.Code.Length == 2 ? PlaceName(s.Code) : text("country");

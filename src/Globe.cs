@@ -108,11 +108,15 @@ namespace RetroDeck
                 for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) DyeDot(x + i, y + j, 1, i == 0 && j == 0 ? 0xFFFFFF : 0xFF5040, own);
             }
             const int left = 74;
-            if (p.Spinning)
+            if (p.Spinning || p.Rolling)
             {
                 ink = Silver; Label(Lang.T("WORLD TRIP|WELTREISE"), left, 3, 0.95f);
-                Blit(Text(Lang.T(p.To.Land), 18, true), left, 17, 0.35f, left, W);      // what passes by
-                ink = f.Blink ? Hot : Glow; Label(Lang.T("ENTER = STOP|ENTER = ANHALTEN"), left, 53, 1f);
+                ink = Glow; LabelRight(Lang.T("PASSPORT |PASS ") + p.Stamps + "/" + p.Total, 253, 3, 0.8f);
+                ink = Silver;
+                float bright = p.Rolling ? (float)(0.35 + 0.6 * p.Roll * p.Roll) : 0.35f;       // it gets clearer as it slows down
+                Blit(Text(Lang.T(p.To.Land), 18, true), left, 17, bright, left, W);
+                if (p.Rolling) { ink = Glow; Label(Lang.T("WHERE WILL IT STOP?|WO HÄLT SIE AN?"), left, 53, 0.9f); }
+                else { ink = f.Blink ? Hot : Glow; Label(Lang.T("ENTER OR CLICK = STOP|ENTER ODER KLICK = ANHALTEN"), left, 53, 1f); }
                 ink = Glow;
                 return;
             }
@@ -148,8 +152,32 @@ namespace RetroDeck
                 if (p.Star) { ink = Hot; Label("*", left, 41, 1f); from += 8; }
                 ink = Silver; Marquee(Plain(p.Station), 11, true, from, 35, 253 - from, 0.95f, p.LandedFor);
             }
-            if (p.Song != null) { ink = Glow; Marquee(Plain(p.Song), 10, false, left, 49, 253 - left, 0.85f, p.LandedFor); }
+            // the keys stay in sight: at the start, while there is no song and now and then
+            bool hint = p.Song == null || p.LandedFor < 7 || p.LandedFor % 45 > 40;
+            if (hint) { ink = Hot; Marquee(Lang.T("▲▼ station   ◀▶ city   Enter = spin|▲▼ Sender   ◀▶ Stadt   Enter = drehen"), 10, false, left, 49, 253 - left, 0.8f, 0); }
+            else if (p.Song != null) { ink = Glow; Marquee(Plain(p.Song), 10, false, left, 49, 253 - left, 0.85f, p.LandedFor); }
+            if (p.NewStamp && p.LandedFor < 3.4) Stamp(p, own);
             ink = Glow;
+        }
+
+        // A new city: the stamp comes down on the globe.
+        void Stamp(TripPicture p, bool own)
+        {
+            double age = p.LandedFor, size = age < 0.22 ? 2.4 - 1.4 * age / 0.22 : 1, fade = age > 2.8 ? Math.Max(0, 1 - (age - 2.8) / 0.6) : 1;
+            double r = 19 * size;
+            ink = Hot;
+            for (int i = 0; i < 90; i++)
+            {
+                double a = i * Math.PI / 45;
+                DyeDot(GlobeX + Math.Cos(a) * r, GlobeY + Math.Sin(a) * r, 0.95 * fade, 0xFF4A3A, own);
+                if (i % 2 == 0) DyeDot(GlobeX + Math.Cos(a) * (r - 2.5 * size), GlobeY + Math.Sin(a) * (r - 2.5 * size), 0.7 * fade, 0xFF4A3A, own);
+            }
+            if (size > 1.05) return;
+            var word = Text(Lang.T("NEW|NEU"), 11, true);
+            var count = Pixel(p.Stamps + "/" + p.Total);
+            Clearing(word, GlobeX - word.W / 2, GlobeY - word.H + 1, 1);
+            Blit(word, GlobeX - word.W / 2, GlobeY - word.H + 1, (float)fade, 0, W);
+            Blit(count, GlobeX - count.W / 2, GlobeY + 3, (float)(0.9 * fade), 0, W);
         }
 
         // The name of the city comes up dot by dot from the left.

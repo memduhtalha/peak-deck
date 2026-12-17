@@ -670,7 +670,7 @@ namespace RetroDeck
                 if (settings.View == View.Info && RadioBar(pos.X / Dot, pos.Y / Dot)) { e.Handled = true; return; }
                 if (settings.View == View.Info && playing != null && !radio.On && pos.Y / Dot < 9 && pos.X / Dot > 174 && pos.X / Dot < 212) { e.Handled = true; if (pos.X / Dot < 191) ToggleShuffle(); else NextRepeat(); return; }
                 if (InPhone()) { e.Handled = true; LeaveReview(); return; }
-                if (InTrip()) { e.Handled = true; TripEnter(); return; }
+                if (InTrip()) { e.Handled = true; screen.CaptureMouse(); TripPress(pos.X / Dot); return; }
                 if (InWelcome()) { e.Handled = true; WelcomeMouse(pos.X / Dot, true); return; }
                 if (InHelp()) { e.Handled = true; TurnHelp(pos.X / Dot < 60 ? -1 : 1); return; }
                 if (InWeather()) { e.Handled = true; WeatherMouse(pos.X / Dot, pos.Y / Dot); return; }
@@ -688,7 +688,7 @@ namespace RetroDeck
             };
             screen.PreviewMouseLeftButtonDown += (s, e) => { if (woken) e.Handled = true; };        // what lies under the film was not meant
             screen.MouseMove += (s, e) => ScreenMove(e.GetPosition(screen));
-            screen.MouseLeftButtonUp += (s, e) => { eqDrag = barDrag = false; screen.ReleaseMouseCapture(); };
+            screen.MouseLeftButtonUp += (s, e) => { eqDrag = barDrag = false; screen.ReleaseMouseCapture(); if (InTrip()) TripLetGo(); else tripDrag = false; };
             screen.MouseWheel += (s, e) => ScreenWheel(e.GetPosition(screen), e);
             screen.MouseRightButtonUp += (s, e) => { if (CanBack) { e.Handled = true; Clicks.Down(); GoBack(); } };
             BuildBack();

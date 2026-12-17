@@ -103,6 +103,7 @@ namespace RetroDeck
             menuSpot = spot;
             double x = spot.X / Dot, y = spot.Y / Dot;
             if (barDrag) { PullBar(y); return; }
+            if (tripDrag) { TripPull(x); return; }
             screenPicture.Cursor = Clickable(x, y) ? Cursors.Hand : null;
             int row = (int)Math.Floor((y - Oel.ListTop) / Oel.ListRow);
             bool onRow = row >= 0 && row <= 3 && x < BarLeft;
