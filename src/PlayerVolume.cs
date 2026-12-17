@@ -1,4 +1,4 @@
-// Volume of the music app itself: Apple Music and Spotify through their own sliders
+﻿// Volume of the music app itself: Apple Music and Spotify through their own sliders
 // (UI Automation), everything else through that app's slider in the Windows volume mixer.
 using System;
 using System.Diagnostics;
@@ -206,13 +206,14 @@ namespace RetroDeck
                     id = app; change = pending; seek = seekTo;
                     pending = 0; waiting = false; seekTo = -1;
                 }
+                bool volume = id != null && (seek < 0 || change != 0);         // winding alone shows no volume
                 try
                 {
                     if (seek >= 0) Wound = AppleSeek(seek);
-                    if (id != null && (seek < 0 || change != 0)) Found = Apply(id, change);
+                    if (volume) Found = Apply(id, change);
                 }
-                catch (Exception) { window = slider = spotifySlider = scrubber = null; Found = false; }
-                Changes++;
+                catch (Exception) { window = slider = spotifySlider = scrubber = null; if (volume) Found = false; }
+                if (volume) Changes++;
             }
         }
 

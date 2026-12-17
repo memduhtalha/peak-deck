@@ -165,6 +165,16 @@ def symbol(kind, x, y, k):
             for s in (1, -1):
                 way([x - 6.6 * s, y + 0.8 * s, x - 6.6 * s, y - 2.2 * s, x - 5 * s, y - 3.8 * s, x + 2.6 * s, y - 3.8 * s])
                 poly(x + 2 * s, y - 3.8 * s - 3.1, x + 6.6 * s, y - 3.8 * s, x + 2 * s, y - 3.8 * s + 3.1)
+        elif kind == 'speaker':
+            bar(x - 8 * k, y - 3 * k, x - 4 * k, y + 3 * k); poly(x - 4 * k, y - 3 * k, x + 1 * k, y - 7.5 * k, x + 1 * k, y + 7.5 * k, x - 4 * k, y + 3 * k)
+            for r in (4.5, 8.0):
+                d.arc([(x + 1 * k - r * k) * K, (y - r * k) * K, (x + 1 * k + r * k) * K, (y + r * k) * K], start=-50, end=50, fill=255, width=int(round(1.9 * K)))
+        elif kind in ('grow', 'shrink'):
+            for side in (-1, 1):
+                tip, base = (x + side * 11 * k, x + side * 4 * k) if kind == 'grow' else (x + side * 2.5 * k, x + side * 9.5 * k)
+                poly(tip, y, base, y - 5 * k, base, y + 5 * k)
+                stem = (x + side * 1 * k, base) if kind == 'grow' else (base, x + side * 12 * k)
+                bar(min(stem), y - 1.3 * k, max(stem), y + 1.3 * k)
         elif kind == 'heart':
             r = 4.2 * k
             d.ellipse([(x - 2 * r) * K, (y - 4.6 * k - r) * K, x * K, (y - 4.6 * k + r) * K], fill=255)
@@ -258,7 +268,7 @@ def glass(p):                      # lies over the running display
     p.put(np.dstack([np.full_like(X, 0.90), np.full_like(X, 0.95), np.ones_like(X)]), np.clip(a, 0, 1) * cover(d))
 
 
-def key(p, d, cx, cy, half, name, down):
+def key(p, d, cx, cy, half, name, down, label=None):
     x0, x1 = int((cx - half * 2.2 - 14) * K), int((cx + half * 2.2 + 14) * K)
     y0, y1 = int((cy - half - 16) * K), int((cy + half + 22) * K)
     small = half < 14
@@ -284,10 +294,10 @@ def key(p, d, cx, cy, half, name, down):
     if DARK: tone = 0.025 + np.clip(tone, 0, 1.3) ** 2.2 * 0.11
     p.put(np.clip(tone, 0, 1.04), cover(c))
     move = 1 if down else 0
-    if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin', 'shuffle', 'repeat', 'heart'):
-        m = symbol(name, cx, cy + move, {'play': 1.35, 'prev': 1.05, 'next': 1.05}.get(name, 0.95))
+    if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin', 'shuffle', 'repeat', 'heart', 'speaker', 'grow', 'shrink'):
+        m = symbol(name, cx, cy + move, {'play': 1.35, 'prev': 1.05, 'next': 1.05, 'speaker': 1.75, 'grow': 1.65, 'shrink': 1.65}.get(name, 0.95))
     else:
-        m = letters(name, cx, cy + move, 11.8 if name == 'MENU' else 13, 0.5)
+        m = letters(name, cx, cy + move, label or (11.8 if name == 'MENU' else 13), 0.5)
     engrave(p, m)
 
 

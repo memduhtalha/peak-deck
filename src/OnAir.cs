@@ -203,7 +203,7 @@ namespace RetroDeck
             lock (warm)
             {
                 if (Prewarm)
-                    foreach (var s in wish.Where(s => s != null && Radio.IsWeb(s.Url)).Take(3))
+                    foreach (var s in wish.Where(s => s != null && Radio.IsWeb(s.Url)).Take(4))
                     {
                         if (Station != null && s.Url == Station.Url && (playing || held)) continue;
                         wanted[s.Url] = now;

@@ -14,7 +14,7 @@ SLIM = (14, 8, 884, 281)        # the window stays where it is in both
 # the row of keys: name, centre, half height, round or long (see src/Mini.cs)
 ROW_Y = 314
 ROW = [('SRC', 104, 20, False), ('prev', 214, 21, True), ('play', 292, 27, True), ('next', 370, 21, True),
-       ('MUTE', 470, 20, False), ('heart', 556, 21, True), ('SLIM', 640, 20, False), ('BIG', 742, 20, False), ('close', 836, 16, True)]
+       ('speaker', 470, 20, False), ('heart', 556, 21, True), ('shrink', 640, 20, False), ('grow', 742, 20, False), ('close', 836, 16, True)]
 import skins as S
 X, Y, K, W, H = F.X, F.Y, F.K, F.W, F.H
 cover, ramp, smooth, box = F.cover, F.ramp, F.smooth, F.box
@@ -48,7 +48,7 @@ def build(key):
     if KEYS:
         for name, cx, half, rnd in ROW:
             k = F.disc(cx, ROW_Y, half) if rnd else box(cx - half * 2.2, ROW_Y - half, cx + half * 2.2, ROW_Y + half, half)
-            F.key(p, k, cx, ROW_Y, half, name, False)
+            F.key(p, k, cx, ROW_Y, half, name, False, 18 if name == 'SRC' else None)
     g = box(*SLIM, R) - 23         # the window
     p.dark(np.clip(F.shadow(g + 2, 2, 3, .6), 0, 1) * (1 - cover(g)))
     p.put(paint(S.bar(g, 10)), cover(g))

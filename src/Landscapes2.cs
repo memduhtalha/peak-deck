@@ -268,7 +268,7 @@ namespace RetroDeck
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++) { ink = Glow; Set(x, y, (float)((0.02 + 0.10 * y / 48.0) * Checker(x, y, 0.6))); }
             Stars(t, 36, 46, 0.6f);
-            ink = Silver; Glare(mx, my, mr + 10 + Kick * 3, 0.26f);
+            ink = Silver; Glare(mx, my, mr + 10 + Kick * 3 + landPower * 6, (float)(0.22 + 0.3 * landPower));
             for (int y = -mr; y <= mr; y++)
                 for (int x = -mr; x <= mr; x++)
                 {
@@ -306,7 +306,9 @@ namespace RetroDeck
             double size = 1.0 + 0.5 * (depth + 1) / 2;
             if (depth < 0) Wyrm(wx, wy, size, dir, t);
             Rock();
+            Beams(a, t);
             Castle(a, t);
+            Embers(a, t);
             if (depth >= 0) Wyrm(wx, wy, size, dir, t);
             for (int y = 57; y < H; y++)                                     // fog at the foot of the rock
                 for (int x = 0; x < W; x++) { double m = GrainAt(x - (int)(t * 5), y * 4) - 0.4; if (m > 0) { ink = Silver; Dot(x, y, (float)(m * 0.4 * Checker(x, y, 0))); } }
@@ -382,6 +384,131 @@ namespace RetroDeck
             ink = Hot; Rect(175, 34, 4, 6, 0.3f + 0.6f * Kick); ink = Glow; Rect(174, 33, 6, 1, 0.1f);
         }
 
+        // Two lights on the keep sweep the sky with the music.
+        void Beams(Analyzer a, double t)
+        {
+            for (int b = 0; b < 2; b++)
+            {
+                double angle = -Math.PI / 2 + (b == 0 ? -0.5 : 0.5) + Math.Sin(t * 0.7 + b * 2) * 0.35 + Sway * 0.08, v = 0.10 + 0.35 * a.Energy + 0.2 * Kick;
+                int sx = b == 0 ? 172 : 190, sy = b == 0 ? 2 : 10;
+                for (int r = 3; r < 70; r++)
+                {
+                    double half = 1 + r * 0.09, cx = sx + Math.Cos(angle) * r, cy = sy + 8 + Math.Sin(angle) * r;
+                    for (double s = -half; s <= half; s += 1)
+                    {
+                        int x = (int)(cx - Math.Sin(angle) * s), y = (int)(cy + Math.Cos(angle) * s);
+                        if (((x + y) & 1) == 0) { ink = Silver; Dot(x, y, (float)(v * (1 - r / 70.0) * (1 - Math.Abs(s) / (half + 1)))); }
+                    }
+                }
+            }
+        }
+
+        // Sparks rise from the towers, as many and as fast as their part of the sound.
+        void Embers(Analyzer a, double t)
+        {
+            int[] from = { 151, 164, 177, 190, 204 };
+            for (int i = 0; i < 60; i++)
+            {
+                int tower = i % from.Length; double level = Math.Min(1, a.Level[(tower * 6 + 2) % 30] * 1.4);
+                if (level < 0.15) continue;
+                double p = Fraction(t * (0.5 + level) + Hash(i * 17) % 1000 / 1000.0), x = from[tower] + (Hash(i * 5) % 9 - 4) + Math.Sin(p * 6 + i) * 2, y = 28 - p * 30 * (0.6 + level);
+                ink = p < 0.25 ? Silver : Hot; Dot((int)x, (int)y, (float)((1 - p) * level));
+            }
+        }
+
+        // ---------- the sky of the storm at sea: a dark band of cloud, lit from within ----------
+        void SeaCloud(double t, double flash, Analyzer a)
+        {
+            for (int x = 0; x < W; x++)
+            {
+                int bottom = (int)(11 + Rough(x * 0.03 + t * 0.05, 61) * 6 + Math.Max(0, Math.Sin(x * 0.3 + t * 0.6)) * 1.5);
+                double voice = Voice(a, x, 128);
+                for (int y = 0; y <= bottom; y++)
+                {
+                    double g = 0.6 * GrainAt(x / 2 + (int)(t * 3), y) + 0.4 * GrainAt(x + (int)(t * 6), y * 2), v = 0.05 + 0.18 * g * g + voice * 0.2 * g + flash * 0.45 * g;
+                    if (bottom - y < 2) v *= 0.6;
+                    ink = v > 0.4 ? Silver : Glow; Set(x, y, (float)(Math.Min(0.95, v) * Checker(x, y, 0.7)));
+                }
+                ink = Silver; Set(x, bottom + 1, (float)(0.08 + 0.2 * voice + flash * 0.4));
+            }
+        }
+
+        // ---------- palm beach: a sun in layers and palms as dark silhouettes ----------
+        void BeachSun(double cx, double cy, double r, double t)
+        {
+            ink = Hot; Glare(cx, cy, r + 14, 0.28f + 0.25f * Kick);
+            for (int y = (int)(cy - r); y <= cy + r; y++)
+            {
+                double dy = y - cy, half = Math.Sqrt(Math.Max(0, r * r - dy * dy)), part = (dy + r) / (2 * r);
+                if (part > 0.55 && ((int)((part - 0.55) * r * 2.2) % 3 == 0)) continue;          // the old sun of the beach films, cut by lines
+                for (int x = (int)(cx - half); x <= cx + half; x++) { ink = part < 0.28 ? Silver : Hot; Set(x, y, (float)(0.98 - part * 0.3)); }
+            }
+            for (int k = 0; k < 3; k++)                                       // thin clouds in front of it
+            {
+                int cyk = (int)cy - 8 + k * 5; double length = 70 + k * 20, from = (t * (1.5 + k * 0.5) + k * 90) % (W + length + 40) - length - 20;
+                for (int x = (int)from; x < from + length; x++) { if (x < 0 || x >= W) continue; double near = Math.Max(0, 1 - Math.Abs(x - cx) / 45.0); ink = Glow; Set(x, cyk, 0.07f); if (near > 0) { ink = Hot; Set(x, cyk + 1, (float)(0.6 * near)); } }
+            }
+        }
+
+        void BeachPalm(double x, int ground, double tall, double lean, double t)
+        {
+            double tx = x, ty = ground;
+            for (int i = 0; i <= (int)tall; i++)                              // the trunk, thick below, in rings
+            {
+                double k = i / tall; tx = x + (lean + Sway * 0.3) * k * k * tall * 0.24; ty = ground - i;
+                int w = k < 0.3 ? 3 : 2;
+                for (int j = 0; j < w; j++) { ink = Glow; Set((int)tx + j, (int)ty, i % 3 == 0 ? 0.10f : 0.03f); }
+                ink = Hot; Set((int)tx + w, (int)ty, 0.30f);
+            }
+            double r = tall * 0.5;
+            for (int n = 0; n < 8; n++)                                       // fronds: a rib with leaflets on both sides
+            {
+                double an = -Math.PI * (0.04 + n * 0.135), wind = Math.Sin(t * 1.6 + n) * 0.07 + Sway * 0.10;
+                double px0 = tx, py0 = ty;
+                for (int s = 1; s <= 12; s++)
+                {
+                    double q = s / 12.0, px = tx + Math.Cos(an + wind) * r * q, py = ty + Math.Sin(an + wind) * r * q * 0.7 + q * q * r * (0.62 - 0.25 * Kick);
+                    double nx = -(py - py0), ny = px - px0, len = Math.Sqrt(nx * nx + ny * ny) + 1e-6, leaf = (1 - q) * 4.5 + 1;
+                    nx /= len; ny /= len;
+                    ink = Glow; Line(px0, py0, px, py, 0.03f);
+                    Line(px, py, px + nx * leaf + (px - px0) * 0.6, py + ny * leaf + (py - py0) * 0.6, 0.03f);
+                    Line(px, py, px - nx * leaf + (px - px0) * 0.6, py - ny * leaf + (py - py0) * 0.6, 0.03f);
+                    ink = Hot; Dot((int)(px - nx * leaf), (int)(py - ny * leaf), 0.22f);
+                    px0 = px; py0 = py;
+                }
+            }
+            ink = Glow;
+        }
+
+        // ---------- moon base: rough hills in hard light, a dish that sends to the beat ----------
+        void MoonHills(Analyzer a, double t, int ground, double ease)
+        {
+            for (int x = 0; x < W; x++) Follow(land[0], x, Voice(a, x, 84) * 6, ease);
+            for (int layer = 0; layer < 2; layer++)
+                for (int x = 0; x < W; x++)
+                {
+                    Func<int, double> h = xx => layer == 0 ? 14 + Rough(xx * 0.02, 91) * 22 + Rough(xx * 0.08, 92) * 5 : 4 + Rough(xx * 0.035, 93) * 12 + Rough(xx * 0.12, 94) * 3 + land[0][Math.Max(0, Math.Min(W - 1, xx))];
+                    int top = ground - (int)h(x); double slope = h(x + 2) - h(x - 2);          // the sun stands on the left
+                    for (int y = Math.Max(0, top); y < ground; y++)
+                    {
+                        double g = GrainAt(x * 2 + layer * 40, y * 2), lit = Math.Max(0, Math.Min(1, 0.45 + slope * 0.18)), skin = Math.Exp(-(y - top) / 4.0);
+                        double v = 0.07 + (lit * lit * 0.55 - 0.04) * skin + (g - 0.5) * 0.10 + (g > 0.72 ? 0.06 : 0);          // rocks catch the light here and there
+                        if (layer == 0) v *= 0.6;
+                        ink = v > 0.35 ? Silver : Glow; Set(x, y, (float)Math.Max(0.02, v));
+                    }
+                    if (top >= 0) { ink = Silver; Set(x, top, (float)((layer == 0 ? 0.35 : 0.7) * Math.Max(0.15, Math.Min(1, 0.45 + slope * 0.18)))); }
+                }
+        }
+
+        void DishWaves(int x, int y, double t)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                double age = Fraction(t * 0.8 + k / 3.0), r = 3 + age * 26, v = (1 - age) * (0.25 + 0.6 * Kick);
+                for (int i = -8; i <= 8; i++) { double an = -Math.PI / 2 - 0.5 + i * 0.06; ink = Silver; Dot((int)(x + Math.Cos(an) * r), (int)(y + Math.Sin(an) * r * 0.8), (float)v); }
+            }
+        }
+
         // A dragon seen from the side, dark against the sky with a moonlit edge; its wings beat, it breathes fire on the bass.
         void Wyrm(double x, double y, double s, int dir, double t)
         {
@@ -408,7 +535,7 @@ namespace RetroDeck
             wing(0);
             double tx = x - dir * 36 * s, ty = y + Math.Sin(5 - t * 3) * 2.2 * s;
             ink = Hot; Line(tx, ty, tx - dir * 3, ty - 2, 0.7f); Line(tx, ty, tx - dir * 3, ty + 2, 0.7f);
-            double breath = Math.Max(0, landPower - 0.28) * 1.6;
+            double burst = Math.Max(0, 1 - (t - landFlash) / 0.7), breath = Math.Max(Math.Max(0, landPower - 0.22) * 1.8, burst * 1.3);      // a long flame on every strong beat
             if (breath > 0.04)
                 for (int i = 0; i < 110; i++)
                 {

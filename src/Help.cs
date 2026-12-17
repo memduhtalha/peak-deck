@@ -25,7 +25,7 @@ namespace RetroDeck
 
         // Everything is in the menu. Without "all keys" only these letters and digits do something, so that a
         // wrong key changes nothing.
-        static readonly Key[] Few = { Key.D, Key.F, Key.K, Key.L, Key.M, Key.Y };
+        static readonly Key[] Few = { Key.A, Key.D, Key.F, Key.K, Key.L, Key.M, Key.Y };
 
         bool Allowed(Key key)
         {

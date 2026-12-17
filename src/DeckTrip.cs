@@ -220,6 +220,12 @@ namespace RetroDeck
             double fast = Math.Max(40, Math.Min(700, Math.Abs(speed))), wish = fast * 1.2;
             Func<Stop, double> ahead = s => { double d = ((s.Lon - globeLon) * way % 360 + 360) % 360; return d < wish * 0.35 ? d + 360 : d; };
             var fresh = Stops.Where(s => !visited.Contains(s)).ToArray();
+            if (settings.TripFill)                                 // the passport is filled first
+            {
+                ReadPass();
+                var unseen = fresh.Where(s => !pass.Contains(s.City)).ToArray();
+                if (unseen.Length > 0) fresh = unseen;
+            }
             var near = fresh.Where(s => ahead(s) > wish * 0.6 && ahead(s) < wish * 1.6).ToArray();
             var to = near.Length > 0 ? near[dice.Next(near.Length)] : fresh.OrderBy(s => Math.Abs(ahead(s) - wish)).First();
             double far = ahead(to);
@@ -264,7 +270,14 @@ namespace RetroDeck
         {
             if (going == Going.Hold) return;
             if (going == Going.Spin || stop == null) { StopGlobe(); return; }
-            GoTo(Stops[(Array.IndexOf(Stops, stop) + step + Stops.Length) % Stops.Length], true);
+            int at = Array.IndexOf(Stops, stop);
+            Stop next = null;
+            if (settings.TripFill)
+            {
+                ReadPass();
+                for (int i = 1; i < Stops.Length && next == null; i++) { var s = Stops[((at + step * i) % Stops.Length + Stops.Length) % Stops.Length]; if (!pass.Contains(s.City)) next = s; }
+            }
+            GoTo(next ?? Stops[(at + step + Stops.Length) % Stops.Length], true);
         }
 
         void NextTripStation(int step)
@@ -417,7 +430,7 @@ namespace RetroDeck
             {
                 if (escapeFrom != null) wish.Add(escapeFrom);
                 if (InLib() && t - selectedSince > 0.6 && selected < radio.List.Entries.Count) { var e = radio.List.Entries[selected] as StationEntry; if (e != null) wish.Add(e.Station); }
-                wish.Add(radio.NextInRow(1)); wish.Add(radio.NextInRow(-1));
+                wish.Add(radio.NextInRow(1)); wish.Add(radio.NextInRow(-1)); wish.Add(radio.NextInRow(2));       // two ahead: skipping on, the next one is ready too
             }
             radio.Warm(wish);
             FleeAds(t);

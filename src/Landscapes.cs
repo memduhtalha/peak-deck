@@ -221,7 +221,7 @@ namespace RetroDeck
         void StormySea(Analyzer a, double t, float dt)
         {
             double flash = Math.Max(0, 1 - (t - landFlash) / 0.45);
-            for (int i = 0; i < 13; i++) Puff(Fraction(i / 13.0 + t * 0.006) * 320 - 32, 4 + Hash(i) % 6, 8 + Hash(i * 3) % 6, 0.55 + flash * 0.5, 0);
+            SeaCloud(t, flash, a);
             if (flash > 0.05) Bolt(40 + landFork * 130, 10, 42, (int)(landFork * 1000), (float)flash);
             // the lighthouse stands on its rock, the beam sweeps once around
             const int lx = 218, lamp = 14;
@@ -285,7 +285,8 @@ namespace RetroDeck
                 for (int k = 0; k < 2; k++)
                 {
                     double y0 = -8 - k * (tall - 9) / 2, y1 = y0 - (tall - 9) / 2 + 2.5, h = 4.4 - k * 1.1; ink = Glow; sheet(new[] { mx - h - 1.5, mx - h + swell - 1.5, mx - h - 1, mx + h + 1, mx + h + swell + 2, mx + h + 2 }, new[] { y0 + 1.5, (y0 + y1) / 2, y1 - 1.5, y1 - 1.5, (y0 + y1) / 2, y0 + 1.5 }, 0.03f);
-                    ink = Silver; sheet(new[] { mx - h, mx - h + swell, mx - h + 1, mx + h - 1, mx + h + swell, mx + h }, new[] { y0, (y0 + y1) / 2, y1, y1, (y0 + y1) / 2, y0 }, k == 0 ? 0.75f : 0.92f); ink = Glow; Line(px(mx + 1, y0), py(mx + 1, y0), px(mx + 1 + swell * 0.6, (y0 + y1) / 2), py(mx + 1 + swell * 0.6, (y0 + y1) / 2), 0.3f);
+                    ink = Glow; sheet(new[] { mx - h, mx - h + swell, mx - h + 1, mx + h - 1, mx + h + swell, mx + h }, new[] { y0, (y0 + y1) / 2, y1, y1, (y0 + y1) / 2, y0 }, (float)(0.20 + 0.10 * k + Math.Max(0, 1 - (t - landFlash) / 0.45) * 0.3));
+                    ink = Silver; Line(px(mx - h + 1, y1), py(mx - h + 1, y1), px(mx + h - 1, y1), py(mx + h - 1, y1), 0.85f); Line(px(mx + h, y0), py(mx + h, y0), px(mx + h + swell, (y0 + y1) / 2), py(mx + h + swell, (y0 + y1) / 2), 0.6f); Line(px(mx + h + swell, (y0 + y1) / 2), py(mx + h + swell, (y0 + y1) / 2), px(mx + h - 1, y1), py(mx + h - 1, y1), 0.6f);
                 }
                 ink = Hot; Line(px(mx, -tall), py(mx, -tall), px(mx + 5, -tall + 1 + Math.Sin(t * 9 + m)), py(mx + 5, -tall + 1 + Math.Sin(t * 9 + m)), 0.95f);
             }
@@ -342,7 +343,7 @@ namespace RetroDeck
             Dusk(sea, 2, 0.95);
             Stars(t, 12, 18, 0.45f);
             for (int i = 0; i < 6; i++) { double at = Fraction(i / 6.0 + t * 0.004) * 340 - 40; for (int j = 0; j < 3; j++) { int half = 8 + Hash(i * 3 + j) % 14; for (int x = -half; x <= half; x++) { ink = j == 2 ? Hot : Glow; Dot((int)at + x + j * 4, 8 + i % 3 * 6 + j, (float)((j == 2 ? 0.5 : 0.34) * (1 - Math.Abs(x) / (half + 1.0)))); } } }
-            SunDisc(128, sea - 4 - a.Energy * 3, 20 + landPower * 3, 1f, Hot);
+            BeachSun(128, sea - 3 - a.Energy * 3, 17 + landPower * 3, t);
             for (int i = 0; i < 2; i++)
                 for (int x = 0; x < 74; x++)
                 {
@@ -372,8 +373,8 @@ namespace RetroDeck
                 ink = Silver; Set(x, top - 1, 0.75f); ink = Glow;
                 for (int y = top; y < H; y++) Set(x, y, Hash(x * 7 + y * 131) % 5 == 0 ? 0.5f : 0.20f);
             }
-            Palm(24, 63, 45, 1.5, t, 0.95f); Palm(50, 63, 31, 1.0, t + 2, 0.8f); Palm(8, 63, 30, -0.6, t + 4, 0.75f);
-            Palm(234, 63, 47, -1.4, t + 1, 0.95f); Palm(208, 63, 29, -0.9, t + 3, 0.8f);
+            BeachPalm(24, 64, 46, 1.4, t); BeachPalm(52, 64, 30, 0.9, t + 2); BeachPalm(6, 64, 32, -0.5, t + 4);
+            BeachPalm(234, 64, 48, -1.4, t + 1); BeachPalm(207, 64, 29, -0.8, t + 3);
             ink = Glow;
         }
 
@@ -454,13 +455,7 @@ namespace RetroDeck
                 }
             Rocket(t);
             double ease = 1 - Math.Exp(-dt * 16);
-            for (int x = 0; x < W; x++) Follow(land[0], x, 4 + Voice(a, x, 84) * 31 * (0.78 + 0.44 * GrainAt(x * 2, 40)) + GrainAt(x * 3, 21) * 4 + Calm(x, 8, 22) * (1 - Voice(a, x, 84)), ease);
-            for (int x = 0; x < W; x++)                                  // no air: hard light, black shadows
-            {
-                int top = ground - (int)land[0][x]; double slope = land[0][Math.Min(W - 1, x + 3)] - land[0][Math.Max(0, x - 3)];
-                for (int y = top; y < ground; y++) { double light = 0.42 + slope * 0.10 + (GrainAt(x, y) - 0.5) * 1.1; bool lit = light > 0.34; ink = lit ? Silver : Glow; Set(x, y, lit ? (float)Math.Min(0.92, 0.12 + light * 0.75) : 0.04f); }
-                ink = Silver; Set(x, top, slope > -1 ? 0.9f : 0.35f);
-            }
+            MoonHills(a, t, ground, ease);
             for (int y = ground; y < H; y++) for (int x = 0; x < W; x++) { ink = Silver; Set(x, y, (float)(0.20 + (GrainAt(x * 2, y * 3) - 0.5) * 0.35 + (y - ground) * 0.008)); }
             int[] cx = { 14, 58, 108, 176, 236, 206 }, cy = { 55, 60, 54, 60, 55, 53 }, cr = { 9, 13, 7, 12, 10, 5 };
             for (int i = 0; i < 6; i++)
@@ -469,6 +464,7 @@ namespace RetroDeck
             ink = Silver; Rect(126, 52, 56, 2, 0.55f); ink = Glow; Rect(126, 54, 56, 1, 0.2f);
             Bubble(128, 55, 11, 0); Bubble(153, 55, 15, 3); Bubble(180, 55, 9, 7);
             ink = Silver; Line(153, 40, 153, 34, 0.8f); ink = Hot; Set(153, 33, 0.3f + 0.7f * Kick); Glare(153, 33, 4, 0.8f * Kick);
+            DishWaves(113, 45, t);
             double sweep = t * 0.5; ink = Silver; Line(113, 54, 113, 47, 0.7f); for (int i = -4; i <= 4; i++) Dot(113 + (int)(i * Math.Cos(sweep)) + (int)(Math.Sin(sweep) * 2), 45 + i * i / 6, 0.9f);       // the dish listens
             Rover(t);
             int jump = (int)(Math.Abs(Math.Sin(Dance * 1.6)) * 5); int mx = 34;      // an astronaut jumps beside the flag

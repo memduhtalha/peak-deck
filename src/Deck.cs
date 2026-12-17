@@ -35,6 +35,7 @@ namespace RetroDeck
         public bool Prewarm = true;                            // the stations heard next are fetched silently before
         public bool AdEscape = true, SongAlert = true;         // away from a marked ad break; a remembered song on a favorite
         public int Cross = 4, Bass, Space;
+        public bool TripFill;                                  // world trip: cities not yet in the passport first
         public int FindIn = -1;                                // F5 searches in: -1 not chosen yet (the first F5 asks), 0 the app that plays, 1 Apple Music, 2 Spotify, 3 YouTube, 4 YouTube Music                     // seconds; steps of the bass and the room
         public bool Lyrics;                                    // ask lrclib.net for the words
         public int LyricShift;                                 // hundredths of a second, plus = earlier
@@ -119,9 +120,10 @@ namespace RetroDeck
                     if (p[0] == "fahrenheit") s.Fahrenheit = v != 0;
                     if (p[0] == "even") s.Even = v != 0;
                     if (p[0] == "prewarm") s.Prewarm = v != 0;
+                    if (p[0] == "tripfill") s.TripFill = v != 0;
                     if (p[0] == "adescape") s.AdEscape = v != 0;
                     if (p[0] == "songalert") s.SongAlert = v != 0;
-                    if (p[0] == "findin") s.FindIn = Math.Max(-1, Math.Min(4, v));
+                    if (p[0] == "findwith") s.FindIn = Math.Max(-1, Math.Min(4, v));          // "findin" was set without asking: not read any more
                     if (p[0] == "cross") s.Cross = Math.Max(0, Math.Min(12, v));
                     if (p[0] == "bass") s.Bass = Math.Max(0, Math.Min(2, v));
                     if (p[0] == "space") s.Space = Math.Max(0, Math.Min(3, v));
@@ -155,8 +157,12 @@ namespace RetroDeck
             return s;
         }
 
+        public bool Forgotten;              // reset: nothing is written any more, the next start begins fresh
+        public void Forget() { Forgotten = true; try { System.IO.File.Delete(File); } catch (Exception) { } }
+
         public bool Save()
         {
+            if (Forgotten) return true;
             try { Safe.Write(File, Lines()); return true; }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -171,7 +177,7 @@ namespace RetroDeck
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "clicklevel=" + ClickLevel, "tunestyle=" + TuneStyle, "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "endshow=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "prewarm=" + (Prewarm ? 1 : 0), "adescape=" + (AdEscape ? 1 : 0), "songalert=" + (SongAlert ? 1 : 0), "findin=" + FindIn, "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "endshow=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "prewarm=" + (Prewarm ? 1 : 0), "adescape=" + (AdEscape ? 1 : 0), "songalert=" + (SongAlert ? 1 : 0), "findwith=" + FindIn, "tripfill=" + (TripFill ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "minikeys=" + (MiniKeys ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
         }
     }
@@ -285,6 +291,7 @@ namespace RetroDeck
             var menu = Item("Radio", radio.On, null);
             menu.Items.Add(Flip("Listen to the radio|Radio hören", radio.On, () => { if (radio.On) { RadioOff(); media.Send("wake"); } else RadioOn(true); }));
             menu.Items.Add(Item("World trip: turn the globe (F6)|Weltreise: Kugel drehen (F6)", InTrip(), ToggleTrip));
+            menu.Items.Add(Flip("World trip: new cities first, to fill the passport|Weltreise: neue Städte zuerst, Pass füllen", settings.TripFill, () => { settings.TripFill = !settings.TripFill; settings.Save(); }));
             menu.Items.Add(Flip("Keep this station (F)|Diesen Sender merken (F)", radio.On && radio.IsFavorite(radio.Station), ToggleFavorite));
             menu.Items.Add(Flip("Fetch the next stations ahead (switching at once, fewer ads at the start)|Nächste Sender vorwärmen (sofort umschalten, weniger Werbung beim Einschalten)", settings.Prewarm, () => { settings.Prewarm = !settings.Prewarm; settings.Save(); }));
             menu.Items.Add(Flip("Flee ad breaks the station marks: a near station meanwhile, then back|Werbepausen ausweichen, die der Sender kennzeichnet: solange ein Nachbarsender, dann zurück", settings.AdEscape, () => { settings.AdEscape = !settings.AdEscape; settings.Save(); }));
@@ -1472,6 +1479,18 @@ namespace RetroDeck
         }
 
         int filmsSeen;                  // a film runs to its end before the show goes on
+
+        // Every setting back to the start; favorites, remembered songs, passport and history stay.
+        double resetAsked = -10;
+        void ResetAll()
+        {
+            double t = clock.Elapsed.TotalSeconds;
+            if (t - resetAsked > 5) { resetAsked = t; Notice(T("AGAIN = ALL SETTINGS BACK TO THE START|NOCHMAL = ALLE EINSTELLUNGEN ZURÜCK")); return; }
+            settings.Forget();
+            restartWanted = true;
+            HideMenu();
+            PowerOff(true);
+        }
 
         void ToggleAuto()
         {

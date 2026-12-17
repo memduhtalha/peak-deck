@@ -45,7 +45,7 @@ namespace RetroDeck
         // Only the program, without its sources.
         public bool IsPortable { get { return !Directory.Exists(Path.Combine(folder, "src")); } }
 
-        static readonly string[] Papers = { "VERSION", "LICENSE", "README.txt", "LIESMICH.txt" };
+        static readonly string[] Papers = { "VERSION", "LICENSE", "LICENSE-DESIGN.md", "NAME.md", "README.txt", "LIESMICH.txt" };
 
         // Tag of the latest release if it is newer than this program, else null.
         public string NewerTag()

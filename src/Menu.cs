@@ -422,6 +422,7 @@ namespace RetroDeck
             menu.Items.Add(Item("Find a station|Sender suchen", false, () => { if (!radio.On) RadioOn(false); StartSearch(); }));
             menu.Items.Add(Item("World trip|Weltreise", InTrip(), ToggleTrip));
             menu.Items.Add(Item("Weather|Wetter", settings.View == View.Weather, ToggleWeather));
+            menu.Items.Add(Flip("Auto show: all animations (A)|Auto-Show: alle Animationen (A)", settings.Auto, ToggleAuto));
             menu.Items.Add(Item("Sound and equalizer|Klang und Equalizer", InEq(), () => { tonePage = false; if (!InEq()) ToggleEq(); }));
             menu.Items.Add(Item("Alarm clock|Wecker", InAlarm(), ToggleAlarmScreen));
             menu.Items.Add(SleepMenu());
@@ -541,6 +542,13 @@ namespace RetroDeck
         MenuItem SystemMenu()
         {
             var menu = Item("System", false, null);
+            var about = Item("About PEAK|Über PEAK", false, null);
+            foreach (var line in new[] { "PEAK " + updater.Current, T("Made by memduhtalha|Gemacht von memduhtalha"), T("Code: MIT   Design: CC BY-NC-ND|Code: MIT   Gestaltung: CC BY-NC-ND"), T("The name PEAK and its logo are reserved|Name PEAK und Logo vorbehalten") }) { var info = Item(line, false, null); info.Tag = "stay"; about.Items.Add(info); }
+            about.Items.Add(Item("Open the project page|Projektseite öffnen", false, () => { try { Launch("https://github.com/" + Updater.Repository); } catch (Exception) { } }));
+            menu.Items.Add(about);
+            var reset = Item("Reset all settings (press twice)|Alle Einstellungen zurücksetzen (2 x drücken)", false, ResetAll);
+            reset.Tag = "stay";
+            menu.Items.Add(reset);
             var window = Item("Window and size|Fenster und Größe", false, null);
             window.Items.Add(Item("Mini mode: only the display (K)|Mini-Modus: nur das Display (K)", settings.Mini, ToggleMini));
             window.Items.Add(Flip("Always on top (T)|Immer im Vordergrund (T)", OnTop, ToggleTop));
@@ -549,6 +557,7 @@ namespace RetroDeck
             window.Items.Add(Flip("Shortcut on the desktop|Verknüpfung auf dem Desktop", HasLink(DesktopFolder), () => FlipLink(DesktopFolder)));
             menu.Items.Add(window);
             var habits = Item("Behavior|Verhalten", false, null);
+            habits.Items.Add(FindMenu());
             habits.Items.Add(Flip("Start with Windows|Mit Windows starten", HasLink(StartupFolder), () => FlipLink(StartupFolder)));
             habits.Items.Add(Flip("Knob turns only the player|Knopf regelt nur den Player", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
             habits.Items.Add(Flip("React to all PC sound|Auf allen PC-Ton reagieren", settings.AllSound, () => settings.AllSound = !settings.AllSound));
