@@ -67,6 +67,7 @@ Press `SRC` until the display says RADIO, or pick *Radio* in the menu. Your musi
 
 - `LIST` shows the stations, favorites first. `SEARCH` finds stations by name, genre or country:
   `kral`, `jazz`, `turkey rock`. A country lists up to 500 stations; where a station tells its song, the list shows it beside the name.
+- PEAK fetches the stations you will probably hear next silently ahead: the next and the one before in your row, the one marked in the list, and on the world trip the station of the next city while the plane flies. Switching is then at once, a song that has just begun is heard from its start, and the ad some stations play to everyone who tunes in is over before you are there. The world trip prefers stations without such ads. Off in the menu (Radio).
 - A station that sends one side louder than the other (KRAL FM does, by 8 dB) is evened out by itself after a few seconds.
 - `F` keeps a station (or hold `LIST`), the skip buttons step through the list you chose the station from. Your favorites are listed with the ones you hear most on top.
 - **Six station memories** as on a car radio: `Ctrl`+`1`-`6` tunes, `Ctrl`+`Shift`+`1`-`6` stores the station that plays. Also under *Radio* ▸ *Station keys*.

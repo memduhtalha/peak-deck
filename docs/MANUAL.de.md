@@ -67,6 +67,7 @@ Zieh Songs, Ordner oder Playlists auf das Radio, oder drück `O` und wähle eine
 
 - `LIST` zeigt die Sender, Favoriten zuerst. `SEARCH` findet Sender nach Name, Musikrichtung oder Land:
   `kral`, `jazz`, `türkei rock`. Ein Land zeigt bis zu 500 Sender; wo ein Sender seinen Song mitschickt, steht er in der Liste neben dem Namen.
+- PEAK holt die Sender, die du wahrscheinlich als Nächstes hörst, schon vorher still ab: den nächsten und vorigen in deiner Reihe, den markierten in der Liste und bei der Weltreise den Sender der nächsten Stadt, während das Flugzeug fliegt. Dann schaltet es sofort um, ein gerade begonnener Song ist von Anfang an zu hören, und die Werbung, die manche Sender jedem beim Einschalten vorspielen, ist schon vorbei. Die Weltreise bevorzugt Sender ohne solche Werbung. Abschaltbar im Menü (Radio).
 - Ein Sender, der eine Seite lauter sendet als die andere (KRAL FM tut das, um 8 dB), wird nach ein paar Sekunden von selbst ausgeglichen.
 - `F` merkt einen Sender (oder `LIST` halten), die Skip-Tasten gehen durch die Liste, aus der du den Sender gewählt hast. Bei den Favoriten stehen die oben, die du am meisten hörst.
 - **Sechs Speicherplätze** wie im Autoradio: `Strg`+`1`-`6` schaltet um, `Strg`+`Umschalt`+`1`-`6` speichert den laufenden Sender. Auch unter *Radio* ▸ *Sendertasten*.

@@ -253,7 +253,7 @@ namespace RetroDeck
             rolledPast = null;
             // the stations and the weather come while we are on the way
             int mine = Interlocked.Increment(ref tripTurn);
-            tripStations = null; tripLoading = true; tripOffline = false; tripStation = null; tripTries = 0;
+            tripStations = null; tripLoading = true; tripOffline = false; tripStation = null; tripTries = 0; tripChosen = -1;
             Radio.Land(to.Code, to.State, all => { if (mine != tripTurn) return; tripOffline = all == null; tripStations = all ?? new List<Station>(); tripLoading = false; });
             away.Go(new Town { Name = to.City, Lat = to.Lat, Lon = to.Lon });
         }
@@ -332,6 +332,9 @@ namespace RetroDeck
             }
             else if (going == Going.Fly)
             {
+                // the station is chosen on the way, so that it can be fetched before we are there
+                var ahead = tripStations;
+                if (tripChosen < 0 && ahead != null && ahead.Count > 0) tripChosen = ChooseTrip(ahead);
                 double part = Math.Min(1, (t - goFrom) / goTime), eased = byPlane ? part * part * (3 - 2 * part) : 1 - (1 - part) * (1 - part), aim = Math.Max(-42, Math.Min(42, stop.Lat));
                 // the view follows the plane a little late: it flies away from the middle and is caught up at the end
                 double lag = Math.Max(0, Math.Min(1, (part - 0.12) / 0.88)), view = lag * lag * (3 - 2 * lag);
@@ -357,12 +360,7 @@ namespace RetroDeck
             if (all == null || all.Count == 0) return;
             if (tripAt < 0)                                     // just landed: music we have not heard there yet, among the better known
             {
-                ReadPass();
-                var music = Enumerable.Range(0, all.Count).Where(i => Music(all[i])).ToArray();
-                var unheard = music.Where(i => !passHeard.Contains(all[i].Url)).ToArray();
-                if (unheard.Length == 0) { foreach (var i in music) passHeard.Remove(all[i].Url); unheard = music; }      // all heard: from the start
-                var top = unheard.Take(25).ToArray();
-                tripAt = top.Length > 0 ? top[dice.Next(top.Length)] : 0;
+                tripAt = tripChosen >= 0 && tripChosen < all.Count ? tripChosen : ChooseTrip(all);
                 passHeard.Add(all[tripAt].Url);
                 WritePass();
                 TuneTrip(all);
@@ -381,6 +379,43 @@ namespace RetroDeck
 
         Stop rolledPast;
         bool newStamp;
+        int tripChosen = -1;
+
+        // Music we have not heard there yet, among the better known; stations that greet with an ad come last.
+        int ChooseTrip(List<Station> all)
+        {
+            ReadPass();
+            var music = Enumerable.Range(0, all.Count).Where(i => Music(all[i])).ToArray();
+            var unheard = music.Where(i => !passHeard.Contains(all[i].Url)).ToArray();
+            if (unheard.Length == 0) { foreach (var i in music) passHeard.Remove(all[i].Url); unheard = music; }      // all heard: from the start
+            var top = unheard.Take(25).ToArray();
+            var clean = top.Where(i => !Radio.AdsLikely(all[i])).ToArray();
+            if (clean.Length > 0) top = clean;
+            return top.Length > 0 ? top[dice.Next(top.Length)] : 0;
+        }
+
+        // ---------- what is fetched ahead ----------
+        double warmedAt;
+
+        void WarmUp(double t)
+        {
+            if (t - warmedAt < 1) return;
+            warmedAt = t;
+            radio.Prewarm = settings.Prewarm && !demo;
+            var wish = new List<Station>();
+            var all = tripStations;
+            if (InTrip() && all != null && all.Count > 0)
+            {
+                if (going == Going.Fly && tripChosen >= 0 && tripChosen < all.Count) wish.Add(all[tripChosen]);
+                else if (going == Going.There && tripAt >= 0 && tripAt < all.Count) { wish.Add(all[(tripAt + 1) % all.Count]); wish.Add(all[(tripAt - 1 + all.Count) % all.Count]); }
+            }
+            else if (radio.On)
+            {
+                if (InLib() && t - selectedSince > 0.6 && selected < radio.List.Entries.Count) { var e = radio.List.Entries[selected] as StationEntry; if (e != null) wish.Add(e.Station); }
+                wish.Add(radio.NextInRow(1)); wish.Add(radio.NextInRow(-1));
+            }
+            radio.Warm(wish);
+        }
 
         Stop Nearest() { return Stops.OrderBy(s => Math.Abs(Turned(s.Lon - globeLon))).First(); }
 

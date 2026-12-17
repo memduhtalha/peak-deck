@@ -38,7 +38,17 @@ namespace RetroDeck
             else
             {
                 if (feed != null) { feed.Close(); feed = null; }
-                if (!plain) try { feed = new Feed(address) { Played = () => sound.Played }; address = feed.Address; behind = 0; } catch (System.Net.Sockets.SocketException) { }
+                var ready = plain ? null : TakeWarm(address);
+                if (ready != null)
+                {
+                    // fetched in the background already: the ad at the start is over, and a song that began can be heard from its start
+                    ready.Warm = false;
+                    ready.Played = () => sound.Played;
+                    ready.Go(StartOf(ready));
+                    feed = ready; address = feed.Address; behind = 0;
+                    WarmStarts++;
+                }
+                else if (!plain) try { feed = new Feed(address) { Played = () => sound.Played }; address = feed.Address; behind = 0; } catch (System.Net.Sockets.SocketException) { }
             }
             sound.About = Station.Url;
             sound.Open(address, true, 0, true, lost, lost, how);
@@ -48,6 +58,8 @@ namespace RetroDeck
         public void Watch()
         {
             var now = DateTime.UtcNow;
+            var fedNow = feed;
+            if (fedNow != null && fedNow.Ads && Station != null) NoteAds(Station.Url);
             WatchMemory(now);
             WatchRescue();
             if (!playing || winding) return;
@@ -153,6 +165,96 @@ namespace RetroDeck
                     }
                 }
                 else if (title != null && song.Length > 0) NewSong("");     // news or adverts
+            }
+        }
+
+        // ---------- stations fetched before they are wanted ----------
+        // The ones you will probably hear next play silently into memory: switching is at once, and the ad
+        // a station plays to everyone who comes in is over before you are there.
+        readonly Dictionary<string, Feed> warm = new Dictionary<string, Feed>();
+        readonly Dictionary<string, DateTime> wanted = new Dictionary<string, DateTime>();
+        public int WarmStarts;
+        public bool Prewarm = true;
+
+        // The wish list, most wanted first; called about once a second. Those no longer wished for go after a while.
+        public void Warm(IEnumerable<Station> wish)
+        {
+            var now = DateTime.UtcNow;
+            lock (warm)
+            {
+                if (Prewarm)
+                    foreach (var s in wish.Where(s => s != null && Radio.IsWeb(s.Url)).Take(3))
+                    {
+                        if (Station != null && s.Url == Station.Url && (playing || held)) continue;
+                        wanted[s.Url] = now;
+                        if (warm.ContainsKey(s.Url) || warm.Count >= 4) continue;
+                        try { warm[s.Url] = new Feed(s.Url) { Warm = true }; } catch (System.Net.Sockets.SocketException) { }
+                    }
+                foreach (var url in warm.Keys.ToList())
+                {
+                    var f = warm[url];
+                    if (f.Ads) NoteAds(url);
+                    DateTime when;
+                    if (Prewarm && !f.Unfit && wanted.TryGetValue(url, out when) && (now - when).TotalSeconds < 20) continue;
+                    f.Close(); warm.Remove(url); wanted.Remove(url);
+                }
+            }
+        }
+
+        public int Warmed { get { lock (warm) return warm.Count; } }
+
+        Feed TakeWarm(string url)
+        {
+            lock (warm)
+            {
+                Feed f;
+                if (!warm.TryGetValue(url, out f)) return null;
+                warm.Remove(url); wanted.Remove(url);
+                if (!f.Unfit && f.End > 1.5) return f;
+                f.Close();
+                return null;
+            }
+        }
+
+        public void CloseWarm() { lock (warm) { foreach (var f in warm.Values) f.Close(); warm.Clear(); wanted.Clear(); } }
+
+        // A little reserve behind the newest sound; the start of the song when it began not long ago; never inside an ad.
+        static double StartOf(Feed f)
+        {
+            double end = f.End, start = end - 3, song = f.SongStart;
+            if (song > f.First && end - song < 150) start = Math.Max(f.First, song - 0.5);
+            if (f.AdEnd > start) start = Math.Min(f.AdEnd, end - 1);
+            return Math.Max(f.First, start);
+        }
+
+        // ---------- stations that play an ad to everyone who tunes in ----------
+        static readonly string[] AdServers = { "zeno.fm", "streamtheworld.com", "adswizz.com", "tritondigital.com", "spreaker.com" };
+        static HashSet<string> adsSeen;
+        static string AdsFile { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ads.txt"); } }
+
+        public static bool AdsLikely(Station s)
+        {
+            Uri u;
+            if (s == null || !Uri.TryCreate(s.Url, UriKind.Absolute, out u)) return false;
+            if (AdServers.Any(a => u.Host.EndsWith(a, StringComparison.OrdinalIgnoreCase))) return true;
+            lock (AdServers) { LoadAds(); return adsSeen.Contains(s.Url); }
+        }
+
+        static void LoadAds()
+        {
+            if (adsSeen != null) return;
+            adsSeen = new HashSet<string>();
+            try { if (File.Exists(AdsFile)) foreach (var line in File.ReadAllLines(AdsFile)) if (line.Length > 0) adsSeen.Add(line); } catch (Exception) { }
+        }
+
+        static void NoteAds(string url)
+        {
+            lock (AdServers)
+            {
+                LoadAds();
+                if (!adsSeen.Add(url)) return;
+                if (adsSeen.Count > 3000) adsSeen.Clear();
+                try { File.WriteAllLines(AdsFile, adsSeen.ToArray()); } catch (Exception) { }
             }
         }
 

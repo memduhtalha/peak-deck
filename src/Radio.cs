@@ -455,6 +455,14 @@ namespace RetroDeck
         // Skipping goes through the favorites, or through the list that is shown now.
         public void Remember(bool favorites) { row = favorites ? Mine() : List.Entries.Select(e => ((StationEntry)e).Station).ToList(); }
 
+        // The same, but only looking: null when this station is not in the row.
+        public Station NextInRow(int step)
+        {
+            var r = row;
+            int at = Station == null ? -1 : r.FindIndex(s => s.Url == Station.Url);
+            return at < 0 || r.Count < 2 ? null : r[(at + step + r.Count) % r.Count];
+        }
+
         // The station before or after this one, in the list it was chosen from.
         public Station Neighbour(int step)
         {

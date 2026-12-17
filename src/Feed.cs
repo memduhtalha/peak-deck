@@ -22,6 +22,7 @@ namespace RetroDeck
         public readonly string Address, Source;
         public volatile bool Unfit;             // a kind of stream we cannot hand on
         public volatile int Seams, Cuts;        // connections made again: joined without a gap, or with one
+        public volatile bool Warm;              // fetched before it is wanted: keeps only the last minutes
         readonly TcpListener door;
         readonly ManualResetEvent over = new ManualResetEvent(false);
         readonly string secret = Guid.NewGuid().ToString("N");
@@ -79,7 +80,8 @@ namespace RetroDeck
                 seconds += Measure(data);
                 cameAt = Stopwatch.GetTimestamp();
                 int old = 0;
-                while (old < store.Count - 1 && (seconds - store[old + 1].When > Memory || total - store[old + 1].At > (seconds > 0 ? Most : Little))) old++;
+                double keep = Warm ? 150 : Memory;
+                while (old < store.Count - 1 && (seconds - store[old + 1].When > keep || total - store[old + 1].At > (seconds > 0 ? Most : Little))) old++;
                 if (old > 0) store.RemoveRange(0, old);
                 first = store[0].At;
                 while (notes.Count > 1 && notes[1].When < store[0].When) notes.RemoveAt(0);
@@ -187,8 +189,26 @@ namespace RetroDeck
         bool asks = true;                       // we ask for the notes; very few servers cannot stand that
         public volatile bool Tells;
 
+        // Advertising that the station's ad server puts in, as it tells in its notes; the second where it ends.
+        static readonly Regex AdNote = new Regex(@"adw_ad='?true|insertionType='?(preroll|midroll)|adContext|StreamTitle='(advert\w*|werbung|reklam\w*|publicit\w*|commercial\w*)'", RegexOptions.IgnoreCase);
+        public volatile bool Ads;
+        double adEnd = -1;
+        public double AdEnd { get { lock (gate) return adEnd; } }
+
+        // Where the song that plays at the end began; -1 = not known (the first note belongs to a song that had begun before).
+        public double SongStart { get { lock (gate) return notes.Count == 0 || notes[notes.Count - 1].When <= 0 ? -1 : notes[notes.Count - 1].When; } }
+
         void Hear(byte[] text)
         {
+            string words = Encoding.UTF8.GetString(text);
+            if (AdNote.IsMatch(words))
+            {
+                var ms = Regex.Match(words, @"durationMilliseconds='?(\d+)", RegexOptions.IgnoreCase);
+                double length = ms.Success ? Math.Min(180, int.Parse(ms.Groups[1].Value) / 1000.0) : 30;
+                lock (gate) adEnd = Math.Max(adEnd, seconds + length);
+                Ads = true;
+                return;                                 // an ad is no song
+            }
             lock (gate)
             {
                 if (notes.Count > 0 && notes[notes.Count - 1].Text.SequenceEqual(text)) return;

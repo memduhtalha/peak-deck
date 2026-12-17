@@ -233,6 +233,7 @@ namespace RetroDeck
             }
             if (radio.On) radio.Watch();
             double t = clock.Elapsed.TotalSeconds;
+            WarmUp(t);
             if (sleepAt >= 0)
             {
                 if (t >= sleepAt) FallAsleep();
