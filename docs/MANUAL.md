@@ -4,7 +4,7 @@
 
 ## Controls
 
-There is no need to learn any keys. `Tab` (or `MENU`) opens the menu, and the star on the left, *Quick access*, leads to the words of the song, the station search, the world trip, weather, sound, alarm clock, history and phone. `DISP` switches between info, film, words and clock.
+There is no need to learn any keys. `Tab` (or `MENU`) opens the menu, and the star on the left, *Quick access*, leads to the words of the song, the station search, the world trip, weather, sound, alarm clock, history and phone. `DISP` switches between info, film, words and clock. In the open menu just start typing: "weath" shows everything about the weather, Enter opens it. The menu opens at what the display shows. Keys that do something else when held (`VIS`, `DISP`, `LIST`, `EQ`, the skip keys) show a ring of light that fills while you hold them; when it is full, it happens.
 
 Of the letters only `L` (list), `Y` (words), `D` (display), `F` (keep the station), `K` (mini mode) and `M` (mute) do something, so that a wrong key changes nothing. To use all the letters and digits of this table, switch on System ▸ Behavior ▸ *Use every letter as a key*.
 

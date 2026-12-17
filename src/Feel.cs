@@ -21,6 +21,33 @@ namespace RetroDeck
         public Action<double> Held;     // called every frame while the mouse holds the key, with the seconds so far
         public double PressedAt, UpFor;
 
+        // Keys that do something else when held: a ring of light fills around them until it happens.
+        Rectangle ring;
+        double holdAfter, heldFor, perimeter, ringLight;
+
+        public void HoldRing(Rectangle around, double after)
+        {
+            ring = around; holdAfter = after;
+            double w = around.Width, h = around.Height, r = Math.Min(around.RadiusX, Math.Min(w, h) / 2);
+            perimeter = 2 * (w - 2 * r) + 2 * (h - 2 * r) + 2 * Math.PI * r;
+            ring.Opacity = 0;
+        }
+
+        void StepRing(double dt)
+        {
+            if (ring == null) return;
+            heldFor = Pressed ? heldFor + dt : 0;
+            double part = Math.Max(0, Math.Min(1, (heldFor - 0.12) / (holdAfter - 0.12)));
+            if (Pressed && heldFor > 0.12)
+            {
+                ringLight = part >= 1 ? Math.Max(0, 1 - (heldFor - holdAfter) / 0.5) : 0.9;          // full: a short flash, then it fades
+                double unit = ring.StrokeThickness <= 0 ? 1 : ring.StrokeThickness;
+                ring.StrokeDashArray = new DoubleCollection { perimeter * part / unit, perimeter / unit + 1 };
+            }
+            else ringLight = Math.Max(0, ringLight - dt * 6);
+            ring.Opacity = ringLight;
+        }
+
         public KeyCap(UIElement down, Rectangle shine, Rectangle wave, double rest)
         {
             this.down = down; this.shine = shine; this.wave = wave;
@@ -39,6 +66,7 @@ namespace RetroDeck
 
         public void Step(double dt)
         {
+            StepRing(dt);
             flashLeft -= dt;
             bool sunk = Pressed || flashLeft > 0;
             // goes down fast and comes back a little slower, like a key with a spring

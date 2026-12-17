@@ -416,6 +416,7 @@ namespace RetroDeck
             var face = Put(new Rectangle { Width = (w + more) * 2, Height = (h + more) * 2, RadiusX = h + more, RadiusY = h + more, Fill = Brushes.Transparent, Cursor = Cursors.Hand }, cx - w - more, cy - h - more);
             Tip(face, tip);
             var key = new KeyCap(down, shine, wave, lit ? 0.85 : 0);
+            key.HoldRing(Put(new Rectangle { Width = w * 2 + 2, Height = h * 2 + 2, RadiusX = h + 1, RadiusY = h + 1, Stroke = light, StrokeThickness = line * 1.5, IsHitTestVisible = false, Opacity = 0 }, cx - w - 1, cy - h - 1), tip.Contains("Hold") ? 0.5 : 9999);
             keys.Add(key);
             face.MouseEnter += (s, e) => { key.Hover = true; if (demo) key.Jump(); };
             face.MouseLeave += (s, e) => { key.Hover = key.Pressed = false; if (demo) key.Jump(); };
