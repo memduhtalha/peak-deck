@@ -1962,7 +1962,10 @@ namespace RetroDeck
             if (Environment.GetEnvironmentVariable("DECK_LANDS") == "1")
             {
                 shots.Clear();
-                for (int i = 1; i < Oel.LandStyles.Length; i++) shots.Add(Tuple.Create("l" + i, Scene.Landscapes, View.Movie, 10.0, i));
+                var only = (Environment.GetEnvironmentVariable("DECK_LANDSET") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
+                for (int i = 1; i < Oel.LandStyles.Length; i++)
+                    if (only.Count == 0) shots.Add(Tuple.Create("l" + i, Scene.Landscapes, View.Movie, 10.0, i));
+                    else if (only.Contains(i)) foreach (double at in new[] { 10.0, 12.6, 15.3 }) shots.Add(Tuple.Create("l" + i + "-" + at, Scene.Landscapes, View.Movie, at, i));
             }
             if (Environment.GetEnvironmentVariable("DECK_TITLES") == "1")
             {
@@ -1979,7 +1982,7 @@ namespace RetroDeck
             }
             foreach (var shot in shots)
             {
-                SetColor(shot.Item5, false);
+                SetColor(shot.Item1[0] == 'l' ? int.Parse(Environment.GetEnvironmentVariable("DECK_COLOR") ?? "1") : shot.Item5, false);
                 if (shot.Item2 == Scene.Clips) clips.Open(new[] { 4, 45, 53, 59 }[shown++]);
                 for (int n = 0; n < 90; n++)
                 {
@@ -2002,7 +2005,7 @@ namespace RetroDeck
                     analyzer.Update(48000, 1.0 / 60);
                     Draw(new Frame { Track = track, Audio = analyzer, Scene = shot.Item2, View = shot.Item3,
                         Time = t, Delta = 1f / 60, TrackAge = shot.Item1[0] == 't' ? shot.Item4 - (89 - n) / 60.0 : shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, SleepLeft = shot.Item1 == "9-night" ? 1380 : -1, AlarmOn = shot.Item1[0] == '9', Ringing = shot.Item1 == "9-ring", AlarmText = "06:45", AlarmTime = 405, AlarmAt = 0, AlarmDays = Alarm.Days[1], AlarmWith = "Demo FM", AlarmNote = Remaining(TimeSpan.FromMinutes(452)),
-                        Eq = Equalizer.Presets[2], EqAt = 6, EqOn = true, EqName = Equalizer.Names[2], Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 3.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' || shot.Item1[0] == 'y' ? shot.Item5 : 0,
+                        Eq = Equalizer.Presets[2], EqAt = 6, EqOn = true, EqName = Equalizer.Names[2], Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 3.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' || shot.Item1[0] == 'y' || shot.Item1[0] == 'l' ? shot.Item5 : 0,
                         Intro = shot.Item1[0] == 'i' ? shot.Item1[1] - '0' : 1, Outro = shot.Item1[0] == 'o' ? shot.Item1[1] - '0' : 1,
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });
                 }

@@ -1,4 +1,4 @@
-// Landscapes made of music: the spectrum is the rock, the sea, the light in the sky or the towers of a
+﻿// Landscapes made of music: the spectrum is the rock, the sea, the light in the sky or the towers of a
 // castle. Every one has a sky, something that lives in it and something that happens on the beat.
 using System;
 using System.Linq;
@@ -40,7 +40,7 @@ namespace RetroDeck
             if (loud && !landLoud && t - landFlash > 1.1) { landFlash = t; landFork = Hash((int)(t * 10)) % 1000 / 1000.0; }
             landLoud = loud;
             if (k == 2) Volcano(a, t, dt);
-            else if (k == 3) Desert(a, t, dt);
+            else if (k == 3) Dunes(a, t, dt);
             else if (k == 4) StormySea(a, t, dt);
             else if (k == 5) NorthernLights(a, t, dt);
             else if (k == 6) PalmBeach(a, t, dt);
@@ -48,7 +48,7 @@ namespace RetroDeck
             else if (k == 8) MoonBase(a, t, dt);
             else if (k == 9) Fuji(a, t, dt);
             else if (k == 10) Thunder(a, t, dt);
-            else if (k == 11) DragonCastle(a, t, dt);
+            else if (k == 11) Citadel(a, t, dt);
             else Alps(a, t, dt);
             ink = Glow;
             if (!trip || t - landSince > 4) return;
@@ -189,60 +189,6 @@ namespace RetroDeck
         }
 
         // ---------- desert ----------
-        static readonly int[] MesaAt = { 16, 52, 84, 128, 170, 203, 241 }, MesaHalf = { 16, 8, 12, 15, 7, 14, 10 };
-        readonly double[] mesa = new double[7];
-
-        void Desert(Analyzer a, double t, float dt)
-        {
-            const int ground = 50;
-            Dusk(ground, 4, 0.95);
-            Stars(t, 16, 20, 0.5f);
-            SunDisc(128, 27 - a.Energy * 4, 19 + landPower * 3, 0.95f, Hot);
-            Birds(t % 34, -30, 11, 0.85f);
-            for (int x = 0; x < W; x++)
-            {
-                int top = 43 - (int)(Rough(x * 0.03 + 9, 14) * 10);
-                for (int y = top; y < ground; y++) { ink = Glow; Set(x, y, y == top ? 0.4f : ((x + y) & 1) == 0 ? 0.16f : 0.05f); }
-            }
-            double ease = 1 - Math.Exp(-dt * 13);
-            foreach (int m in new[] { 3, 2, 4, 1, 5, 0, 6 })       // table mountains, every one a part of the sound
-            {
-                double level = 0; int from = (int)(Math.Abs(m - 3) * 4.6);
-                for (int b = from; b < from + 4; b++) level = Math.Max(level, a.Level[b]);
-                mesa[m] += ((m == 3 ? 6 : 13 + Hash(m * 5) % 7) * (1 - level) + 5 + Math.Pow(level, 1.5) * (m == 3 ? 27 : m % 2 == 0 ? 46 : 38) - mesa[m]) * ease;
-                int top = ground - (int)mesa[m], talus = ground - (int)(mesa[m] * 0.36);
-                for (int y = top; y < ground; y++)
-                {
-                    int layer = (y - top) * 7 + m * 31; double half = MesaHalf[m] + (GrainAt(layer, m * 5) - 0.5) * 4 + (y > talus ? (y - talus) * 1.15 : 0);
-                    int l = (int)(MesaAt[m] - half), r = (int)(MesaAt[m] + half);
-                    for (int x = l; x <= r; x++)
-                    {
-                        double u = (x - MesaAt[m]) / half, groove = y < talus ? Math.Max(0, Math.Sin(x * 1.25 + m + GrainAt(x * 5, 3) * 5)) * 0.35 : 0, light = Math.Max(0.05, 0.62 - u * 0.42 - groove + (GrainAt(x, y) - 0.5) * 0.7);
-                        if ((y - top) % 6 == 4 && y < talus) light *= 0.45;
-                        ink = y < top + 2 ? Silver : Glow; Set(x, y, (float)Math.Min(0.95, (y < top + 2 ? 0.45 : 0.05) + light * 0.75));
-                    }
-                }
-            }
-            for (int y = ground; y < H; y++)                             // sand, rippled by the wind
-                for (int x = 0; x < W; x++)
-                {
-                    double near = (y - ground) / 14.0, r = Math.Sin((y - ground) * (2.6 - near) + Math.Sin(x * 0.045 + y * 0.3) * 2.2 + x * 0.02);
-                    ink = Glow; Set(x, y, (float)(0.07 + (r > 0.35 ? 0.30 + 0.18 * near : 0.04) + (Math.Abs(x - 128) < 26 - near * 9 ? 0.12 : 0)));
-                }
-            Train(t, 54);
-            foreach (int c in new[] { 22, 206, 238 }) Cactus(c, 63, c == 206 ? 18 : 13);
-            ink = Glow;
-        }
-
-        void Cactus(int x, int foot, int tall)
-        {
-            int nod = (int)Math.Round(Sway * 0.8);
-            Action<int, int, int, int> limb = (lx, ly, w, h) => { ink = Glow; Rect(lx - 1, ly - 1, w + 2, h + 1, 0.02f); Rect(lx, ly, w, h, 0.55f); ink = Silver; Rect(lx, ly, 1, h, 1f); ink = Glow; Rect(lx + w - 1, ly, 1, h, 0.22f); };
-            limb(x + nod, foot - tall, 4, tall / 2); limb(x, foot - tall / 2 - 1, 4, tall / 2 + 2);
-            limb(x - 5, foot - tall + 4, 3, tall / 3); ink = Glow; Rect(x - 4, foot - tall + 3 + tall / 3, 4, 2, 0.8f);
-            limb(x + 6, foot - tall + 2, 3, tall / 3); Rect(x + 4, foot - tall + 1 + tall / 3, 4, 2, 0.6f);
-        }
-
         void Steam(double cx, double cy, double r, double v, int seed)
         {
             ink = Silver;
@@ -676,81 +622,6 @@ namespace RetroDeck
             int wx = x - 14, wy = foot - 25;                             // the wind wheel races
             ink = Silver; Line(wx - 4, foot, wx, wy, 0.7f); Line(wx + 4, foot, wx, wy, 0.7f); Line(wx - 3, foot - 8, wx + 3, foot - 8, 0.5f); Line(wx - 2, foot - 16, wx + 2, foot - 16, 0.5f);
             for (int i = 0; i < 8; i++) { double w = Dance * 5 + i * Math.PI / 4; Line(wx + Math.Cos(w) * 2, wy + Math.Sin(w) * 2, wx + Math.Cos(w) * 8, wy + Math.Sin(w) * 8, i % 2 == 0 ? 1f : 0.65f); }
-        }
-
-        // ---------- dragon castle ----------
-        static readonly int[] TowerAt = { 62, 78, 94, 111, 129, 147, 163, 179, 195 }, TowerHalf = { 5, 4, 6, 5, 8, 5, 6, 4, 5 };
-        readonly double[] tower = new double[9];
-
-        void DragonCastle(Analyzer a, double t, float dt)
-        {
-            Stars(t, 40, 60, 0.75f);
-            const int mx = 128, my = 22, mr = 21;                        // a huge moon behind it all
-            ink = Glow; Glare(mx, my, mr + 7 + Kick * 5, 0.4f);
-            for (int y = -mr; y <= mr; y++) for (int x = -mr; x <= mr; x++) if (x * x + y * y <= mr * mr) { double g = GrainAt(x + 90, y + 30); ink = g > 0.5 ? Silver : Glow; Set(mx + x, my + y, (float)(0.30 + (g - 0.35) * 0.9)); }
-            for (int x = 0; x < W; x++) { int top = 50 - (int)(Rough(x * 0.04 + 2, 55) * 15); for (int y = top; y < H; y++) { ink = Glow; Set(x, y, y == top ? 0.35f : ((x + y) & 1) == 0 ? 0.10f : 0.03f); } }
-            double ease = 1 - Math.Exp(-dt * 12);
-            foreach (int i in new[] { 4, 3, 5, 2, 6, 1, 7, 0, 8 })       // the towers grow with their part of the sound
-            {
-                int d = Math.Abs(i - 4); double level = Math.Max(a.Level[d * 5], a.Level[d * 5 + 2]); tower[i] += (8 + (4 - d) * 1.6 + level * 18 - tower[i]) * ease;
-                Tower(TowerAt[i], 50, TowerHalf[i], (int)tower[i], i, level, t);
-            }
-            ink = Glow; for (int x = 56; x < 202; x++) { int top = 44 + ((x / 3) % 2); for (int y = top; y < 54; y++) Set(x, y, y == top ? 0.8f : (y % 3 == 0 || (x + y / 3 * 3) % 7 == 0) ? 0.10f : 0.26f); }
-            ink = Silver; for (int x = 56; x < 202; x++) if ((x / 3) % 2 == 0) Set(x, 44, 0.9f);
-            ink = Glow; Pill(122, 46, 14, 12, 5, 0.02f); ink = Hot; for (int i = 0; i < 3; i++) Rect(125 + i * 3, 48, 1, 6, 0.55f); Glare(129, 52, 8, 0.35f + 0.5f * Kick);
-            for (int x = 0; x < W; x++)                                  // the rock it stands on
-            {
-                double u = Math.Abs(x - 129) / 92.0; int top = u < 0.78 ? 53 : (int)(53 + (u - 0.78) * 34 + GrainAt(x * 3, 2) * 4);
-                for (int y = Math.Max(0, top); y < H; y++) { double light = 0.35 - (x - 129) * 0.002 + (GrainAt(x, y) - 0.5) * 1.2; ink = y == top ? Silver : Glow; Set(x, y, (float)Math.Max(0.03, y == top ? 0.55 : light * 0.6)); }
-            }
-            for (int s = 0; s < 2; s++) { int bx = s == 0 ? 113 : 146; ink = Hot; for (int i = 0; i < 14; i++) { double p = Fraction(t * 1.7 + i / 14.0); Dot(bx + (int)((Hash(i + s) % 5 - 2) * (1 - p)), 56 - (int)(p * (5 + Kick * 3)), (float)(1 - p * 0.6)); } ink = Silver; Rect(bx - 2, 57, 5, 1, 0.8f); }
-            Dragon(a, t);
-            ink = Glow;
-        }
-
-        void Tower(int cx, int foot, int half, int tall, int seed, double level, double t)
-        {
-            int top = foot - tall, roof = half * 2 + 3;
-            for (int y = top; y < foot; y++)
-                for (int x = -half; x <= half; x++) { double u = x / (double)half; bool seam = (y - top) % 4 == 3 || (x + (y - top) / 4 * 3 + 40) % 6 == 0; ink = u < -0.7 ? Silver : Glow; Set(cx + x, y, (float)((0.40 - u * 0.24) * (seam ? 0.45 : 1) + (u < -0.7 ? 0.25 : 0))); }
-            ink = Silver; for (int x = -half - 1; x <= half + 1; x++) { Set(cx + x, top, 0.8f); if (((x + half + 1) & 1) == 0) Set(cx + x, top - 1, 0.8f); }
-            for (int j = 0; j < roof; j++) { double w = (half + 1) * (1 - j / (double)roof); for (int x = (int)-w; x <= w; x++) { ink = Hot; Set(cx + x, top - 2 - j, (float)(x < -w * 0.4 ? 0.85 : x < w * 0.3 ? 0.55 : 0.28)); } }
-            int flag = top - 2 - roof; ink = Silver; Rect(cx, flag - 4, 1, 5, 0.9f); ink = Hot; for (int i = 1; i < 6; i++) Rect(cx + i, flag - 4 + (int)Math.Round(Math.Sin(i * 0.9 - t * 8 + seed) * 0.7), 1, 2, 0.95f);
-            for (int y = top + 3, n = 0; y < foot - 7; y += 6, n++) { ink = Silver; Rect(cx - 1, y, half > 5 ? 3 : 2, 3, (n + seed + Count) % 3 == 0 ? 1f : 0.35f + 0.5f * (float)level); }
-        }
-
-        void Dragon(Analyzer a, double t)
-        {
-            double lap = t / 15.0 % 2; int dir = lap < 1 ? 1 : -1; double p = lap % 1, hx = dir > 0 ? -40 + p * 370 : 296 - p * 370, flap = Math.Sin(Dance * 5.5);
-            Func<double, double> air = x => 17 + Math.Sin(x * 0.024) * 8 - flap * 1.6;
-            double bx = hx - dir * 17, by = air(bx);                     // the shoulders
-            for (int y = 0; y < 54; y++)                                 // what is behind him steps back
-                for (int x = Math.Max(0, (int)hx - 62); x < Math.Min(W, (int)hx + 62); x++) { double u = (x - hx + dir * 22) / 44, v = (y - by) / 19, d = u * u + v * v; if (d < 1) draw[y * W + x] *= (float)(0.16 + 0.84 * Ease(d * 1.3 - 0.35)); }
-            for (int far = 1; far >= 0; far--)                           // wings: three fingers with skin between them
-            {
-                double lift = -flap * 17 - 4 + far * 3, s = far == 1 ? 0.8 : 1, ox = bx + far * dir * 4;
-                double[] wx = { ox, ox - dir * 8 * s, ox - dir * 25 * s, ox - dir * 21 * s, ox - dir * 27 * s, ox - dir * 17 * s, ox - dir * 17 * s, ox - dir * 7 * s }, wy = { by, by + lift * 0.9 * s, by + lift * 1.05 * s + 2, by + lift * 0.55 * s + 2, by + lift * 0.35 * s + 5, by + lift * 0.2 * s + 3, by + 5, by + 3 };
-                ink = far == 1 ? Glow : Hot; Polygon(wx, wy, far == 1 ? 0.18f : 0.48f); ink = Silver; float v = far == 1 ? 0.4f : 0.95f;
-                Line(wx[0], wy[0], wx[1], wy[1], v); Line(wx[1], wy[1], wx[2], wy[2], v); Line(wx[1], wy[1], wx[4], wy[4], v * 0.6f); Line(wx[1], wy[1], wx[6], wy[6], v * 0.5f);
-                if (far == 0) break;
-                for (int i = 0; i < 62; i++)                             // body from nose to tail
-                {
-                    double x = hx - dir * i, y = air(x) + (i > 26 ? Math.Sin(i * 0.15 - t * 4) * (i - 26) * 0.07 : 0), r = i < 12 ? 1.4 : i < 28 ? 1.4 + Math.Sin((i - 12) / 16.0 * Math.PI) * 2.4 : Math.Max(0.3, 1.6 - (i - 28) * 0.045);
-                    for (int j = (int)-r; j <= r; j++) { ink = j < 0 ? Silver : Glow; Set((int)x, (int)(y + j), j < 0 ? 0.9f : 0.45f); }
-                    if (i % 4 == 0 && i > 5 && i < 50) { ink = Hot; Set((int)x, (int)(y - r) - 1, 0.95f); }
-                }
-                double tailX = hx - dir * 62, tailY = air(tailX) + Math.Sin(62 * 0.15 - t * 4) * 2.5; ink = Hot; Line(tailX, tailY, tailX - dir * 4, tailY - 3, 0.9f); Line(tailX, tailY, tailX - dir * 4, tailY + 2, 0.9f);
-            }
-            double hy = air(hx); ink = Silver; Rect((int)hx - 2, (int)hy - 2, 6, 4, 0.95f); Rect((int)hx + (dir > 0 ? 3 : -5), (int)hy - 1, 5, 2, 0.95f); Line(hx - dir * 1, hy - 2, hx - dir * 6, hy - 5, 0.9f); ink = Hot; Set((int)hx + dir, (int)hy - 1, 1f);
-            double breath = Math.Max(0, landPower - 0.28) * 1.5;         // fire on the bass
-            if (breath > 0.04)
-                for (int i = 0; i < 120; i++)
-                {
-                    double q = Fraction(t * 2.6 + Hash(i * 7) % 1000 / 1000.0), side = Hash(i * 11) % 1000 / 500.0 - 1, far = q * (14 + Math.Min(1, breath) * 42);
-                    ink = q < 0.35 ? Silver : Hot; float v = (float)((1 - q * 0.7) * Math.Min(1, 0.45 + breath)); int x = (int)(hx + dir * (8 + far)), y = (int)(hy + 1 + far * 0.18 + side * far * 0.17);
-                    Dot(x, y, v); Dot(x + dir, y, v * 0.7f);
-                }
-            ink = Glow;
         }
     }
 }
