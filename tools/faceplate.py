@@ -165,6 +165,11 @@ def symbol(kind, x, y, k):
             for s in (1, -1):
                 way([x - 6.6 * s, y + 0.8 * s, x - 6.6 * s, y - 2.2 * s, x - 5 * s, y - 3.8 * s, x + 2.6 * s, y - 3.8 * s])
                 poly(x + 2 * s, y - 3.8 * s - 3.1, x + 6.6 * s, y - 3.8 * s, x + 2 * s, y - 3.8 * s + 3.1)
+        elif kind == 'heart':
+            r = 4.2 * k
+            d.ellipse([(x - 2 * r) * K, (y - 4.6 * k - r) * K, x * K, (y - 4.6 * k + r) * K], fill=255)
+            d.ellipse([x * K, (y - 4.6 * k - r) * K, (x + 2 * r) * K, (y - 4.6 * k + r) * K], fill=255)
+            poly(x - 2 * r + 0.3, y - 3.4 * k, x + 2 * r - 0.3, y - 3.4 * k, x, y + 7 * k)
         elif kind == 'min':
             bar(x - 4, y - 0.8, x + 4, y + 0.8)
         elif kind == 'pin':
@@ -279,7 +284,7 @@ def key(p, d, cx, cy, half, name, down):
     if DARK: tone = 0.025 + np.clip(tone, 0, 1.3) ** 2.2 * 0.11
     p.put(np.clip(tone, 0, 1.04), cover(c))
     move = 1 if down else 0
-    if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin', 'shuffle', 'repeat'):
+    if name in ('prev', 'next', 'play', 'up', 'down', 'min', 'close', 'pin', 'shuffle', 'repeat', 'heart'):
         m = symbol(name, cx, cy + move, {'play': 1.35, 'prev': 1.05, 'next': 1.05}.get(name, 0.95))
     else:
         m = letters(name, cx, cy + move, 11.8 if name == 'MENU' else 13, 0.5)

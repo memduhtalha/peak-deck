@@ -2,6 +2,7 @@
 // its own place and size, and catches at the edges. The keys appear when the mouse is over it.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -13,9 +14,15 @@ namespace RetroDeck
 {
     partial class Deck
     {
-        const double MiniW = 898, MiniH = 306, MiniX = 55, MiniY = 46;      // see tools/mini.py
+        const double MiniW = 898, MiniSlimH = 306, MiniKeysH = 392, MiniX = 55, MiniY = 46;      // see tools/mini.py
+        const double RowY = 314;                                            // the row of keys below the display
+        double MiniH { get { return settings.MiniKeys ? MiniKeysH : MiniSlimH; } }
         const double MiniUnit = 0.5;                                        // 100 % is half as large as on the radio
-        readonly Canvas small = new Canvas { Width = MiniW, Height = MiniH };
+        readonly Canvas small = new Canvas { Width = MiniW, Height = MiniSlimH };
+        readonly Canvas row = new Canvas { Width = MiniW, Height = MiniKeysH };
+        Ellipse muteLamp, likeLamp;
+        double likeLooked = -10;
+        bool likeShown;
         readonly Canvas pill = new Canvas { Width = 430, Height = 76, Opacity = 0 };
         Image miniFace, miniGlass;
         Path_ miniPlay;
@@ -50,11 +57,24 @@ namespace RetroDeck
             pill.IsHitTestVisible = false;
             small.Children.Add(pill);
 
+            // the row below the display: the pictures of the keys are in the frame, here they are only felt
+            RowKey("Source (S)|Quelle (S)", 104, 20, false, SwitchSource);
+            RowKey("Back (left arrow)|Zurück (Pfeil links)", 214, 21, true, () => Skip("prev"));
+            RowKey("Play / pause (space)|Play / Pause (Leertaste)", 292, 27, true, TogglePlay);
+            RowKey("Next track (right arrow)|Nächster Titel (Pfeil rechts)", 370, 21, true, () => Skip("next"));
+            RowKey("Mute (M)|Stumm (M)", 470, 20, false, ToggleMute);
+            RowKey("Remember this song|Diesen Song merken", 556, 21, true, () => { ToggleLike(); likeLooked = -10; });
+            RowKey("Slim: only the display (double-click)|Schlank: nur das Display (Doppelklick)", 640, 20, false, ToggleMiniKeys);
+            RowKey("Back to the large radio (K)|Zurück zum großen Radio (K)", 742, 20, false, ToggleMini);
+            RowKey("Power off|Ausschalten", 836, 16, true, PowerOff);
+            muteLamp = Lamp(470); likeLamp = Lamp(556);
+            small.Children.Add(row);
+
             MouseMove += (s, e) => { var p = e.GetPosition(this); if (settings.Mini && p != pillMouse) { pillMouse = p; pillSeen = clock.Elapsed.TotalSeconds; } };
             MouseLeave += (s, e) => pillSeen = -10;
             PreviewMouseWheel += (s, e) => { if (Keyboard.Modifiers == ModifierKeys.Control) { SetScale(Grown + (e.Delta > 0 ? 0.05 : -0.05), true); e.Handled = true; } };
-            // a double click on the housing or the free parts of the display switches the size
-            MouseLeftButtonDown += (s, e) => { if (!e.Handled && e.ClickCount == 2) { e.Handled = true; ToggleMini(); } };
+            // a double click: the large radio becomes small, the small one changes its form
+            MouseLeftButtonDown += (s, e) => { if (!e.Handled && e.ClickCount == 2) { e.Handled = true; if (settings.Mini) ToggleMiniKeys(); else ToggleMini(); } };
         }
 
         Image Small(ImageSource source, double x, double y)
@@ -82,10 +102,57 @@ namespace RetroDeck
             return look;
         }
 
+        void RowKey(string tip, double cx, double half, bool round, Action action)
+        {
+            double w = round ? half * 2 : half * 4.4 + 2;
+            var face = new Rectangle { Width = w, Height = half * 2, RadiusX = half, RadiusY = half, Fill = Brushes.Transparent, Cursor = Cursors.Hand };
+            Canvas.SetLeft(face, cx - w / 2); Canvas.SetTop(face, RowY - half);
+            bool down = false;
+            Tip(face, tip);
+            face.MouseEnter += (s, e) => face.Fill = Solid("#22FFFFFF");
+            face.MouseLeave += (s, e) => { down = false; face.Fill = Brushes.Transparent; };
+            face.MouseLeftButtonDown += (s, e) => { down = true; Clicks.Down(); face.Fill = Solid("#40000000"); e.Handled = true; };
+            face.MouseLeftButtonUp += (s, e) => { e.Handled = true; if (!down) return; down = false; Clicks.Up(); face.Fill = Solid("#22FFFFFF"); action(); };
+            row.Children.Add(face);
+        }
+
+        // a small light above a key: muted, remembered
+        Ellipse Lamp(double cx)
+        {
+            var lamp = new Ellipse { Width = 7, Height = 7, Fill = light, Opacity = 0, IsHitTestVisible = false };
+            Canvas.SetLeft(lamp, cx - 3.5); Canvas.SetTop(lamp, RowY - 33);
+            row.Children.Add(lamp);
+            return lamp;
+        }
+
+        // The other form of the small radio: with the row of keys, or only the display.
+        void ToggleMiniKeys()
+        {
+            if (!settings.Mini || closingAt >= 0 || WindowState != WindowState.Normal) return;
+            ScreenRect before;
+            bool known = GetWindowRect(Handle, out before);
+            settings.MiniKeys = !settings.MiniKeys;
+            pillSeen = -10; pillLight = 0; pill.Opacity = 0; pill.IsHitTestVisible = false;
+            Dress();
+            SetScale(Grown, false);
+            Sharpen();
+            if (known) KeepDocked(before);
+            settings.Save();
+            Say(settings.MiniKeys ? T("WITH KEYS|MIT TASTEN") : T("SLIM|SCHLANK"));
+        }
+
         // The keys come with the mouse and go when it rests. Lists and settings need the whole display.
-        void FollowPill(double t, double dt, bool playing)
+        void FollowPill(double t, double dt, bool playing, bool silent)
         {
             if (!settings.Mini) return;
+            if (settings.MiniKeys)
+            {
+                muteLamp.Opacity = silent ? 0.95 : 0;
+                if (t - likeLooked > 0.5) { likeLooked = t; var song = SongNow(); likeShown = song != null && Likes.Any(l => l.Is(song.Artist, song.Title)); }
+                likeLamp.Opacity = likeShown ? 0.95 : 0;
+                if (pill.Opacity != 0) { pill.Opacity = 0; pill.IsHitTestVisible = false; }
+                return;
+            }
             bool wanted = t - pillSeen < 1.8 && !ringing && (settings.View == View.Info || settings.View == View.Movie || settings.View == View.Clock);
             pillLight = wanted ? Math.Min(1, pillLight + dt / 0.12) : Math.Max(0, pillLight - dt / 0.25);
             if (pill.Opacity != pillLight) { pill.Opacity = pillLight; pill.IsHitTestVisible = pillLight > 0.5; }
@@ -104,6 +171,8 @@ namespace RetroDeck
                 Stage.Children.Insert(at, screenPicture); Stage.Children.Insert(at + 1, glow);
                 foreach (var part in new UIElement[] { screenPicture, glow }) { Canvas.SetLeft(part, settings.Mini ? MiniX : 306); Canvas.SetTop(part, settings.Mini ? MiniY : 79.5); }
             }
+            small.Height = MiniH;
+            row.Visibility = settings.Mini && settings.MiniKeys ? Visibility.Visible : Visibility.Collapsed;
             ((Viewbox)Content).Child = Stage;
             Topmost = OnTop;
         }

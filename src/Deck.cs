@@ -25,7 +25,7 @@ namespace RetroDeck
         public int Style { get { return Styles[(int)Scene]; } set { Styles[(int)Scene] = value; } }
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public int MiniX = int.MinValue, MiniY = int.MinValue, MiniScale = 1000;
-        public bool Mini, MiniTop = true;                     // the mini mode has its own place, size and overlay
+        public bool Mini, MiniTop = true, MiniKeys = true;                     // the mini mode has its own place, size and overlay
         public bool RemoteTls, Remote;                                    // the phone may control PEAK
         public string RemoteCode = "";                         // the secret part of its address
         public string Town = "";                               // latitude;longitude;name for the weather
@@ -133,6 +133,7 @@ namespace RetroDeck
                     if (p[0] == "weekshown") s.WeekShown = v;
                     if (p[0] == "mini") s.Mini = v != 0;
                     if (p[0] == "minitop") s.MiniTop = v != 0;
+                    if (p[0] == "minikeys") s.MiniKeys = v != 0;
                     if (p[0] == "miniscale") s.MiniScale = Math.Max(500, Math.Min(2000, v));
                     if (p[0] == "minix") s.MiniX = v;
                     if (p[0] == "miniy") s.MiniY = v;
@@ -164,7 +165,7 @@ namespace RetroDeck
                     "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "farewell=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
-                    "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
+                    "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "minikeys=" + (MiniKeys ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
         }
     }
 
@@ -479,7 +480,7 @@ namespace RetroDeck
             playKey.Rest = playing ? 0.55 + 0.4 * analyzer.Bass : 0.30 + 0.25 * Math.Sin(t * 2.6);
             bool silent = (Own && UsePlayer ? sound.Mute : mutedApp != null) || (muted && !UsePlayer);
             knobRing.Opacity = silent ? 0.15 + 0.15 * Math.Sin(t * 4) : 1;        // muted: the ring breathes faintly
-            FollowPill(t, dt, playing);
+            FollowPill(t, dt, playing, silent);
             pinKey.Rest = settings.Top ? 0.95 : 0;
             var modes = radio.On ? null : track;
             shuffleKey.Rest = modes != null && modes.Shuffle ? 0.95 : 0;

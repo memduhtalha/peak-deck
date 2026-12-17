@@ -127,8 +127,8 @@ namespace RetroDeck
                     var pictures = new BitmapSource[2];
                     for (int i = 0; i < 2; i++)
                     {
-                        var plate = Plate.From(Picture(i == 0 ? "mini-" + look.File + ".png" : "mini-glass.png"));
-                        pictures[i] = (k < 2 ? plate.Shrink(k / 2, w, h) : plate).Picture();
+                        var plate = Plate.From(Picture(i == 0 ? (settings.MiniKeys ? "minikeys-" : "mini-") + look.File + ".png" : "mini-glass.png"));
+                        pictures[i] = (k < 2 ? plate.Shrink(k / 2, w, i == 0 ? h : (int)Math.Ceiling(MiniSlimH * k)) : plate).Picture();
                     }
                     Action wear = () => { if (mine == sharpTurn) { Fit(miniFace, pictures[0], k); Fit(miniGlass, pictures[1], k); } };
                     if (demo) wear(); else Dispatcher.BeginInvoke(wear);

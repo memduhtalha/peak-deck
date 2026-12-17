@@ -4,11 +4,17 @@
 # The positions must match src/Mini.cs.
 import os
 import sys
-os.environ['FACE_SIZE'] = '898x306'
+KEYS = os.environ.get('MINI_KEYS') == '1'     # the frame with a row of keys below the display
+os.environ['FACE_SIZE'] = '898x392' if KEYS else '898x306'
 import numpy as np
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 import faceplate as F
-F.BODY = (14, 8, 884, 281)
+F.BODY = (14, 8, 884, 367 if KEYS else 281)
+SLIM = (14, 8, 884, 281)        # the window stays where it is in both
+# the row of keys: name, centre, half height, round or long (see src/Mini.cs)
+ROW_Y = 314
+ROW = [('SRC', 104, 20, False), ('prev', 214, 21, True), ('play', 292, 27, True), ('next', 370, 21, True),
+       ('MUTE', 470, 20, False), ('heart', 556, 21, True), ('SLIM', 640, 20, False), ('BIG', 742, 20, False), ('close', 836, 16, True)]
 import skins as S
 X, Y, K, W, H = F.X, F.Y, F.K, F.W, F.H
 cover, ramp, smooth, box = F.cover, F.ramp, F.smooth, F.box
@@ -39,7 +45,11 @@ def build(key):
     nx, ny, _ = F.slope(gaussian_filter(np.minimum(inner, 8), 1.4))
     rgb = rgb * (1 + np.exp(-np.maximum(inner, 0) / 3.5) * (0.9 * ny - 0.1))[..., None]
     p.put(np.clip(rgb, 0, 1.05), cover(inner))
-    g = d - 23                     # the window
+    if KEYS:
+        for name, cx, half, rnd in ROW:
+            k = F.disc(cx, ROW_Y, half) if rnd else box(cx - half * 2.2, ROW_Y - half, cx + half * 2.2, ROW_Y + half, half)
+            F.key(p, k, cx, ROW_Y, half, name, False)
+    g = box(*SLIM, R) - 23         # the window
     p.dark(np.clip(F.shadow(g + 2, 2, 3, .6), 0, 1) * (1 - cover(g)))
     p.put(paint(S.bar(g, 10)), cover(g))
     p.put(ramp((Y - 31) / 227, [(0, .04), (.5, .12), (.93, .45), (1, .7)]), cover(g - 9))
@@ -62,6 +72,6 @@ def glass():
 
 if __name__ == '__main__':
     for key in sys.argv[1:] or ['face', 'dark'] + list(S.SKINS):
-        build(key).save('mini-' + key + '.png')
+        build(key).save(('minikeys-' if KEYS else 'mini-') + key + '.png')
         print(key, flush=True)
-    glass().save('mini-glass.png')
+    if not KEYS: glass().save('mini-glass.png')
