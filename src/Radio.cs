@@ -246,7 +246,75 @@ namespace RetroDeck
         static string ReadSong(Station s)
         {
             string title = ReadNote(s);
-            return string.IsNullOrEmpty(title) ? ReadServer(s) ?? title : title;
+            return string.IsNullOrEmpty(title) ? ReadElsewhere(s) ?? title : title;
+        }
+
+        // When the stream itself says nothing: the song list of the ad network, or the status page of the server.
+        // Asked again after a while only where none of them knew anything.
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> knowsNothing = new System.Collections.Concurrent.ConcurrentDictionary<string, DateTime>();
+
+        internal static string ReadElsewhere(Station s)
+        {
+            DateTime until;
+            if (knowsNothing.TryGetValue(s.Url, out until) && DateTime.UtcNow < until) return null;
+            string title = ReadTriton(s) ?? ReadServer(s) ?? ReadStats(s) ?? ReadIcecast(s);
+            if (title == null) { if (knowsNothing.Count > 3000) knowsNothing.Clear(); knowsNothing[s.Url] = DateTime.UtcNow.AddMinutes(10); }
+            return title;
+        }
+
+        // StreamTheWorld (Triton) keeps a list of what each of its stations plays.
+        static string ReadTriton(Station s)
+        {
+            if (s.Url.IndexOf("streamtheworld.com", StringComparison.OrdinalIgnoreCase) < 0) return null;
+            var mount = Regex.Matches(s.Url.Split('?')[0], @"[A-Z][A-Z0-9_]{2,}").Cast<Match>().Select(m => m.Value).LastOrDefault();
+            if (mount == null) return null;
+            foreach (var name in new[] { mount, Regex.Replace(mount, "(AAC)?(_SC)?$", ""), Regex.Replace(mount, "_SC$", "") }.Distinct())
+                try
+                {
+                    string xml = Encoding.UTF8.GetString(Fetch("https://np.tritondigital.com/public/nowplaying?mountName=" + Uri.EscapeDataString(name) + "&numberToFetch=1&eventType=track", 100000, 5000));
+                    Func<string, string> part = key => { var m = Regex.Match(xml, "name=\"" + key + "\"><!\\[CDATA\\[(.*?)\\]\\]>", RegexOptions.Singleline); return m.Success ? WebUtility.HtmlDecode(m.Groups[1].Value).Trim() : ""; };
+                    string title = part("cue_title"), artist = part("track_artist_name");
+                    if (title.Length > 0) return Clean(artist.Length > 0 ? artist + " - " + title : title);
+                }
+                catch (Exception) { }
+            return null;
+        }
+
+        // SHOUTcast 2 tells it as JSON.
+        static string ReadStats(Station s)
+        {
+            Uri u;
+            if (!Uri.TryCreate(s.Url, UriKind.Absolute, out u)) return null;
+            try
+            {
+                var j = Json(Letters(Fetch(u.GetLeftPart(UriPartial.Authority) + "/stats?sid=1&json=1", 100000, 4000), s.Code));
+                object v;
+                string title = j != null && j.TryGetValue("songtitle", out v) && v != null ? Convert.ToString(v).Trim() : "";
+                return title.Length == 0 ? null : Clean(title);
+            }
+            catch (Exception) { return null; }
+        }
+
+        // Icecast tells all its streams on one page; ours is the one with our path.
+        static string ReadIcecast(Station s)
+        {
+            Uri u;
+            if (!Uri.TryCreate(s.Url, UriKind.Absolute, out u)) return null;
+            try
+            {
+                var j = Json(Letters(Fetch(u.GetLeftPart(UriPartial.Authority) + "/status-json.xsl", 400000, 4000), s.Code));
+                var stats = Part(j, "icestats");
+                object source;
+                if (stats == null || !stats.TryGetValue("source", out source)) return null;
+                var all = source is System.Collections.ArrayList ? ((System.Collections.ArrayList)source).OfType<Dictionary<string, object>>().ToList() : new List<Dictionary<string, object>> { source as Dictionary<string, object> };
+                all.RemoveAll(x => x == null);
+                var mine = all.FirstOrDefault(x => Text(x, "listenurl").EndsWith(u.AbsolutePath, StringComparison.OrdinalIgnoreCase)) ?? (all.Count == 1 ? all[0] : null);
+                if (mine == null) return null;
+                string title = Text(mine, "title"), artist = Text(mine, "artist");
+                if (title.Length == 0) return null;
+                return Clean(artist.Length > 0 && title.IndexOf(" - ", StringComparison.Ordinal) < 0 ? artist + " - " + title : title);
+            }
+            catch (Exception) { return null; }
         }
 
         static string ReadServer(Station s)

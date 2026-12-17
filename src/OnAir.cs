@@ -121,7 +121,8 @@ namespace RetroDeck
             string silent = null;               // this station never tells
             string latest = "", latestCover = null;
             Feed before = null;
-            DateTime pollAt = DateTime.MinValue;
+            DateTime pollAt = DateTime.MinValue, askAt = DateTime.MinValue;
+            string elsewhere = null;
             while (running)
             {
                 var fed = feed;
@@ -130,7 +131,7 @@ namespace RetroDeck
                 var s = Station;
                 fed = feed;
                 if (!running || !(playing || held) || s == null) continue;
-                if (fed != before) { before = fed; lock (log) log.Clear(); latest = ""; latestCover = null; pollAt = DateTime.MinValue; }
+                if (fed != before) { before = fed; lock (log) log.Clear(); latest = ""; latestCover = null; pollAt = DateTime.MinValue; askAt = DateTime.MinValue; elsewhere = null; }
                 string title = null, cover = null;
                 bool apart = KralNumber(s.Url) > 0;         // this one tells its songs somewhere else
                 if (fed != null && !fed.Unfit && fed.End <= 0 && !apart && (DateTime.UtcNow - opened).TotalSeconds < 10) continue;      // we will know in a moment
@@ -138,6 +139,18 @@ namespace RetroDeck
                 {
                     double from;
                     title = TitleOf(fed.NoteAt(fed.Here, 0, out from), s);
+                    // the stream has notes but leaves the song out: perhaps somebody else knows it
+                    if (string.IsNullOrEmpty(title) && (DateTime.UtcNow - opened).TotalSeconds > 8)
+                    {
+                        if (DateTime.UtcNow >= askAt)
+                        {
+                            askAt = DateTime.UtcNow.AddSeconds(20);
+                            try { elsewhere = ReadElsewhere(s); } catch (Exception) { elsewhere = null; }
+                            if (elsewhere != null && IsName(elsewhere, s.Name)) elsewhere = null;
+                        }
+                        if (elsewhere != null) title = elsewhere;
+                    }
+                    else if (!string.IsNullOrEmpty(title)) elsewhere = null;
                 }
                 else if (s.Url == silent) { }
                 else if (DateTime.UtcNow < pollAt) title = latest;
