@@ -32,6 +32,7 @@ namespace RetroDeck
         volatile byte[] screen, window;
         int screenNo, windowNo;
         long windowWatched;
+        public volatile bool Dev;                           // the window mirror: a tool for the developer only
         public bool WindowWatched { get { return on && Within(Interlocked.Read(ref windowWatched), 2500); } }       // somebody looks at the whole window
         readonly object fresh = new object();
 
@@ -324,7 +325,7 @@ namespace RetroDeck
                 if (picture == null || no == known) return Send(to, "204 No Content", null, new byte[0], true);
                 return Send(to, "200 OK", "image/png", picture, true, "X-No: " + no + "\r\n");
             }
-            if (what == "window")                                   // the whole radio, as a picture that can be touched
+            if (what == "window" && Dev)                            // the whole radio, as a picture that can be touched
             {
                 Interlocked.Exchange(ref windowWatched, Math.Max(1, Ticks));
                 Interlocked.Exchange(ref seen, Math.Max(1, Ticks));

@@ -145,10 +145,13 @@ namespace RetroDeck
             if (!there) return;
             if (t - phoneTold > 0.2) { phoneTold = t; remote.State = PhoneState(); }
             if (remote.Watched && t - phoneDrawn > 0.08) { phoneDrawn = t; PhotoForPhone(); }
-            if (remote.WindowWatched && t - windowDrawn > 0.12) { windowDrawn = t; WindowForPhone(); }
+            remote.Dev = DevMirror;
+            if (DevMirror && remote.WindowWatched && t - windowDrawn > 0.12) { windowDrawn = t; WindowForPhone(); }
         }
 
         // ---------- the window mirror: the whole radio on the phone, and touches on it as clicks ----------
+        // Only where a file dev.txt lies beside the program: for testing from the sofa, not for everybody.
+        static readonly bool DevMirror = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dev.txt"));
         double windowDrawn;
         System.Windows.UIElement windowTarget;
         KeyCap windowKey;
@@ -281,6 +284,7 @@ namespace RetroDeck
             var t = Source_;
             var s = new Dictionary<string, object>();
             s["de"] = settings.German;
+            if (DevMirror) s["dev"] = 1;
             s["source"] = radio.On ? "radio" : music.On ? "music" : "player";
             s["name"] = radio.On ? (radio.Station == null ? "" : radio.Station.Name) : t == null ? "" : t.Source;
             s["title"] = t == null ? "" : t.Title;
@@ -375,8 +379,8 @@ namespace RetroDeck
                     if (number && n >= 0 && n < radio.Buttons.Length) { if (what == "store") StoreButton((int)n); else TuneButton((int)n); }
                     break;
                 case "eagle": settings.Scene = Scene.Films; settings.View = View.Movie; oel.Switch(); break;
-                case "wdown": case "wmove": case "wup": WindowTouch(what, with); break;
-                case "wkey": WindowKey(with); break;
+                case "wdown": case "wmove": case "wup": if (DevMirror) WindowTouch(what, with); break;
+                case "wkey": if (DevMirror) WindowKey(with); break;
             }
         }
     }
