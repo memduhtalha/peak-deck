@@ -17,6 +17,7 @@ namespace RetroDeck
         readonly ScaleTransform grow = new ScaleTransform(1, 1);
         double depth, light, ripple = 1, flashLeft;
         public bool Pressed, Hover;
+        public bool Remote;             // held from the phone: no mouse button is down
         public double Rest;             // light when nobody touches the key
         public Action<double> Held;     // called every frame while the mouse holds the key, with the seconds so far
         public double PressedAt, UpFor;

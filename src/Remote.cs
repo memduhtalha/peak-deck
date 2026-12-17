@@ -29,8 +29,10 @@ namespace RetroDeck
         public volatile byte[] Cover;
         public volatile string Problem;                     // why nobody can come in
         public Func<string, string, string> Lists;          // "r" or "m" and the words to look for
-        volatile byte[] screen;
-        int screenNo;
+        volatile byte[] screen, window;
+        int screenNo, windowNo;
+        long windowWatched;
+        public bool WindowWatched { get { return on && Within(Interlocked.Read(ref windowWatched), 2500); } }       // somebody looks at the whole window
         readonly object fresh = new object();
 
         public volatile bool Secure;                        // https: set before Start
@@ -322,6 +324,21 @@ namespace RetroDeck
                 if (picture == null || no == known) return Send(to, "204 No Content", null, new byte[0], true);
                 return Send(to, "200 OK", "image/png", picture, true, "X-No: " + no + "\r\n");
             }
+            if (what == "window")                                   // the whole radio, as a picture that can be touched
+            {
+                Interlocked.Exchange(ref windowWatched, Math.Max(1, Ticks));
+                Interlocked.Exchange(ref seen, Math.Max(1, Ticks));
+                int known; int.TryParse(query, NumberStyles.None, CultureInfo.InvariantCulture, out known);
+                byte[] picture; int no;
+                lock (fresh)
+                {
+                    if (windowNo == known || window == null) Monitor.Wait(fresh, 1200);
+                    picture = window; no = windowNo;
+                }
+                Interlocked.Exchange(ref windowWatched, Math.Max(1, Ticks));
+                if (picture == null || no == known) return Send(to, "204 No Content", null, new byte[0], true);
+                return Send(to, "200 OK", "image/jpeg", picture, true, "X-No: " + no + "\r\n");
+            }
             if (what == "list")
             {
                 string kind = query.Length > 0 ? query.Substring(0, 1) : "r", words = query.Length > 1 ? Uri.UnescapeDataString(query.Substring(1)) : "";
@@ -335,6 +352,8 @@ namespace RetroDeck
             Send(to, "404 Not Found", "text/plain", new byte[0], false);
             return false;
         }
+
+        public void ShowWindow(byte[] jpg) { lock (fresh) { window = jpg; windowNo = windowNo % 1000000 + 1; Monitor.PulseAll(fresh); } }
 
         public void Show(byte[] png) { lock (fresh) { screen = png; screenNo = screenNo % 1000000 + 1; Monitor.PulseAll(fresh); } }
 

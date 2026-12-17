@@ -416,6 +416,7 @@ namespace RetroDeck
             var face = Put(new Rectangle { Width = (w + more) * 2, Height = (h + more) * 2, RadiusX = h + more, RadiusY = h + more, Fill = Brushes.Transparent, Cursor = Cursors.Hand }, cx - w - more, cy - h - more);
             Tip(face, tip);
             var key = new KeyCap(down, shine, wave, lit ? 0.85 : 0);
+            faceKeys[face] = key;
             key.HoldRing(Put(new Rectangle { Width = w * 2 + 2, Height = h * 2 + 2, RadiusX = h + 1, RadiusY = h + 1, Stroke = light, StrokeThickness = line * 1.5, IsHitTestVisible = false, Opacity = 0 }, cx - w - 1, cy - h - 1), tip.Contains("Hold") ? 0.5 : 9999);
             keys.Add(key);
             face.MouseEnter += (s, e) => { key.Hover = true; if (demo) key.Jump(); };
@@ -426,6 +427,11 @@ namespace RetroDeck
         }
 
         readonly List<KeyCap> keys = new List<KeyCap>();
+        readonly Dictionary<UIElement, KeyCap> faceKeys = new Dictionary<UIElement, KeyCap>();
+        Ellipse knobHand;
+        Point? remoteSpot;              // a touch from the phone: where it is, in place of the mouse
+
+        Point At(MouseEventArgs e, UIElement to) { return remoteSpot.HasValue ? Stage.TranslatePoint(remoteSpot.Value, to) : e.GetPosition(to); }
         readonly List<Tuple<FrameworkElement, string>> tips = new List<Tuple<FrameworkElement, string>>();
 
         // No hints at the mouse. What a key does when held is told once on the display, the first time it is pressed.
@@ -486,7 +492,7 @@ namespace RetroDeck
             {
                 // released outside the window: no event comes, so look at the button itself. Wait a
                 // moment, or a quick click would be dropped before its event arrives.
-                if (!key.Pressed || ButtonDown()) key.UpFor = 0;
+                if (!key.Pressed || ButtonDown() || key.Remote) key.UpFor = 0;
                 else if ((key.UpFor += dt) > 0.25) key.Pressed = false;
                 if (key.Pressed && key.Held != null) key.Held(t - key.PressedAt);
                 key.Step(dt);
@@ -677,10 +683,10 @@ namespace RetroDeck
             // in the list: one click plays the entry
             screen.MouseLeftButtonDown += (s, e) => {
                 if (ringing) { e.Handled = true; Snooze(); return; }
-                if (TakeBar(e.GetPosition(screen))) { e.Handled = true; return; }
-                if (menuOpen) { e.Handled = true; var spot = e.GetPosition(screen); MenuMouse(spot.X / Dot, spot.Y / Dot, true); return; }
+                if (TakeBar(At(e, screen))) { e.Handled = true; return; }
+                if (menuOpen) { e.Handled = true; var spot = At(e, screen); MenuMouse(spot.X / Dot, spot.Y / Dot, true); return; }
                 // a click on the progress bar jumps to that spot in the song
-                var pos = e.GetPosition(screen);
+                var pos = At(e, screen);
                 var playing = Source_;
                 if (settings.View == View.Info && playing != null && playing.Length > 0 && pos.Y / Dot >= 53 && oel.BarTo > oel.BarFrom)
                 {
@@ -704,15 +710,15 @@ namespace RetroDeck
                 if (InEq()) { e.Handled = true; screen.CaptureMouse(); EqMouse(pos.X / Dot, pos.Y / Dot, true); return; }
                 if (!InList()) return;
                 e.Handled = true;
-                int row = ((int)(e.GetPosition(screen).Y / Dot) - Oel.ListTop) / Oel.ListRow;
+                int row = ((int)(At(e, screen).Y / Dot) - Oel.ListTop) / Oel.ListRow;
                 if (row < 0 || row > 3 || firstRow + row >= ActiveList().Entries.Count) return;
                 Select(firstRow + row - selected);
                 if (InLib()) PlayLib(Keyboard.Modifiers == ModifierKeys.Shift); else PlaySelected();
             };
             screen.PreviewMouseLeftButtonDown += (s, e) => { if (woken) e.Handled = true; };        // what lies under the film was not meant
-            screen.MouseMove += (s, e) => ScreenMove(e.GetPosition(screen));
+            screen.MouseMove += (s, e) => ScreenMove(At(e, screen));
             screen.MouseLeftButtonUp += (s, e) => { eqDrag = barDrag = false; screen.ReleaseMouseCapture(); if (InTrip()) TripLetGo(); else tripDrag = false; };
-            screen.MouseWheel += (s, e) => ScreenWheel(e.GetPosition(screen), e);
+            screen.MouseWheel += (s, e) => ScreenWheel(At(e, screen), e);
             screen.MouseRightButtonUp += (s, e) => { if (CanBack) { e.Handled = true; Clicks.Down(); GoBack(); } };
             // the glow lies on top so it bleeds into the gaps like a real panel
             Put(glow, 306, 79.5);
@@ -878,7 +884,7 @@ namespace RetroDeck
             var wave = Put(new Rectangle { Width = 150, Height = 150, RadiusX = 75, RadiusY = 75, Stroke = light, StrokeThickness = 3, IsHitTestVisible = false }, cx - 75, cy - 75);
             knobKey = new KeyCap(shade, edge, wave, 0);
             keys.Add(knobKey);
-            var hand = Circle(cx, cy, 96, Brushes.Transparent);
+            var hand = knobHand = Circle(cx, cy, 96, Brushes.Transparent);
             Tip(hand, "Drag or mouse wheel = volume, press = mute (M)|Ziehen oder Mausrad = Lautstärke, Drücken = stumm (M)");
 
             // drag up/down to change the volume; the mouse wheel works everywhere

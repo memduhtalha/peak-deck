@@ -145,6 +145,117 @@ namespace RetroDeck
             if (!there) return;
             if (t - phoneTold > 0.2) { phoneTold = t; remote.State = PhoneState(); }
             if (remote.Watched && t - phoneDrawn > 0.08) { phoneDrawn = t; PhotoForPhone(); }
+            if (remote.WindowWatched && t - windowDrawn > 0.12) { windowDrawn = t; WindowForPhone(); }
+        }
+
+        // ---------- the window mirror: the whole radio on the phone, and touches on it as clicks ----------
+        double windowDrawn;
+        System.Windows.UIElement windowTarget;
+        KeyCap windowKey;
+        bool windowKnob, windowKnobMoved;
+        double windowKnobFrom;
+
+        void WindowForPhone()
+        {
+            var root = Content as System.Windows.FrameworkElement;
+            if (root == null || root.ActualWidth < 10 || root.ActualHeight < 10) return;
+            double k = Math.Min(1, 1400 / root.ActualWidth);
+            var shot = new RenderTargetBitmap((int)(root.ActualWidth * k), (int)(root.ActualHeight * k), 96 * k, 96 * k, PixelFormats.Pbgra32);
+            shot.Render(root);
+            shot.Freeze();
+            ThreadPool.QueueUserWorkItem(_ => {
+                try
+                {
+                    var flat = new FormatConvertedBitmap(shot, PixelFormats.Bgr24, null, 0);       // the corners outside the housing turn black
+                    var jpg = new JpegBitmapEncoder { QualityLevel = 80 };
+                    jpg.Frames.Add(BitmapFrame.Create(flat));
+                    using (var m = new MemoryStream()) { jpg.Save(m); remote.ShowWindow(m.ToArray()); }
+                }
+                catch (Exception) { }
+            });
+        }
+
+        // "0.4512 0.3301": where on the picture, as parts of its width and height
+        bool WindowSpot(string with, out System.Windows.Point spot)
+        {
+            spot = new System.Windows.Point();
+            var p = with.Split(' ');
+            double fx, fy;
+            var root = Content as System.Windows.FrameworkElement;
+            if (p.Length != 2 || root == null || !double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out fx) || !double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out fy)) return false;
+            fx = Math.Max(0, Math.Min(1, fx)); fy = Math.Max(0, Math.Min(1, fy));
+            spot = root.TranslatePoint(new System.Windows.Point(fx * root.ActualWidth, fy * root.ActualHeight), Stage);
+            return true;
+        }
+
+        void WindowTouch(string what, string with)
+        {
+            System.Windows.Point p;
+            if (!WindowSpot(with, out p)) return;
+            if (what == "wdown")
+            {
+                var hit = Stage.InputHitTest(p) as System.Windows.DependencyObject;
+                if (hit == knobHand) { windowKnob = true; windowKnobMoved = false; windowKnobFrom = p.Y; knobKey.Pressed = true; Clicks.Down(); return; }
+                windowTarget = RaiseMouse(hit, System.Windows.UIElement.MouseLeftButtonDownEvent, p);
+                KeyCap key;
+                if (windowTarget != null && faceKeys.TryGetValue(windowTarget, out key)) { windowKey = key; key.Remote = true; }
+                return;
+            }
+            if (what == "wmove")
+            {
+                if (windowKnob)
+                {
+                    if (Math.Abs(windowKnobFrom - p.Y) < (windowKnobMoved ? 2 : 4)) return;
+                    windowKnobMoved = true; knobKey.Pressed = false;
+                    Turn((float)((windowKnobFrom - p.Y) / 160));
+                    windowKnobFrom = p.Y;
+                    return;
+                }
+                remoteSpot = p;
+                try { ScreenMove(Stage.TranslatePoint(p, screenPicture)); } finally { remoteSpot = null; }
+                return;
+            }
+            if (windowKnob)
+            {
+                windowKnob = knobKey.Pressed = false;
+                if (!windowKnobMoved) { knobKey.Ripple(); Clicks.Up(); ToggleMute(); }
+                return;
+            }
+            if (windowTarget != null) RaiseMouse(windowTarget, System.Windows.UIElement.MouseLeftButtonUpEvent, p);
+            if (windowKey != null) { windowKey.Remote = false; windowKey = null; }
+            windowTarget = null;
+        }
+
+        // The click goes to the element under the finger and up through its parents, as a real one would.
+        System.Windows.UIElement RaiseMouse(System.Windows.DependencyObject from, System.Windows.RoutedEvent kind, System.Windows.Point p)
+        {
+            remoteSpot = p;
+            try
+            {
+                for (var d = from; d != null; d = VisualTreeHelper.GetParent(d))
+                {
+                    var u = d as System.Windows.UIElement;
+                    if (u != null)
+                    {
+                        var args = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = kind };
+                        try { u.RaiseEvent(args); } catch (InvalidOperationException) { }
+                        if (args.Handled) return u;
+                    }
+                    if (d == Stage) break;
+                }
+                return from as System.Windows.UIElement;
+            }
+            finally { remoteSpot = null; }
+        }
+
+        void WindowKey(string name)
+        {
+            Key key;
+            if (!new[] { "Up", "Down", "Left", "Right", "Enter", "Escape", "Back", "Tab", "Space" }.Contains(name) || !Enum.TryParse(name, out key)) return;
+            var source = System.Windows.PresentationSource.FromVisual(this);
+            if (source == null) return;
+            var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key) { RoutedEvent = Keyboard.KeyDownEvent };
+            OnKey(this, args);
         }
 
         // The picture on the display, one colour for every dot.
@@ -264,6 +375,8 @@ namespace RetroDeck
                     if (number && n >= 0 && n < radio.Buttons.Length) { if (what == "store") StoreButton((int)n); else TuneButton((int)n); }
                     break;
                 case "eagle": settings.Scene = Scene.Films; settings.View = View.Movie; oel.Switch(); break;
+                case "wdown": case "wmove": case "wup": WindowTouch(what, with); break;
+                case "wkey": WindowKey(with); break;
             }
         }
     }
