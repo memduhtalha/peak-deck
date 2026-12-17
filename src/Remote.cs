@@ -38,6 +38,26 @@ namespace RetroDeck
         long seen, watched;
         volatile string last = "";
         readonly HashSet<TcpClient> open = new HashSet<TcpClient>();
+        readonly Dictionary<string, long[]> strikes = new Dictionary<string, long[]>();      // who guessed wrong: how often, since when, shut out until
+        const int MostGuesses = 10;
+
+        // Whoever guesses wrong ten times in a minute is ignored for five minutes. A right code always gets in.
+        bool Blocked(string who) { lock (strikes) { long[] s; return strikes.TryGetValue(who, out s) && s[2] > DateTime.UtcNow.Ticks; } }
+
+        void Strike(string who)
+        {
+            lock (strikes)
+            {
+                long now = DateTime.UtcNow.Ticks;
+                long[] s;
+                if (!strikes.TryGetValue(who, out s) || now - s[1] > TimeSpan.TicksPerMinute)
+                {
+                    if (strikes.Count > 500) strikes.Clear();
+                    strikes[who] = s = new long[] { 0, now, 0 };
+                }
+                if (++s[0] >= MostGuesses) s[2] = now + 5 * TimeSpan.TicksPerMinute;
+            }
+        }
 
         static long Ticks { get { return Environment.TickCount & 0x7FFFFFFF; } }
         static bool Within(long when, int ms) { return when != 0 && Math.Abs(Ticks - when) < ms; }
@@ -63,6 +83,7 @@ namespace RetroDeck
         {
             Stop();
             secret = code;
+            lock (strikes) strikes.Clear();
             on = true;
             new Thread(Listen) { IsBackground = true, Name = "remote" }.Start();
         }
@@ -221,7 +242,14 @@ namespace RetroDeck
             int ask = path.IndexOf('?');
             if (ask >= 0) { query = path.Substring(ask + 1); path = path.Substring(0, ask); }
             var parts = path.Split('/');
-            if (parts.Length < 2 || parts.Length > 3 || !Same(parts[1].ToUpperInvariant(), mine)) { Thread.Sleep(300); Send(to, "404 Not Found", "text/plain", new byte[0], false); return false; }
+            if (parts.Length < 2 || parts.Length > 3 || !Same(parts[1].ToUpperInvariant(), mine))
+            {
+                if (Blocked(who)) return false;         // not even an answer
+                Strike(who);
+                Thread.Sleep(300);
+                Send(to, "404 Not Found", "text/plain", new byte[0], false);
+                return false;
+            }
             string what = parts.Length == 3 ? parts[2] : "";
             if (how == "POST" && what == "do")
             {

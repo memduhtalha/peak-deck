@@ -135,7 +135,7 @@ input::placeholder{color:var(--dim)}
 
 <script>
 "use strict";
-var $=function(i){return document.getElementById(i)},all=function(q){return document.querySelectorAll(q)},home=location.pathname.replace(/\/+$/,"")+"/",de=true,s={},got=0,fails=0,tab="radio",listing=false,liked=false,drag=null,quiet={};
+var $=function(i){return document.getElementById(i)},all=function(q){return document.querySelectorAll(q)},home=location.pathname.replace(/\/+$/,"")+"/",de=true,s={},got=0,fails=0,tab="radio",listing=false,liked=false,drag=null,quiet={},gone=false;
 function T(t){var p=t.split("|");return de&&p.length>1?p[1]:p[0]}
 function say(c){return fetch(home+"do",{method:"POST",body:c}).then(poll,lost)}
 function names(){document.documentElement.lang=de?"de":"en";
@@ -153,8 +153,8 @@ var ink="#ff9646";
 var asking=false,timer,shown="";
 function poll(){if(asking)return;asking=true;clearTimeout(timer);
  var stop=new AbortController(),limit=setTimeout(function(){stop.abort()},4000);
- fetch(home+"state",{signal:stop.signal}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(n){got=performance.now();fails=0;$("lost").hidden=true;show(n)}).catch(lost).then(function(){clearTimeout(limit);asking=false;if(!document.hidden)timer=setTimeout(poll,fails?1500:500)})}
-function lost(why){if(++fails<2&&why!==404)return;$("lost").textContent=why===404?T("This code is no longer valid. Scan the new one on the display (F2).|Dieser Code gilt nicht mehr. Scanne den neuen auf dem Display (F2)."):T("PEAK does not answer. Is it running, and is the phone in the same Wi-Fi?|PEAK antwortet nicht. Läuft es, und ist das Handy im selben WLAN?");$("lost").hidden=false}
+ fetch(home+"state",{signal:stop.signal}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(n){got=performance.now();fails=0;$("lost").hidden=true;show(n)}).catch(lost).then(function(){clearTimeout(limit);asking=false;if(!document.hidden&&!gone)timer=setTimeout(poll,fails?1500:500)})}
+function lost(why){if(why===404)gone=true;if(++fails<2&&why!==404)return;$("lost").textContent=why===404?T("This code is no longer valid. Scan the new one on the display (F2).|Dieser Code gilt nicht mehr. Scanne den neuen auf dem Display (F2)."):T("PEAK does not answer. Is it running, and is the phone in the same Wi-Fi?|PEAK antwortet nicht. Läuft es, und ist das Handy im selben WLAN?");$("lost").hidden=false}
 function show(n){
  if(n.title===undefined)return;
  var first=!s.source;if(n.de!==de||first){de=n.de;s=n;names()}
@@ -258,9 +258,9 @@ function paint(img){last=img;var w=256*cell,h=64*cell,gap=Math.max(1,Math.round(
  if(performance.now()-coloured>1500){coloured=performance.now();look.drawImage(img,0,0);var d=look.getImageData(0,0,256,64).data,r=0,g=0,b=0,n=0;
   for(var i=0;i<d.length;i+=12){var hi=Math.max(d[i],d[i+1],d[i+2]),lo=Math.min(d[i],d[i+1],d[i+2]);if(hi>90&&hi-lo>50){r+=d[i]/hi;g+=d[i+1]/hi;b+=d[i+2]/hi;n++}}
   if(n>60){var m=Math.max(r,g,b),f=function(v){return Math.round(70+185*v/m)},now="rgb("+f(r)+","+f(g)+","+f(b)+")";if(now!==ink){ink=now;document.documentElement.style.setProperty("--ink",ink)}}}}
-function film(){if(document.hidden){film.on=false;return}film.on=true;
+function film(){if(document.hidden||gone){film.on=false;return}film.on=true;
  fetch(home+"screen?"+no).then(function(r){if(r.status!==200)return r.status===204?null:Promise.reject(r.status);no=+r.headers.get("X-No")||0;return r.blob()}).then(function(b){if(!b)return;return new Promise(function(ok){var i=new Image(),u=URL.createObjectURL(b);i.onload=function(){paint(i);URL.revokeObjectURL(u);ok()};i.onerror=function(){URL.revokeObjectURL(u);ok()};i.src=u})}).then(function(){setTimeout(film,30)},function(){setTimeout(film,2000)})}
-document.addEventListener("visibilitychange",function(){if(!document.hidden){poll();if(!film.on)film()}});
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&!gone){poll();if(!film.on)film()}});
 /* nothing moves, only the list scrolls */
 document.addEventListener("touchmove",function(e){if(!e.target.closest||!e.target.closest(".list"))e.preventDefault()},{passive:false});
 ["gesturestart","gesturechange","dblclick"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
