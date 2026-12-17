@@ -12,7 +12,7 @@ spielt Internetradio und deine eigene Musik und macht aus der Musik bewegte Bild
 <p align="center">
   <a href="https://github.com/memduhtalha/peak-deck/releases/latest"><img src="https://img.shields.io/github/v/release/memduhtalha/peak-deck?color=c8102e&label=Version" alt="Neueste Version"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2e3036" alt="Windows 10 | 11">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-2e3036" alt="MIT"></a>
+  <a href="#lizenz"><img src="https://img.shields.io/badge/Lizenz-MIT%20%2B%20CC%20BY--NC--ND-2e3036" alt="MIT + CC BY-NC-ND"></a>
 </p>
 
 <p align="center">
@@ -103,4 +103,4 @@ Start.bat
 
 ## Lizenz
 
-[MIT](LICENSE). Unabhängiges Fanprojekt, ohne Verbindung zu Autoradio- oder Musikfirmen. Küstenlinien von [Natural Earth](https://www.naturalearthdata.com).
+Code: [MIT](LICENSE). Gestaltung (Gehäuse, Logo, Bilder): [CC BY-NC-ND 4.0](LICENSE-DESIGN.md), nicht veränderbar und nicht verkäuflich. Der Name PEAK und sein Logo bleiben vorbehalten, siehe [NAME.md](NAME.md). Unabhängiges Fanprojekt, ohne Verbindung zu Autoradio- oder Musikfirmen. Küstenlinien von [Natural Earth](https://www.naturalearthdata.com).

@@ -12,7 +12,7 @@ plays internet radio and your own music, and turns the music into moving picture
 <p align="center">
   <a href="https://github.com/memduhtalha/peak-deck/releases/latest"><img src="https://img.shields.io/github/v/release/memduhtalha/peak-deck?color=c8102e&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2e3036" alt="Windows 10 | 11">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2e3036" alt="MIT"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20%2B%20CC%20BY--NC--ND-2e3036" alt="MIT + CC BY-NC-ND"></a>
 </p>
 
 <p align="center">
@@ -103,4 +103,4 @@ Start.bat
 
 ## License
 
-[MIT](LICENSE). An independent fan project, not affiliated with any car audio or music company. Coastlines by [Natural Earth](https://www.naturalearthdata.com).
+Code: [MIT](LICENSE). Design (housings, logo, pictures): [CC BY-NC-ND 4.0](LICENSE-DESIGN.md), not to be changed or sold. The name PEAK and its logo are reserved, see [NAME.md](NAME.md). An independent fan project, not affiliated with any car audio or music company. Coastlines by [Natural Earth](https://www.naturalearthdata.com).

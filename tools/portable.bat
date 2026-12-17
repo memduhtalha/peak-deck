@@ -11,6 +11,8 @@ mkdir "%T%\PEAK" || exit /b 1
 copy /y PeakDeck.exe "%T%\PEAK" >nul
 copy /y VERSION "%T%\PEAK" >nul
 copy /y LICENSE "%T%\PEAK" >nul
+copy /y LICENSE-DESIGN.md "%T%\PEAK" >nul
+copy /y NAME.md "%T%\PEAK" >nul
 copy /y tools\portable\*.txt "%T%\PEAK" >nul
 if not exist dist mkdir dist
 powershell -NoProfile -Command "Add-Type -A System.IO.Compression.FileSystem; $z = '%CD%\dist\PEAK-%V%-portable.zip'; if (Test-Path $z) { Remove-Item $z }; $a = [IO.Compression.ZipFile]::Open($z, 'Create'); Get-ChildItem '%T%\PEAK' | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($a, $_.FullName, 'PEAK/' + $_.Name) }; $a.Dispose()"
