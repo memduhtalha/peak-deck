@@ -2060,6 +2060,8 @@ namespace RetroDeck
                 for (int i = 1; i <= Oel.IntroNames.Length; i++) foreach (double at in new[] { 0.4, 0.9, 1.4, 1.9, 3.0 }) shots.Add(Tuple.Create("i" + i + "-" + at, Scene.Spectrum, View.Info, at, 0));
                 for (int i = 1; i <= Oel.OutroNames.Length; i++) foreach (double at in new[] { 0.3, 1.0, 1.6, 2.2, 2.9 }) shots.Add(Tuple.Create("o" + i + "-" + at, Scene.Spectrum, View.Info, at, 0));
             }
+            var pick = Environment.GetEnvironmentVariable("DECK_ONLY");          // just these pictures, e.g. "1-info,2-Highway"
+            if (pick != null) shots = shots.Where(x => pick.Split(',').Contains(x.Item1)).ToList();
             foreach (var shot in shots)
             {
                 SetColor(shot.Item1[0] == 'l' ? int.Parse(Environment.GetEnvironmentVariable("DECK_COLOR") ?? "1") : shot.Item5, false);
@@ -2084,7 +2086,7 @@ namespace RetroDeck
                     }
                     analyzer.Update(48000, 1.0 / 60);
                     Draw(new Frame { Track = track, Audio = analyzer, Scene = shot.Item2, View = shot.Item3,
-                        Time = t, Delta = 1f / 60, TrackAge = shot.Item1[0] == 't' ? shot.Item4 - (89 - n) / 60.0 : shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, SleepLeft = shot.Item1 == "9-night" ? 1380 : -1, AlarmOn = shot.Item1[0] == '9', Ringing = shot.Item1 == "9-ring", AlarmText = "06:45", AlarmTime = 405, AlarmAt = 0, AlarmDays = Alarm.Days[1], AlarmWith = "Demo FM", AlarmNote = Remaining(TimeSpan.FromMinutes(452)),
+                        Time = t, Delta = 1f / 60, TrackAge = shot.Item1[0] == 't' ? shot.Item4 - (89 - n) / 60.0 : Environment.GetEnvironmentVariable("DECK_AGE") != null ? double.Parse(Environment.GetEnvironmentVariable("DECK_AGE"), CultureInfo.InvariantCulture) : shot.Item3 == View.Info ? 1 : 20, Clip = clips.Current, Queue = demoQueue, SleepLeft = shot.Item1 == "9-night" ? 1380 : -1, AlarmOn = shot.Item1[0] == '9', Ringing = shot.Item1 == "9-ring", AlarmText = "06:45", AlarmTime = 405, AlarmAt = 0, AlarmDays = Alarm.Days[1], AlarmWith = "Demo FM", AlarmNote = Remaining(TimeSpan.FromMinutes(452)),
                         Eq = Equalizer.Presets[2], EqAt = 6, EqOn = true, EqName = Equalizer.Names[2], Header = shot.Item1 == "7-library" ? "RECENT|ZULETZT" : null, Search = shot.Item1 == "6-search" ? "ni" : null, SearchBlink = true, Selected = 1, Boot = shot.Item1[0] == 'i' ? animTime : (shot.Item1 == "0-hello" ? 3.0 : 10), Blink = true, Style = shot.Item1[0] == 's' || shot.Item1[0] == 'c' || shot.Item1[0] == 'r' || shot.Item1[0] == 'y' || shot.Item1[0] == 'l' ? shot.Item5 : 0,
                         Intro = shot.Item1[0] == 'i' ? shot.Item1[1] - '0' : 1, Outro = shot.Item1[0] == 'o' ? shot.Item1[1] - '0' : 1,
                         Closing = shot.Item1[0] == 'o' ? animTime : -1 });
