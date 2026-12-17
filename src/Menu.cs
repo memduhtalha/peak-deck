@@ -132,7 +132,7 @@ namespace RetroDeck
             menuPath.Clear(); menuMarks.Clear();
             menuQuery = null;
             menuWay = 1;
-            menuAt = lastCategory;
+            menuAt = CategoryHere();
             messageUntil = 0;
             FreshMenu();
             MenuPaged();
@@ -140,6 +140,17 @@ namespace RetroDeck
         }
 
         int lastCategory;
+
+        // The menu opens where it fits what is on the display; otherwise where it was left.
+        int CategoryHere()
+        {
+            if (InTrip()) return 1;                                          // radio
+            if (InEq()) return 3;                                            // sound
+            if (InAlarm() || InWeather() || settings.View == View.Clock) return 6;      // time and weather
+            if (settings.View == View.Movie) return 4;                       // animations
+            if (InPhone()) return 7;                                         // system
+            return lastCategory;
+        }
 
         void EndSearchForMenu() { searching = false; search = ""; }
 
