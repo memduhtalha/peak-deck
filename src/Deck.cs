@@ -26,7 +26,7 @@ namespace RetroDeck
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public int MiniX = int.MinValue, MiniY = int.MinValue, MiniScale = 1000;
         public bool Mini, MiniTop = true;                     // the mini mode has its own place, size and overlay
-        public bool Remote;                                    // the phone may control PEAK
+        public bool RemoteTls, Remote;                                    // the phone may control PEAK
         public string RemoteCode = "";                         // the secret part of its address
         public string Town = "";                               // latitude;longitude;name for the weather
         public bool RainAlert = true, RealSky = true, Fahrenheit;
@@ -71,6 +71,7 @@ namespace RetroDeck
                     if (p[0] == "remotecode" && RetroDeck.Remote.IsSecret(p[1])) s.RemoteCode = p[1];
                     if (!int.TryParse(p[1], out v) || v == int.MinValue) continue;
                     if (p[0] == "remote") s.Remote = v != 0;
+                    if (p[0] == "remotetls") s.RemoteTls = v != 0;
                     if (p[0] == "color") s.Color = v;
                     if (p[0] == "size" && s.Scale == 0) s.Scale = v == 0 ? 750 : v == 2 ? 1250 : v == 3 ? 1500 : 1000;      // up to 1.0.0
                     if (p[0] == "scale") s.Scale = v;
@@ -162,7 +163,7 @@ namespace RetroDeck
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "clicklevel=" + ClickLevel, "tunestyle=" + TuneStyle, "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "farewell=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "farewell=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
         }
     }
@@ -952,7 +953,7 @@ namespace RetroDeck
                 if (!demo) settings.Save();
             };
             if (!demo) { RememberPosition(); StartEco(); StartOutside(); }
-            if (!demo && settings.Remote && RetroDeck.Remote.IsSecret(settings.RemoteCode)) { remote.Lists = PhoneList; remote.Start(settings.RemoteCode); }
+            if (!demo && settings.Remote && RetroDeck.Remote.IsSecret(settings.RemoteCode)) { remote.Lists = PhoneList; remote.Secure = settings.RemoteTls; remote.Start(settings.RemoteCode); }
 
             if (!demo)
             {

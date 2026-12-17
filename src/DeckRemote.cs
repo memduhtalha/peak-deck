@@ -71,6 +71,7 @@ namespace RetroDeck
             {
                 if (!Remote.IsSecret(settings.RemoteCode)) settings.RemoteCode = Remote.NewSecret();
                 remote.Lists = PhoneList;
+                remote.Secure = settings.RemoteTls;
                 remote.Start(settings.RemoteCode);
             }
             else { remote.Stop(); if (InPhone()) LeaveReview(); }
@@ -106,12 +107,13 @@ namespace RetroDeck
                 p.Line = remote.Problem == null ? T("One moment ...|Einen Moment ...") : T(remote.Problem);
                 return p;
             }
-            string full = "HTTP://" + address.ToUpperInvariant();
+            string full = (settings.RemoteTls ? "HTTPS://" : "HTTP://") + address.ToUpperInvariant();
             if (phoneCodeOf != full) { phoneCodeOf = full; phoneCode = Qr.Make(full); }
             int cut = address.IndexOf('/');
             p.Code = phoneCode;
             p.Title = phoneThere ? T("Phone connected|Handy verbunden") : T("Scan with phone|Mit Handy scannen");
-            p.Line = phoneThere || clock.Elapsed.TotalSeconds % 8 < 4 ? T("Only in the same Wi-Fi|Nur im selben WLAN") : T("Windows asks? Allow it|Windows fragt? Zulassen");
+            double turn = clock.Elapsed.TotalSeconds % (settings.RemoteTls ? 12 : 8);
+            p.Line = phoneThere || turn < 4 ? T("Only in the same Wi-Fi|Nur im selben WLAN") : turn < 8 ? T("Windows asks? Allow it|Windows fragt? Zulassen") : T("Phone warns? Open anyway|Warnung? Trotzdem öffnen");
             p.Where = address.Substring(0, cut + 1);
             p.Keys = new[] { address.Substring(cut + 1) };
             p.Hint = T("ENTER = DONE   DEL = OFF|ENTER = FERTIG   ENTF = AUS");

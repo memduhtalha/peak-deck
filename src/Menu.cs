@@ -473,6 +473,7 @@ namespace RetroDeck
             var phone = Item("Phone as remote control|Handy als Fernbedienung", false, null);
             phone.Items.Add(Item("Connect a phone (F2)|Handy verbinden (F2)", InPhone(), TogglePhone));
             phone.Items.Add(Flip("Allow phones|Handys erlauben", settings.Remote, () => SetRemote(!settings.Remote)));
+            phone.Items.Add(Flip("Encrypted connection (the phone warns once)|Verschlüsselte Verbindung (das Handy warnt einmal)", settings.RemoteTls, () => { settings.RemoteTls = !settings.RemoteTls; if (settings.Remote) { SetRemote(true); if (!InPhone()) TogglePhone(); } else if (!demo) settings.Save(); }));
             phone.Items.Add(Item("New code, lock out all phones|Neuer Code, alle Handys trennen", false, () => { NewPhoneCode(); if (!InPhone()) TogglePhone(); }));
             menu.Items.Add(phone);
             var language = Item("Language / Sprache", false, null);

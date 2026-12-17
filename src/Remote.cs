@@ -8,8 +8,11 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 
@@ -30,6 +33,8 @@ namespace RetroDeck
         int screenNo;
         readonly object fresh = new object();
 
+        public volatile bool Secure;                        // https: set before Start
+        volatile bool tls;
         volatile bool on;
         volatile string secret = "";
         volatile IPEndPoint at;
@@ -66,6 +71,7 @@ namespace RetroDeck
         public bool Connected { get { return on && Within(Interlocked.Read(ref seen), 5000); } }
         public bool Watched { get { return on && Within(Interlocked.Read(ref watched), 2500); } }       // somebody looks at the picture
         public string Guest { get { return last; } }
+        public string Scheme { get { return tls ? "https" : "http"; } }
         public string Address { get { var a = at; return a == null ? null : a + "/" + secret; } }
 
         // 16 letters = 80 bits; no letters that look alike
@@ -83,6 +89,7 @@ namespace RetroDeck
         {
             Stop();
             secret = code;
+            tls = Secure;
             lock (strikes) strikes.Clear();
             on = true;
             new Thread(Listen) { IsBackground = true, Name = "remote" }.Start();
@@ -119,9 +126,41 @@ namespace RetroDeck
                 .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && Private(a));
         }
 
+        // One certificate of its own for this installation: it makes the connection private, not known to the phone.
+        static X509Certificate2 Certificate()
+        {
+            string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "remote-cert.pfx");
+            try { if (File.Exists(file)) return new X509Certificate2(File.ReadAllBytes(file), "", X509KeyStorageFlags.Exportable); }
+            catch (CryptographicException) { }          // damaged: make a new one
+            byte[] pfx;
+            using (var key = new RSACryptoServiceProvider(2048))
+            {
+                var request = new CertificateRequest("CN=PEAK", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+                request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
+                request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") }, false));
+                using (var made = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(5))) pfx = made.Export(X509ContentType.Pfx, "");
+            }
+            try { File.WriteAllBytes(file, pfx); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return new X509Certificate2(pfx, "", X509KeyStorageFlags.Exportable);
+        }
+
+        Stream Wrap(Stream raw, X509Certificate2 cert)
+        {
+            if (cert == null) return raw;
+            var ssl = new SslStream(raw, false);
+            ssl.AuthenticateAsServer(cert, false, SslProtocols.Tls12, false);
+            return ssl;
+        }
+
         void Listen()
         {
             string mine = secret;
+            X509Certificate2 cert = null;
+            if (tls)
+            {
+                try { cert = Certificate(); }
+                catch (Exception) { Problem = "No certificate|Kein Zertifikat"; return; }
+            }
             TcpListener door = null;
             IPAddress here = null;
             long looked = -100000;
@@ -156,7 +195,7 @@ namespace RetroDeck
                     if (Volatile.Read(ref guests) >= MostGuests || !Private(((IPEndPoint)guest.Client.RemoteEndPoint).Address)) { guest.Close(); continue; }
                     Interlocked.Increment(ref guests);
                     lock (open) open.Add(guest);
-                    new Thread(() => Serve(guest, mine)) { IsBackground = true, Name = "remote guest" }.Start();
+                    new Thread(() => Serve(guest, mine, cert)) { IsBackground = true, Name = "remote guest" }.Start();
                 }
             }
             catch (SocketException) { }                 // the door was closed
@@ -165,14 +204,16 @@ namespace RetroDeck
             finally { if (door != null) door.Stop(); }
         }
 
-        void Serve(TcpClient guest, string mine)
+        void Serve(TcpClient guest, string mine, X509Certificate2 cert)
         {
             try
             {
                 guest.NoDelay = true;
                 guest.SendTimeout = 5000;
                 string who = ((IPEndPoint)guest.Client.RemoteEndPoint).Address.ToString();
-                using (var stream = guest.GetStream())
+                guest.ReceiveTimeout = 5000;
+                using (var raw = guest.GetStream())
+                using (var stream = Wrap(raw, cert))
                 {
                     var buffer = new byte[12000];
                     int have = 0;
@@ -211,7 +252,9 @@ namespace RetroDeck
                 }
             }
             catch (IOException) { }                     // gone
+            catch (AuthenticationException) { }         // a browser that does not trust the certificate yet
             catch (SocketException) { }
+            catch (System.ComponentModel.Win32Exception) { }          // the secure channel refused
             catch (ObjectDisposedException) { }
             catch (InvalidOperationException) { }
             finally
