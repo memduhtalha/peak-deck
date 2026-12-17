@@ -1,4 +1,4 @@
-// Three landscapes with depth: something far, something in the middle and something near, light from one
+﻿// Three landscapes with depth: something far, something in the middle and something near, light from one
 // side, and a few large things instead of many small ones. The music moves the dunes, glows inside the
 // storm cloud and lights the windows of the castle.
 using System;
@@ -138,76 +138,92 @@ namespace RetroDeck
             }
         }
 
-        // ---------- thunderstorm: a cloud that glows from inside, rain, a lonely farm ----------
+        // ---------- thunderstorm: a dark anvil cloud against the last light, rain columns, a lonely farm ----------
         void Storm(Analyzer a, double t, float dt)
         {
-            const int ground = 50;
+            const int horizon = 47;
             double strike = Math.Max(0, 1 - (t - landFlash) / 0.6), inner = Kick;
-            int innerAt = 30 + Hash(Count * 53) % 196;
-            Func<int, double> baseOf = x => 22 + Rough(x * 0.024 + t * 0.03, 41) * 9 + Math.Max(0, Math.Sin(x * 0.33 + t * 0.4)) * 2;
-            // the air below the cloud
-            for (int y = 0; y < ground; y++)
-                for (int x = 0; x < W; x++) { ink = Glow; Set(x, y, (float)((0.02 + 0.05 * y / ground + strike * 0.22) * Checker(x, y, 0.5))); }
-            // the cloud: slow swirls, darker at its belly, the music glowing inside it, lightning flickering within on the beat
-            for (int x = 0; x < W; x++)
-            {
-                int bottom = (int)baseOf(x);
-                double voice = Math.Pow(Voice(a, x, 128), 1.4), dx = x - innerAt, flicker = inner * Math.Exp(-dx * dx / 700.0);
-                for (int y = 0; y <= bottom; y++)
+            int innerAt = 50 + Hash(Count * 53) % 160;
+            // the sky: dark above, a glowing strip low down where the storm has not arrived yet
+            for (int y = 0; y < horizon + 2; y++)
+                for (int x = 0; x < W; x++)
                 {
-                    double g = 0.6 * GrainAt(x / 2 + (int)(t * 2), y) + 0.4 * GrainAt(x + (int)(t * 4), y * 2), g2 = GrainAt(x * 2 - (int)(t * 7), y + 13), up = (bottom - y) / (double)Math.Max(1, bottom);
-                    double billow = Math.Max(0, Math.Sin(x * 0.09 + y * 0.35 + g * 3)) * 0.08;
-                    double v = 0.08 + 0.26 * g * g + 0.10 * up + billow + voice * 0.34 * (1 - up * 0.5) * g + flicker * 0.7 * g2 + strike * 0.45 * g;
-                    if (bottom - y < 3) v *= 0.55 + 0.15 * (bottom - y);           // the belly is darkest
-                    ink = v > 0.42 ? Silver : Glow; Set(x, y, (float)(Math.Min(0.95, v) * Checker(x, y, 0.7)));
+                    double low = Math.Pow(y / (double)horizon, 5), warm = Math.Max(0, 1 - Math.Abs(x - 175) / 90.0) * low;
+                    ink = Glow; Set(x, y, (float)((0.02 + 0.42 * low + 0.14 * warm + strike * 0.2) * Checker(x, y, 0.85)));
                 }
-                ink = Silver; Set(x, bottom + 1, (float)(0.06 + 0.2 * voice + strike * 0.4));
-            }
-            // the cloud's belly: round billows hanging down, lit from above, swelling with their part of the sound
-            for (int i = 0; i < 16; i++)
+            // the towers of the cloud grow with the music; on top they spread into an anvil
+            double ease = 1 - Math.Exp(-dt * 6);
+            Func<int, double> bell = x => Math.Exp(-Math.Pow((x - 128) / 75.0, 2));
+            for (int x = 0; x < W; x++) Follow(land[0], x, Voice(a, x, 128) * 14, ease);
+            Func<int, int> topOf = x => (int)Math.Round(31 - (5 + 20 * bell(x) + land[0][x] * bell(x)) - Rough(x * 0.08 + t * 0.03, 23) * 4);
+            Func<int, int> bottomOf = x => (int)Math.Round(31 + Rough(x * 0.05 + t * 0.04, 41) * 4 + Math.Max(0, Math.Sin(x * 0.3 + t * 0.3)) * 1.5);
+            Func<int, double> anvil = x => 3 + 5 * Math.Exp(-Math.Pow((x - 135) / 85.0, 2)) - (Math.Abs(x - 135) > 105 ? 99 : 0);
+            for (int x = 8; x < W - 6; x++)
             {
-                double px = Fraction(i / 16.0 + t * 0.004) * (W + 40) - 20, voice = Voice(a, Math.Max(0, Math.Min(W - 1, (int)px)), 128);
-                double r = 6 + Hash(i * 31) % 5 + voice * 5, py = baseOf(Math.Max(0, Math.Min(W - 1, (int)px))) - r * 0.35;
-                Puff(px, py, r, 0.55 + 0.35 * voice + strike * 0.5 + inner * Math.Exp(-(px - innerAt) * (px - innerAt) / 700.0) * 0.6, 0);
+                int top = topOf(x), bottom = bottomOf(x);
+                double ends = Math.Min(1, Math.Min(x - 8, W - 6 - x) / 22.0), dx = x - innerAt, flicker = inner * Math.Exp(-dx * dx / 600.0);
+                if (ends < 1) bottom = (int)(bottom - (1 - ends) * 12);
+                for (int y = 2; y <= bottom; y++)
+                {
+                    bool tower = y >= top, roof = y <= anvil(x);
+                    if (!tower && !roof) continue;
+                    double edge = tower ? y - top : anvil(x) - y, g = GrainAt(x + (int)(t * 3), y * 2), g2 = GrainAt(x * 2 - (int)(t * 6), y + 11);
+                    bool rim = tower && !roof && edge < 1.5 && bell(x) > 0.35;          // only the high tops catch the last light
+                    double v = 0.03 + 0.06 * g + (rim ? 0.20 * bell(x) : 0) + (roof ? 0.04 * (4 - Math.Min(4, edge)) / 4 : 0) + flicker * 0.75 * g2 + strike * 0.4 * g;
+                    if (bottom - y < 3) v *= 0.7;
+                    ink = rim || v > 0.4 ? Silver : Glow; Set(x, y, (float)(Math.Min(0.95, v) * Checker(x, y, 0.75)));
+                }
+            }
+            for (int i = 0; i < 9; i++)                                      // cauliflower domes on the towers
+            {
+                int px = 60 + i * 17 + (int)(Math.Sin(t * 0.2 + i) * 3); double r = 4 + Hash(i * 7) % 3 + land[0][px] * 0.25;
+                Puff(px, topOf(px) + r * 0.6, r, 0.2 + strike * 0.4, 0);
+            }
+            // columns of rain under the cloud, dark against the light behind
+            foreach (int c in new[] { 52, 96, 150, 196 })
+            {
+                double cx = c + Math.Sin(t * 0.15 + c) * 6;
+                for (int y = bottomOf((int)cx) + 1; y < horizon + 2; y++)
+                {
+                    double slant = (y - 30) * 0.35;
+                    for (int x = (int)(cx - 9 + slant); x <= cx + 9 + slant; x++)
+                    {
+                        if (x < 0 || x >= W) continue;
+                        double fade = 1 - Math.Abs(x - cx - slant) / 9.0, streak = ((y * 3 + x * 7 - (int)(t * 70)) % 9 + 9) % 9 < 3 ? 1 : 0.4;
+                        int at = y * W + x;
+                        draw[at] = (float)(draw[at] * (1 - 0.6 * fade * streak) + 0.05 * fade * streak);
+                    }
+                }
             }
             // a strike reaches the ground on the loudest beats
-            Func<int, int> hill = x => ground - 7 - (int)(Rough(x * 0.02 + 5, 9) * 8);
+            Func<int, int> hill = x => horizon - (int)(Rough(x * 0.025 + 5, 9) * 6);
             if (strike > 0.04)
             {
-                double bx = 30 + landFork * 196;
-                Bolt(bx, baseOf((int)bx), hill((int)bx) + 2, (int)(landFork * 1000), (float)(0.4 + 0.6 * strike));
+                double bx = 40 + landFork * 180;
+                Bolt(bx, bottomOf((int)bx), hill((int)bx) + 2, (int)(landFork * 1000), (float)(0.45 + 0.55 * strike));
                 ink = Silver; Glare(bx, hill((int)bx), 10, (float)strike);
             }
-            // rain: veils that hang from the cloud, and near drops that fall long and bright
-            for (int i = 0; i < 260; i++)
-            {
-                int x0 = Hash(i * 3 + 1) % (W + 20);
-                double veil = Ease((Rough(x0 * 0.02 - t * 0.05, 77) - 0.35) * 3);
-                if (Hash(i * 7) % 1000 / 1000.0 > veil) continue;
-                double p = Fraction(t * 1.4 + Hash(i) % 1000 / 1000.0), top = baseOf(Math.Min(W - 1, x0)), y = top + p * (ground - top);
-                ink = Glow; Dot((int)(x0 - p * 9), (int)y, 0.30f); Dot((int)(x0 - p * 9) - 1, (int)y + 1, 0.22f);
-            }
-            // the far hills, a near one with a tree bent by the wind and a farm with a warm window
+            // the land, black against the glow, its edge lit by it
             for (int x = 0; x < W; x++)
             {
                 int top = hill(x);
-                for (int y = top; y < H; y++) { ink = Glow; Set(x, y, (float)(0.06 * Checker(x, y, 0.5))); }
-                ink = Silver; Set(x, top, (float)(0.10 + strike * 0.55));
+                for (int y = top; y < H; y++) { ink = Glow; Set(x, y, (float)(0.05 * Checker(x, y, 0.5))); }
+                ink = Glow; Set(x, top, (float)(0.28 + strike * 0.5));
             }
-            Func<int, int> near = x => ground + 3 - (int)(Rough(x * 0.03 + 1, 19) * 7);
+            Func<int, int> near = x => horizon + 6 - (int)(Rough(x * 0.03 + 1, 19) * 6);
             for (int x = 0; x < W; x++)
             {
                 int top = near(x);
-                for (int y = top; y < H; y++) { ink = Glow; Set(x, y, (float)((0.03 + (strike * 0.3 * GrainAt(x * 3, y * 5) > 0.2 ? 0.2 : 0)) * Checker(x, y, 0.5))); }
-                ink = Silver; Set(x, top, (float)(0.16 + strike * 0.6));
+                for (int y = top; y < H; y++) { ink = Glow; Set(x, y, (float)(0.025 * Checker(x, y, 0.5))); }
+                ink = Silver; Set(x, top, (float)(0.12 + strike * 0.6));
             }
-            Tree(62, near(62), t, strike);
-            Farm(196, near(196), t, strike);
-            for (int i = 0; i < 80; i++)                                     // near drops, long and slanted
+            Tree(58, near(58), t, strike);
+            Farm(190, near(190), t, strike);
+            for (int i = 0; i < 70; i++)                                     // near drops, long and slanted
             {
                 double p = Fraction(t * 2.6 + Hash(i * 5) % 1000 / 1000.0); int x0 = Hash(i * 11 + 3) % (W + 30);
                 double x = x0 - p * 22, y = p * (H + 8) - 4;
-                ink = Silver; Line(x, y, x - 2, y + 4, 0.38f + (float)strike * 0.3f);
+                ink = Silver; Line(x, y, x - 2, y + 4, 0.30f + (float)strike * 0.3f);
             }
             ink = Glow;
         }

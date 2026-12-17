@@ -47,7 +47,7 @@ namespace RetroDeck
             else if (k == 7) Waterfalls(a, t, dt);
             else if (k == 8) MoonBase(a, t, dt);
             else if (k == 9) Fuji(a, t, dt);
-            else if (k == 10) Thunder(a, t, dt);
+            else if (k == 10) Storm(a, t, dt);
             else if (k == 11) Citadel(a, t, dt);
             else Alps(a, t, dt);
             ink = Glow;
@@ -571,57 +571,5 @@ namespace RetroDeck
         }
 
         // ---------- thunderstorm ----------
-        void Thunder(Analyzer a, double t, float dt)
-        {
-            const int ground = 54;
-            double flash = Math.Max(0, 1 - (t - landFlash) / 0.5);
-            for (int y = 26; y < ground; y++) for (int x = 0; x < W; x++) { double v = (y - 26) / 28.0 * 0.6 + flash * 0.35; if (v * 16 > Bayer[(y & 3) * 4 + (x & 3)]) { ink = Glow; Dot(x, y, (float)(0.10 + v * 0.22)); } }
-            for (int x = 0; x < W; x++)
-            {
-                int top = ground - 2 - (int)(Rough(x * 0.035 + 3, 37) * 9); ink = Glow;
-                for (int y = top; y < ground; y++) Set(x, y, y == top ? 0.45f : 0.05f);
-            }
-            double ease = 1 - Math.Exp(-dt * 13), wind = t * 9;
-            for (int x = 0; x < W; x++)                                  // the clouds are the spectrum, hanging from the sky
-            {
-                double bulge = Math.Abs(Math.Sin((x + wind) * 0.075)) * 4 + Math.Abs(Math.Sin((x + wind * 1.4) * 0.19)) * 2.4;
-                Follow(land[0], x, 9 + bulge + Voice(a, x, 120) * 23, ease);
-            }
-            if (flash > 0.04) { double bx = 24 + landFork * 200; Bolt(bx, land[0][(int)bx] - 2, ground, (int)(landFork * 1000), (float)(0.35 + 0.65 * flash)); ink = Silver; Glare(bx, ground - 1, 9, (float)flash); }
-            for (int x = 0; x < W; x++)
-            {
-                int foot = (int)land[0][x]; double slope = land[0][Math.Min(W - 1, x + 3)] - land[0][Math.Max(0, x - 3)];
-                for (int y = 0; y <= foot && y < H; y++)
-                {
-                    double g = GrainAt(x + (int)wind, y * 2 + 7), low = y / (double)Math.Max(1, foot), v = 0.05 + 0.40 * Math.Max(0, g - 0.25) + low * low * 0.30 + slope * 0.025 + flash * (0.25 + 0.5 * g);
-                    ink = v > 0.42 ? Silver : Glow; Set(x, y, (float)(Math.Max(0.03, Math.Min(0.95, v)) * (((x + y) & 1) == 0 ? 1 : 0.62)));
-                }
-                ink = Silver; Set(x, foot, 0.62f);
-            }
-            double tx = 196 + Math.Sin(t * 0.21) * 34;                   // the tornado
-            int hang = (int)land[0][(int)tx];
-            for (int y = hang; y < ground + 1; y++)
-            {
-                double k = (y - hang) / (double)Math.Max(1, ground - hang), half = 1.2 + (1 - k) * (1 - k) * 12 + landPower * 2, mid = tx + Math.Sin(y * 0.16 - t * 3) * 3.5 * k;
-                for (int x = (int)(mid - half); x <= mid + half; x++) { double s = Math.Sin((x - mid) / half * 2.2 + y * 0.85 - t * 15); ink = s > 0.35 ? Silver : Glow; Set(x, y, (float)(0.22 + 0.42 * Math.Max(0, s) + flash * 0.25)); }
-            }
-            ink = Silver; for (int i = 0; i < 30; i++) { double w = t * 6 + i * 2.1, r = 4 + Hash(i) % 13; Dot((int)(tx + Math.Cos(w) * r), (int)(ground - 1 - Hash(i * 3) % 9 + Math.Sin(w) * 2), 0.7f); }
-            for (int y = ground; y < H; y++)                             // fields bend in the gusts
-                for (int x = 0; x < W; x++) { double stalk = Math.Sin(x * 0.9 + Math.Sin(x * 0.05 - t * 3) * 2.5 + y * 0.8); ink = Glow; Set(x, y, (float)(0.07 + (stalk > 0.1 ? 0.28 : 0) * (1 + 0.6 * Math.Sin(x * 0.04 - t * 3)) + flash * 0.2)); }
-            Barn(44, ground + 1, t, flash);
-            ink = Glow;
-            for (int i = 0; i < 90; i++) { double seed = Hash(i * 3) % 1000 / 1000.0, p = Fraction(t * 1.8 + seed); int x = (int)(Hash(i * 7 + (int)(t * 1.8 + seed) * 5) % 290 - p * 16), from = 18, y = from + (int)(p * 46); Dot(x, y, 0.36f); Dot(x, y + 1, 0.36f); Dot(x - 1, y + 2, 0.36f); }
-        }
-
-        void Barn(int x, int foot, double t, double flash)
-        {
-            float lit = (float)(0.10 + flash * 0.4);
-            ink = Glow; Rect(x, foot - 10, 24, 10, lit); for (int i = 2; i < 24; i += 3) Rect(x + i, foot - 10, 1, 10, lit * 0.3f);
-            ink = Silver; for (int j = 0; j < 7; j++) { Rect(x + 10 - j * 2, foot - 17 + j, 4 + j * 4, 1, j == 0 ? 0.9f : 0.30f + (float)flash * 0.4f); Set(x + 10 - j * 2, foot - 17 + j, 0.9f); Set(x + 13 + j * 2, foot - 17 + j, 0.7f); }
-            ink = Hot; Rect(x + 4, foot - 7, 4, 4, 0.7f + 0.3f * Kick); Rect(x + 16, foot - 7, 4, 4, 0.7f + 0.3f * Kick); ink = Silver; RoundFrame(x + 10, foot - 7, 4, 7, 0, 0.5f);
-            int wx = x - 14, wy = foot - 25;                             // the wind wheel races
-            ink = Silver; Line(wx - 4, foot, wx, wy, 0.7f); Line(wx + 4, foot, wx, wy, 0.7f); Line(wx - 3, foot - 8, wx + 3, foot - 8, 0.5f); Line(wx - 2, foot - 16, wx + 2, foot - 16, 0.5f);
-            for (int i = 0; i < 8; i++) { double w = Dance * 5 + i * Math.PI / 4; Line(wx + Math.Cos(w) * 2, wy + Math.Sin(w) * 2, wx + Math.Cos(w) * 8, wy + Math.Sin(w) * 8, i % 2 == 0 ? 1f : 0.65f); }
-        }
     }
 }
