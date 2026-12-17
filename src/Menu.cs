@@ -1,4 +1,4 @@
-// The menu on the display: eight categories with moving pictures, lists below them. The wheel, the
+﻿// The menu on the display: eight categories with moving pictures, lists below them. The wheel, the
 // arrow keys and the mouse all work; the knob stays the volume. The right-click menu of Windows is made from the same entries.
 using System;
 using System.Collections.Generic;
@@ -57,8 +57,64 @@ namespace RetroDeck
 
         static List<MenuItem> Entries(ItemsControl of) { return of.Items.OfType<MenuItem>().ToList(); }
 
+        bool MenuRoot { get { return menuPath.Count == 0 && menuQuery == null; } }
+
+        // ---------- typing in the open menu finds every entry with those letters ----------
+        string menuQuery;
+        readonly List<MenuItem> menuHits = new List<MenuItem>();
+        readonly List<string> menuHitWhere = new List<string>();
+        readonly List<List<int>> menuHitPath = new List<List<int>>();
+
+        // letters and digits are for the search while the menu is open; they must not switch anything
+        bool MenuTypingKey(KeyEventArgs e)
+        {
+            if (Keyboard.Modifiers != ModifierKeys.None && Keyboard.Modifiers != ModifierKeys.Shift) return false;
+            var k = e.Key;
+            return k >= Key.A && k <= Key.Z || k >= Key.D0 && k <= Key.D9 || k >= Key.NumPad0 && k <= Key.NumPad9 || k >= Key.Oem1 && k <= Key.OemBackslash || k == Key.Space && menuQuery != null;
+        }
+
+        void MenuType(string text)
+        {
+            foreach (char c in text) if (!char.IsControl(c) && (menuQuery ?? "").Length < 24) menuQuery = (menuQuery ?? "") + c;
+            if (string.IsNullOrWhiteSpace(menuQuery)) { menuQuery = null; return; }
+            Untaste();
+            menuAt = 0; menuWay = 1; menuEditing = false;
+            Clicks.Tick();
+            FreshMenu();
+            MenuPaged();
+        }
+
+        void LeaveMenuSearch()
+        {
+            menuQuery = null;
+            menuAt = lastCategory; menuWay = -1;
+            FreshMenu();
+            MenuPaged();
+        }
+
+        void FindInMenu()
+        {
+            menuHits.Clear(); menuHitWhere.Clear(); menuHitPath.Clear();
+            string q = Radio.Fold(menuQuery);
+            var seen = new HashSet<string>();
+            Action<List<MenuItem>, string, List<int>> walk = null;
+            walk = (items, where, path) => {
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var m = items[i];
+                    string name = Spoken(m);
+                    var here = new List<int>(path) { i };
+                    if (name.Length > 0 && Radio.Fold(name).Contains(q) && menuHits.Count < 40 && seen.Add(name))
+                    { menuHits.Add(m); menuHitWhere.Add(where); menuHitPath.Add(here); }
+                    if (m.HasItems) walk(Entries(m), name, here);
+                }
+            };
+            walk(menuTree, null, new List<int>());
+        }
+
         List<MenuItem> MenuPage()
         {
+            if (menuQuery != null) return menuHits;
             var page = menuTree;
             foreach (int i in menuPath) page = i < page.Count ? Entries(page[i]) : new List<MenuItem>();
             return page;
@@ -74,6 +130,7 @@ namespace RetroDeck
             if (searching) EndSearchForMenu();
             menuOpen = true;
             menuPath.Clear(); menuMarks.Clear();
+            menuQuery = null;
             menuWay = 1;
             menuAt = lastCategory;
             messageUntil = 0;
@@ -91,6 +148,7 @@ namespace RetroDeck
             if (!menuOpen) return;
             Untaste();
             menuOpen = menuEditing = false;
+            menuQuery = null;
             menuTree = new List<MenuItem>();
             oel.Wipe();
         }
@@ -111,16 +169,22 @@ namespace RetroDeck
         void FreshMenu()
         {
             menuTree = MenuTree();
+            if (menuQuery != null) FindInMenu();
             var page = MenuPage();
             menuAt = Math.Max(0, Math.Min(page.Count - 1, menuAt));
             var names = new List<string>();
             var level = menuTree;
             foreach (int i in menuPath) { if (i >= level.Count) break; names.Add(Spoken(level[i])); level = Entries(level[i]); }
             menuTitle = names.Count == 0 ? null : string.Join(" / ", names.Skip(Math.Max(0, names.Count - 2)));
-            menuRows = menuPath.Count == 0 ? null : page.Select(RowOf).ToList();
+            menuRows = MenuRoot ? null : page.Select(RowOf).ToList();
             // a list in which only one thing can be chosen
             if (menuRows != null && page.Any(m => m.IsChecked) && page.All(m => !m.HasItems && m.Tag != Toggled && !(m.Tag is Dialled))) foreach (var r in menuRows) r.Kind = MenuPicture.Choice;
-            menuState = menuPath.Count == 0 ? MenuState(menuAt) : null;
+            menuState = MenuRoot ? MenuState(menuAt) : null;
+            if (menuQuery != null)
+            {
+                menuTitle = T("SEARCH|SUCHE") + ": " + menuQuery + (page.Count == 0 ? "   " + T("NOTHING FOUND|NICHTS GEFUNDEN") : "");
+                menuRows = page.Select((m, i) => { var r = RowOf(m); if (menuHitWhere[i] != null) r.Text = menuHitWhere[i] + ": " + r.Text; return r; }).ToList();
+            }
         }
 
         static readonly Regex KeyHint = new Regex(@"^(.*?)\s*\(((?:Ctrl\+|Strg\+)?[A-Z]|Home|Pos1|Backspace|Rücktaste)\)(?:\s\s(.+))?$", RegexOptions.CultureInvariant);
@@ -174,7 +238,7 @@ namespace RetroDeck
             menuAt = at;
             menuEditing = false;
             menuMoved = menuUsed = clock.Elapsed.TotalSeconds;
-            if (menuPath.Count == 0) { lastCategory = at; menuState = MenuState(at); return; }
+            if (MenuRoot) { lastCategory = at; menuState = MenuState(at); return; }
             if (menuAt < menuFirst) menuFirst = menuAt;
             if (menuAt > menuFirst + 3) menuFirst = menuAt - 3;
             tasteAt = page[menuAt].Tag is Taste ? menuMoved + 0.22 : -1;
@@ -188,6 +252,18 @@ namespace RetroDeck
             menuUsed = clock.Elapsed.TotalSeconds;
             Clicks.Down();
             if (!item.IsEnabled) { Say(T("NOT POSSIBLE NOW|GERADE NICHT MÖGLICH")); return; }
+            if (menuQuery != null && item.HasItems)              // a folder found by the search: go there as if walked to it
+            {
+                var path = menuHitPath[menuAt];
+                menuQuery = null;
+                menuPath.Clear(); menuMarks.Clear();
+                foreach (int i in path) { menuPath.Add(i); menuMarks.Add(i); }
+                menuAt = Math.Max(0, Entries(item).FindIndex(m => m.IsChecked && (m.Tag == Chosen || m.Tag is Taste)));
+                menuWay = 1;
+                FreshMenu();
+                MenuPaged();
+                return;
+            }
             if (item.HasItems)
             {
                 menuMarks.Add(menuAt);
@@ -215,7 +291,8 @@ namespace RetroDeck
         void MenuBack()
         {
             if (menuEditing) { menuEditing = false; return; }
-            if (menuPath.Count == 0) { HideMenu(); return; }
+            if (menuQuery != null) { LeaveMenuSearch(); return; }
+            if (MenuRoot) { HideMenu(); return; }
             Untaste();
             menuAt = menuMarks[menuMarks.Count - 1];
             menuMarks.RemoveAt(menuMarks.Count - 1);
@@ -252,12 +329,13 @@ namespace RetroDeck
             if (!menuOpen || Keyboard.Modifiers != ModifierKeys.None) return false;
             var page = MenuPage();
             var dial = menuAt < page.Count ? page[menuAt].Tag as Dialled : null;
-            bool root = menuPath.Count == 0;
+            bool root = MenuRoot;
             if (e.Key == Key.Up) MenuMove(-1);
             else if (e.Key == Key.Down) MenuMove(1);
             else if (e.Key == Key.Left) { if (root) MenuMove(-1); else if (dial != null) TurnDial(dial, -1); else if (!e.IsRepeat) MenuBack(); }
             else if (e.Key == Key.Right) { if (root) MenuMove(1); else if (dial != null) TurnDial(dial, 1); else if (!e.IsRepeat && menuAt < page.Count && page[menuAt].HasItems) MenuEnter(); }
             else if (e.Key == Key.Enter) { if (!e.IsRepeat) MenuEnter(); }
+            else if (e.Key == Key.Back && menuQuery != null) { menuQuery = menuQuery.Substring(0, menuQuery.Length - 1); if (menuQuery.Length == 0) LeaveMenuSearch(); else { menuAt = 0; FreshMenu(); MenuPaged(); } }
             else if (e.Key == Key.Escape || e.Key == Key.Back) { if (!e.IsRepeat) MenuBack(); }
             else if (e.Key == Key.Home) MenuMark(0);
             else if (e.Key == Key.End) MenuMark(page.Count - 1);
@@ -280,7 +358,7 @@ namespace RetroDeck
         void MenuMouse(double x, double y, bool press)
         {
             var page = MenuPage();
-            if (menuPath.Count == 0)
+            if (MenuRoot)
             {
                 int n = (int)Math.Floor((x - Oel.MenuLeft + Oel.MenuStep / 2.0) / Oel.MenuStep);
                 if (n < 0 || n > 7 || y < 8 || y > 46) { if (press && y > 46) MenuEnter(); return; }
@@ -301,14 +379,14 @@ namespace RetroDeck
         MenuPicture MenuNow(double t)
         {
             if (!menuOpen) return null;
-            return new MenuPicture { Names = menuTree.Select(Spoken).ToArray(), Category = menuPath.Count > 0 ? menuPath[0] : menuAt, State = menuState, Path = menuTitle, Rows = menuRows,
+            return new MenuPicture { Names = menuTree.Select(Spoken).ToArray(), Category = menuPath.Count > 0 ? menuPath[0] : MenuRoot ? menuAt : lastCategory, State = menuState, Path = menuTitle, Rows = menuRows,
                 Selected = menuAt, First = menuFirst, Way = menuWay, Age = t - menuMoved, OpenAge = t - menuPaged, Editing = menuEditing };
         }
 
         string MenuState(int category)
         {
             string off = T("Off|Aus");
-            if (--category < 0) return T("Words, stations, weather, phone ...|Liedtext, Sender, Wetter, Handy ...");
+            if (--category < 0) return T("Words, stations, weather ...  Type to search|Liedtext, Sender, Wetter ...  Tippen = suchen");
             if (category == 0) return radio.On && radio.Station != null ? radio.Station.Name : off;
             var now = Source_;
             if (category == 1) return now != null && !radio.On && !string.IsNullOrEmpty(now.Title) ? now.Artist + " - " + now.Title : music.Count > 0 ? music.Count + " Songs" : T("No songs|Keine Songs");

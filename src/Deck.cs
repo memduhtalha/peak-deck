@@ -1212,6 +1212,7 @@ namespace RetroDeck
 
         void OnText(object sender, TextCompositionEventArgs e)
         {
+            if (menuOpen) { MenuType(e.Text); e.Handled = true; return; }
             if (townText != null && InWeather() && !menuOpen)
             {
                 foreach (char c in e.Text) if (!char.IsControl(c) && townText.Length < 40) townText += c;
@@ -1660,6 +1661,7 @@ namespace RetroDeck
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { StartSearch(); e.Handled = true; return; }
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
             if (menuOpen && MenuKeys(e)) { e.Handled = true; return; }
+            if (menuOpen && MenuTypingKey(e)) return;              // the letter comes as text: the menu search
             if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || HelpKey(e) || TripKey(e) || WelcomeKey(e) || MenuKeys(e)) { e.Handled = true; return; }
             if (!Allowed(e.Key)) { Notice(T("EVERYTHING IS IN THE MENU: TAB|ALLES STEHT IM MENÜ: TAB")); e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D6 && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { StoreButton(e.Key - Key.D1); e.Handled = true; return; }

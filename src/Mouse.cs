@@ -59,8 +59,8 @@ namespace RetroDeck
             int row = (int)Math.Floor((y - Oel.ListTop) / Oel.ListRow);
             if (menuOpen)
             {
-                int count = menuPath.Count == 0 ? 0 : MenuPage().Count, first = Math.Max(0, Math.Min(count - 4, menuFirst + way));
-                if (menuEditing || menuPath.Count == 0) { MenuMove(way); return; }
+                int count = MenuRoot ? 0 : MenuPage().Count, first = Math.Max(0, Math.Min(count - 4, menuFirst + way));
+                if (menuEditing || MenuRoot) { MenuMove(way); return; }
                 if (count <= 4 || row < 0 || row > 3 || first == menuFirst) { int old = menuAt; MenuMark(menuAt + way); if (menuAt != old) Clicks.Tick(); return; }
                 menuFirst = first;
                 Clicks.Tick();
@@ -104,7 +104,7 @@ namespace RetroDeck
             screenPicture.Cursor = Clickable(x, y) ? Cursors.Hand : null;
             int row = (int)Math.Floor((y - Oel.ListTop) / Oel.ListRow);
             bool onRow = row >= 0 && row <= 3 && x < BarLeft;
-            if (menuOpen) { if (menuPath.Count == 0 || onRow || BarRows() <= 4) MenuMouse(x, y, false); }
+            if (menuOpen) { if (MenuRoot || onRow || BarRows() <= 4) MenuMouse(x, y, false); }
             else if (InList()) { if (onRow && firstRow + row < ActiveList().Entries.Count) MarkRow(firstRow + row); }
             else if (InReview()) { if (onRow && reviewPage != 4 && reviewFirst + row < reviewItems.Count) MarkReview(reviewFirst + row); }
             else if (InWelcome()) WelcomeMouse(x, false);
@@ -113,7 +113,7 @@ namespace RetroDeck
 
         bool Clickable(double x, double y)
         {
-            if (ringing || menuOpen && menuPath.Count == 0) return true;
+            if (ringing || menuOpen && MenuRoot) return true;
             int row = (int)Math.Floor((y - Oel.ListTop) / Oel.ListRow);
             if (menuOpen) return row < 0 || menuFirst + row < MenuPage().Count;
             if (InList()) return row >= 0 && firstRow + row < ActiveList().Entries.Count;
@@ -126,7 +126,7 @@ namespace RetroDeck
         // ---------- the bar at the right of a list ----------
         const double BarLeft = 248;
 
-        int BarRows() { return menuOpen ? menuPath.Count == 0 ? 0 : MenuPage().Count : InList() ? ActiveList().Entries.Count : InReview() && reviewPage != 4 ? reviewItems.Count : 0; }
+        int BarRows() { return menuOpen ? MenuRoot ? 0 : MenuPage().Count : InList() ? ActiveList().Entries.Count : InReview() && reviewPage != 4 ? reviewItems.Count : 0; }
 
         bool TakeBar(Point spot)
         {
