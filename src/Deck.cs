@@ -33,7 +33,7 @@ namespace RetroDeck
         public bool Fresh;                                     // the very first start
         public bool Even = true;                               // every song and station equally loud
         public int Cross = 4, Bass, Space;
-        public int FindIn;                                     // F5 searches in: 0 the app that plays, 1 Apple Music, 2 Spotify, 3 YouTube, 4 YouTube Music                     // seconds; steps of the bass and the room
+        public int FindIn = -1;                                // F5 searches in: -1 not chosen yet (the first F5 asks), 0 the app that plays, 1 Apple Music, 2 Spotify, 3 YouTube, 4 YouTube Music                     // seconds; steps of the bass and the room
         public bool Lyrics;                                    // ask lrclib.net for the words
         public int LyricShift;                                 // hundredths of a second, plus = earlier
         public bool Diary = true;                              // keep history.txt
@@ -116,7 +116,7 @@ namespace RetroDeck
                     if (p[0] == "realsky") s.RealSky = v != 0;
                     if (p[0] == "fahrenheit") s.Fahrenheit = v != 0;
                     if (p[0] == "even") s.Even = v != 0;
-                    if (p[0] == "findin") s.FindIn = Math.Max(0, Math.Min(4, v));
+                    if (p[0] == "findin") s.FindIn = Math.Max(-1, Math.Min(4, v));
                     if (p[0] == "cross") s.Cross = Math.Max(0, Math.Min(12, v));
                     if (p[0] == "bass") s.Bass = Math.Max(0, Math.Min(2, v));
                     if (p[0] == "space") s.Space = Math.Max(0, Math.Min(3, v));

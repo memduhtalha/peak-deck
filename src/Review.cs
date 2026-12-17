@@ -263,7 +263,19 @@ namespace RetroDeck
             if (title.Length == 0) { Say(T("NO SONG NAME|KEIN SONGNAME")); return; }
             // a web radio in another program: "Artist - Song" by "Some FM"
             if (title.Contains(" - ") && System.Text.RegularExpressions.Regex.IsMatch(artist, @"\b(FM|Radio|Radyo)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) artist = "";
-            SearchWith(settings.FindIn, title + " " + artist);
+            if (settings.FindIn >= 0) { SearchWith(settings.FindIn, title + " " + artist); return; }
+            // the first time: where to search, from now on (the menu can change it later)
+            string words = title + " " + artist;
+            var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = this, Placement = System.Windows.Controls.Primitives.PlacementMode.Center };
+            MenuStyle.Apply(menu);
+            menu.Items.Add(new System.Windows.Controls.MenuItem { Header = T("Where should F5 search? (later: menu, Music, This song)|Wo soll F5 suchen? (später änderbar: Menü, Musik, Dieser Song)"), IsEnabled = false });
+            menu.Items.Add(new System.Windows.Controls.Separator());
+            for (int i = 0; i < FindNames.Length; i++)
+            {
+                int n = i;
+                menu.Items.Add(Item(FindNames[i], false, () => { settings.FindIn = n; settings.Save(); SearchWith(n, words); }));
+            }
+            menu.IsOpen = true;
         }
 
         void SearchWith(int where, string words)

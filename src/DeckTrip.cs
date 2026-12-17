@@ -36,6 +36,13 @@ namespace RetroDeck
         public string Station, Song;            // null = none yet
         public Report Report;
         public bool Star;
+        public double Zoom = 1;                 // the globe moves back for a long flight
+        public double StateFor = 99;            // since the globe spins, flies or landed: the panel opens
+        public Stop[] Trail;                    // the last places of the trip, oldest first
+        public HashSet<string> Stamped;         // cities in the passport
+        public string SongBefore, StationBefore;
+        public double SongFor = 99, StationFor = 99;
+        public int StationWay = 1, StationAt, StationCount;
     }
 
     public partial class Radio
@@ -194,7 +201,14 @@ namespace RetroDeck
             Say(T("BACK TO YOUR MUSIC|ZURÜCK ZUR MUSIK"));
         }
 
-        void Spin() { going = Going.Spin; }
+        void Spin() { going = Going.Spin; spinFrom = clock.Elapsed.TotalSeconds; }
+
+        double spinFrom;
+        readonly List<Stop> trail = new List<Stop>();
+        HashSet<string> passShown;
+        string songShown, songBefore, stationShown, stationBefore;
+        double songAt = -99, stationAt = -99;
+        int stationWay = 1;
 
         // The globe runs out and stops where it stops: the name on the display is the place.
         void StopGlobe() { Roll(SpinSpeed); }
@@ -227,7 +241,7 @@ namespace RetroDeck
             if (byPlane)
             {
                 goWay = Turned(to.Lon - globeLon);
-                goTime = 1.4 + Oel.Apart(stopBefore, to) / 180 * 2.2;
+                goTime = 2.2 + Oel.Apart(stopBefore, to) / 180 * 3;
             }
             else if (rollTime > 0) { goWay = rollWay; goTime = rollTime; }
             else
@@ -259,6 +273,7 @@ namespace RetroDeck
             if (going != Going.There || all == null || all.Count == 0) return;
             tripAt = (tripAt + step + all.Count) % all.Count;
             tripTries = 0;
+            stationWay = step < 0 ? -1 : 1;
             TuneTrip(all);
         }
 
@@ -318,7 +333,9 @@ namespace RetroDeck
             else if (going == Going.Fly)
             {
                 double part = Math.Min(1, (t - goFrom) / goTime), eased = byPlane ? part * part * (3 - 2 * part) : 1 - (1 - part) * (1 - part), aim = Math.Max(-42, Math.Min(42, stop.Lat));
-                if (byPlane) Oel.Along(stopBefore, stop, eased, out globeLat, out globeLon); else { globeLon = Turned(goLon + goWay * eased); globeLat = goLat + (aim - goLat) * eased; }
+                // the view follows the plane a little late: it flies away from the middle and is caught up at the end
+                double lag = Math.Max(0, Math.Min(1, (part - 0.12) / 0.88)), view = lag * lag * (3 - 2 * lag);
+                if (byPlane) Oel.Along(stopBefore, stop, view, out globeLat, out globeLon); else { globeLon = Turned(goLon + goWay * eased); globeLat = goLat + (aim - goLat) * eased; }
                 globeLat = Math.Max(-42, Math.Min(42, globeLat));
                 if (!byPlane)                                   // every city that passes ticks, slower and slower
                 {
@@ -331,6 +348,8 @@ namespace RetroDeck
                 tripAt = -1;
                 ReadPass();
                 newStamp = pass.Add(stop.City);
+                if (trail.Count == 0 || trail[trail.Count - 1] != stop) trail.Add(stop);
+                if (trail.Count > 8) trail.RemoveAt(0);
                 if (newStamp) { WritePass(); Clicks.Down(); }
             }
             if (going != Going.There) return;
@@ -368,10 +387,17 @@ namespace RetroDeck
         TripPicture TripNow(double t)
         {
             if (!InTrip()) return null;
-            var p = new TripPicture { Lat = globeLat, Lon = globeLon, Spinning = going == Going.Spin || going == Going.Hold, Landed = going == Going.There, Plane = byPlane, From = stopBefore, To = stop, LandedFor = t - goFrom, Stamps = Stamps, Total = Stops.Length, NewStamp = newStamp };
-            if (p.Spinning) { p.To = Nearest(); return p; }
+            ReadPass();
+            if (passShown == null || passShown.Count != pass.Count) passShown = new HashSet<string>(pass);
+            var p = new TripPicture { Lat = globeLat, Lon = globeLon, Spinning = going == Going.Spin || going == Going.Hold, Landed = going == Going.There, Plane = byPlane, From = stopBefore, To = stop, LandedFor = t - goFrom, Stamps = Stamps, Total = Stops.Length, NewStamp = newStamp,
+                Trail = trail.ToArray(), Stamped = passShown };
+            if (p.Spinning) { p.To = Nearest(); p.StateFor = going == Going.Hold ? 99 : t - spinFrom; return p; }
             p.Way = going == Going.There ? 1 : Math.Min(1, (t - goFrom) / goTime);
             if (going == Going.Fly && !byPlane) { p.Rolling = true; p.Roll = p.Way; p.To = p.Way > 0.92 ? stop : Nearest(); return p; }
+            p.StateFor = t - goFrom;
+            if (going == Going.Fly && byPlane && stopBefore != null)
+                p.Zoom = 1 - 0.22 * Math.Sin(Math.PI * p.Way) * Math.Min(1, Oel.Apart(stopBefore, stop) / 40);
+            if (going == Going.There && p.LandedFor < 0.45) p.Zoom = 1 + 0.07 * Math.Sin(Math.PI * p.LandedFor / 0.45);      // it lands with a small thump
             if (going != Going.There) return p;
             p.Report = away.Now;
             if (tripLoading) p.Station = T("Looking for stations ...|Suche Sender ...");
@@ -383,7 +409,14 @@ namespace RetroDeck
                 p.Station = radio.Station.Name;
                 p.Star = radio.IsFavorite(radio.Station);
                 p.Song = !radio.Heard || track.Title == radio.Station.Name ? track.Artist : track.Artist == radio.Station.Name ? track.Title : track.Title + "  -  " + track.Artist;
+                var all = tripStations;
+                if (all != null && tripStation != null && radio.Station.Url == tripStation.Url) { p.StationAt = tripAt + 1; p.StationCount = all.Count; }
             }
+            // a new song or station slides in, the one before slides out
+            if (p.Song != songShown) { songBefore = songShown; songShown = p.Song; songAt = t; }
+            if (p.Station != stationShown) { stationBefore = stationShown; stationShown = p.Station; stationAt = t; }
+            p.SongBefore = songBefore; p.SongFor = t - songAt;
+            p.StationBefore = stationBefore; p.StationFor = t - stationAt; p.StationWay = stationWay;
             return p;
         }
 
