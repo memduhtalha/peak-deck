@@ -28,14 +28,18 @@ namespace RetroDeck
             asked = tunes;
             if (trying != null && silent.Url == trying.Url) { trying = null; return; }       // on to the next one
             dead = silent; trying = null; others = null; tries = 0;
-            ThreadPool.QueueUserWorkItem(x => {
-                var found = new List<Station>();
-                string key = NameKey(silent.Name), land = silent.Code.Length == 2 ? "&countrycode=" + silent.Code : "";
-                foreach (var name in new[] { silent.Name, key }.Distinct())
-                    try { found.AddRange(Ask("name=" + Uri.EscapeDataString(name) + land).Where(s => NameKey(s.Name) == key && s.Url != silent.Url)); }
-                    catch (Exception) { }
-                if (dead == silent) others = found.GroupBy(s => s.Url).Select(g => g.First()).OrderByDescending(s => s.Clicks).Take(3).ToList();
-            });
+            ThreadPool.QueueUserWorkItem(x => { var found = Others(silent); if (dead == silent) others = found; });
+        }
+
+        // Up to three other addresses of the same station, the most used first. Asks the directory, so never on the main thread.
+        public static List<Station> Others(Station silent)
+        {
+            var found = new List<Station>();
+            string key = NameKey(silent.Name), land = silent.Code.Length == 2 ? "&countrycode=" + silent.Code : "";
+            foreach (var name in new[] { silent.Name, key }.Distinct())
+                try { found.AddRange(Ask("name=" + Uri.EscapeDataString(name) + land).Where(s => NameKey(s.Name) == key && s.Url != silent.Url)); }
+                catch (Exception) { }
+            return found.GroupBy(s => s.Url).Select(g => g.First()).OrderByDescending(s => s.Clicks).Take(3).ToList();
         }
 
         void WatchRescue()

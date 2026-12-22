@@ -203,16 +203,23 @@ namespace RetroDeck
         public void Warm(IEnumerable<Station> wish)
         {
             var now = DateTime.UtcNow;
+            var first = wish.Where(s => s != null && Radio.IsWeb(s.Url)).Take(4).ToList();
             lock (warm)
             {
                 if (Prewarm)
-                    foreach (var s in wish.Where(s => s != null && Radio.IsWeb(s.Url)).Take(4))
+                    foreach (var s in first)
                     {
                         if (Station != null && s.Url == Station.Url && (playing || held)) continue;
                         DateTime until;
                         if (unfitUntil.TryGetValue(s.Url, out until) && now < until) continue;
                         wanted[s.Url] = now;
-                        if (warm.ContainsKey(s.Url) || warm.Count >= 4) continue;
+                        if (warm.ContainsKey(s.Url)) continue;
+                        if (warm.Count >= 4)            // one that nobody wishes for any more makes room
+                        {
+                            string old = warm.Keys.FirstOrDefault(k => first.All(f => f.Url != k));
+                            if (old == null) continue;
+                            warm[old].Close(); warm.Remove(old); wanted.Remove(old);
+                        }
                         try { warm[s.Url] = new Feed(s.Url) { Warm = true }; } catch (System.Net.Sockets.SocketException) { }
                     }
                 foreach (var url in warm.Keys.ToList())
@@ -224,6 +231,19 @@ namespace RetroDeck
                     if (f.Unfit) { if (unfitUntil.Count > 1000) unfitUntil.Clear(); unfitUntil[url] = now.AddMinutes(30); }
                     f.Close(); warm.Remove(url); wanted.Remove(url);
                 }
+            }
+        }
+
+        // Does a station that is fetched ahead really send? 1 = yes, 0 = not yet, -1 = cannot be told, only Windows can play it.
+        public int Fetched(string url)
+        {
+            lock (warm)
+            {
+                DateTime until;
+                if (playing && heard && Station != null && Station.Url == url) return 1;
+                if (unfitUntil.TryGetValue(url, out until) && DateTime.UtcNow < until) return -1;
+                Feed f;
+                return !warm.TryGetValue(url, out f) ? 0 : f.Unfit ? -1 : f.End > 1.5 ? 1 : 0;
             }
         }
 
@@ -265,9 +285,10 @@ namespace RetroDeck
         public void CloseWarm() { lock (warm) { foreach (var f in warm.Values) f.Close(); warm.Clear(); wanted.Clear(); } }
 
         // A little reserve behind the newest sound; the start of the song when it began not long ago; never inside an ad.
+        public static double Lead = 6;          // seconds of reserve: with 3 the player waits a second for more before it starts, with 5 it does not
         static double StartOf(Feed f)
         {
-            double end = f.End, start = end - 3, song = f.SongStart;
+            double end = f.End, start = end - Lead, song = f.SongStart;
             if (song > f.First && end - song < 150) start = Math.Max(f.First, song - 0.5);
             if (f.AdEnd > start) start = Math.Min(f.AdEnd, end - 1);
             return Math.Max(f.First, start);

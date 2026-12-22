@@ -1,5 +1,6 @@
 // Sleep timer and alarm clock: the logic, the tone, the screen and the keys.
 using System;
+using System.Threading;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -87,6 +88,7 @@ namespace RetroDeck
             return SetWaitableTimer(timer, ref due, 0, IntPtr.Zero, IntPtr.Zero, true);
         }
 
+        public static void StayAwakeDark() { SetThreadExecutionState(0x80000001); }         // the PC, not the screen
         public static void StayAwake(bool on) { SetThreadExecutionState(on ? 0x80000003 : 0x80000000); }
     }
 
@@ -220,7 +222,7 @@ namespace RetroDeck
         // a little earlier, so that the network is back in time
         void PlanWake()
         {
-            if (AlarmWaits && settings.AlarmWake) Alarm.WakePc(alarmAt.AddSeconds(-40)); else Alarm.WakePc(null);
+            if (AlarmWaits && settings.AlarmWake) Alarm.WakePc(alarmAt.AddSeconds(-110)); else Alarm.WakePc(null);
         }
 
         void WatchNight()
@@ -256,6 +258,47 @@ namespace RetroDeck
 
         Station AlarmStation { get { return radio.AlarmStation ?? (radio.Favorites.Count > 0 ? radio.Favorites[0] : radio.Station); } }
 
+        // ---------- 90 seconds before: does the station of the alarm send? ----------
+        double checkSince = -1, sparesAsked;
+        string checkUrl;
+        volatile List<Station> spares;          // other addresses of a station that is silent
+        Station alarmSpare;                     // the one of them that plays; only for this morning, nothing is saved
+
+        // The stations to fetch ahead for the alarm, or null when it is not due soon.
+        List<Station> AlarmCheck(double t)
+        {
+            bool due = AlarmWaits && !ringing && settings.AlarmWith == 0 && AlarmStation != null && alarmAt != DateTime.MaxValue && (alarmAt - DateTime.Now).TotalSeconds < 90;
+            if (!due)
+            {
+                if (checkSince >= 0 && !ringing) Alarm.StayAwake(false);
+                checkSince = -1;
+                return null;
+            }
+            var s = AlarmStation;
+            if (checkSince < 0 || checkUrl != s.Url)
+            {
+                checkSince = t; checkUrl = s.Url; sparesAsked = -99;
+                spares = null; alarmSpare = null;
+                Alarm.StayAwakeDark();          // the PC woke up for this and must not doze off again
+            }
+            var fetch = new List<Station> { s };
+            if (radio.Fetched(s.Url) != 0) { alarmSpare = null; return fetch; }
+            if (t - checkSince < 20) return fetch;
+            var found = spares;
+            if (found == null || found.Count == 0)
+            {
+                if (t - sparesAsked > 15)
+                {
+                    sparesAsked = t;
+                    ThreadPool.QueueUserWorkItem(x => { var o = Radio.Others(s); if (checkUrl == s.Url) spares = o; });
+                }
+                return fetch;
+            }
+            fetch.AddRange(found);
+            alarmSpare = found.FirstOrDefault(o => radio.Fetched(o.Url) == 1);
+            return fetch;
+        }
+
         void Ring()
         {
             if (ringing) return;
@@ -287,7 +330,7 @@ namespace RetroDeck
         void Wake()
         {
             wakeTried = clock.Elapsed.TotalSeconds;
-            if (settings.AlarmWith == 0 && AlarmStation != null) { radio.Remember(radio.IsFavorite(AlarmStation)); Tune(AlarmStation); }
+            if (settings.AlarmWith == 0 && AlarmStation != null) { radio.Remember(radio.IsFavorite(AlarmStation)); Tune(alarmSpare ?? AlarmStation); }
             else if (settings.AlarmWith == 1 && music.Count > 0) MusicOn(true);
             else { StopMusic(); Alarm.Tone(true, settings.AlarmVolume / 100.0); }
             CloseList();
@@ -306,7 +349,7 @@ namespace RetroDeck
                 else if (t - ringTried > 12)
                 {
                     Alarm.Tone(true, settings.AlarmVolume / 100.0);
-                    if (t - wakeTried > 25) { Wake(); settings.View = View.Clock; }
+                    if (t - wakeTried > 25) { alarmSpare = null; Wake(); settings.View = View.Clock; }
                 }
             }
             if (t - ringSince > 3600) StopRing();               // nobody there
