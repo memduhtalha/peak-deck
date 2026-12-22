@@ -248,7 +248,7 @@ namespace RetroDeck
                 Note(styles, "Another look of this animation|Anderes Aussehen der Animation", "variante style"),
                 Note(Flip("Auto show|Auto-Show", settings.Auto, ToggleAuto), "Another animation with every song|Bei jedem Song eine andere", "automatisch wechseln animation"),
                 Note(finish, "From chrome to jeans and lava|Von Chrom bis Jeans und Lava", "skin rahmen holz gold design aussehen farbe"),
-                Note(Flip("Live housing|Live-Gehäuse", settings.Live, ToggleLive), "Stars twinkle, waves roll in|Sterne funkeln, Wellen rollen", "animiert bewegt animation galaxie opal neon glühwürmchen lava ozean abendrot gehäuse"),
+                Note(Flip("Live housing|Live-Gehäuse", settings.Live, ToggleLive), "The galaxy turns, waves roll in|Galaxie dreht sich, Wellen rollen", "animiert bewegt animation galaxie opal neon glühwürmchen lava ozean abendrot gehäuse"),
                 Note(colors, "The light of the dots|Farben für die Leuchtpunkte", "theme licht beleuchtung farben farbe"),
                 Note(Dial("Own color: tone|Eigene Farbe: Ton", () => settings.Hue + "°", step => { settings.Hue = (settings.Hue + step * 5 + 360) % 360; SetColor(Oel.Own, false); }), "Any color you like|Jede Farbe, die du willst", "farbton displayfarbe"),
                 Note(Dial("Own color: strength|Eigene Farbe: Kraft", () => settings.Rich + " %", step => { settings.Rich = Math.Max(0, Math.Min(100, settings.Rich + step * 10)); SetColor(Oel.Own, false); }), "From pale to strong|Von blass bis kräftig", "sättigung displayfarbe"),

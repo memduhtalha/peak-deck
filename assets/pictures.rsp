@@ -31,10 +31,11 @@
 /resource:assets\skins\fireflies-light1.png,fireflies-light1.png
 /resource:assets\skins\fireflies-light2.png,fireflies-light2.png
 /resource:assets\skins\fireflies.jpg,fireflies.jpg
+/resource:assets\skins\galaxy-disk0.jpg,galaxy-disk0.jpg
+/resource:assets\skins\galaxy-disk1.jpg,galaxy-disk1.jpg
 /resource:assets\skins\galaxy-down.jpg,galaxy-down.jpg
 /resource:assets\skins\galaxy-light0.png,galaxy-light0.png
 /resource:assets\skins\galaxy-light1.png,galaxy-light1.png
-/resource:assets\skins\galaxy-light2.png,galaxy-light2.png
 /resource:assets\skins\galaxy.jpg,galaxy.jpg
 /resource:assets\skins\gold-down.jpg,gold-down.jpg
 /resource:assets\skins\gold.jpg,gold.jpg
@@ -58,6 +59,7 @@
 /resource:assets\skins\mask-down.png,mask-down.png
 /resource:assets\skins\mask-mini.png,mask-mini.png
 /resource:assets\skins\mask-minikeys.png,mask-minikeys.png
+/resource:assets\skins\mask-sky.png,mask-sky.png
 /resource:assets\skins\mask.png,mask.png
 /resource:assets\skins\mini-amber.jpg,mini-amber.jpg
 /resource:assets\skins\mini-baize.jpg,mini-baize.jpg

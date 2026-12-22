@@ -116,6 +116,7 @@ if __name__ == '__main__':
     looks = every()
     for name in sys.argv[1:] or looks:
         build(looks[name](), False).save(name + '.png')
+        if getattr(looks[name], 'sky', False): sys.modules[looks[name].__module__].save_sky(looks[name](), name)       # turns, see src/Sky.cs
         build(looks[name](), True).only_keys().save(name + '-down.png')
         if hasattr(looks[name], 'light'): sys.modules[looks[name].__module__].save_light(looks[name](), name)       # fades in and out, see src/Live.cs
         print(name, flush=True)

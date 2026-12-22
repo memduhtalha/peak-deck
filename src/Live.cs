@@ -1,4 +1,4 @@
-// Housings that live: the stars of the galaxy twinkle, the fires of the opal change, the neon tube breathes, the
+// Housings that live: the stars of the galaxy twinkle (that it turns: see Sky.cs), the fires of the opal change, the neon tube breathes, the
 // fireflies light up, embers flare in the lava, waves run up the beach, the last light wanders over the evening sky.
 // Each has three pictures of light (light() in tools/night.py, craft.py, glow.py) that lie on the front and
 // fade in and out slowly. Nothing moves while nobody sees the radio, and never faster than 15 times a second.
@@ -27,7 +27,7 @@ namespace RetroDeck
         // How strong the three lights are now.
         static double[] LightsOf(string file, double t)
         {
-            if (file == "galaxy") return new[] { Wave(t, 3.7, 0), Wave(t, 5.3, 0.4), Wave(t, 8, 0.2) };
+            if (file == "galaxy") return new[] { Wave(t, 3.7, 0), Wave(t, 5.3, 0.4), 0 };
             if (file == "opal") return new[] { Math.Pow(Wave(t, 9, 0), 2), Math.Pow(Wave(t, 9, 0.333), 2), Math.Pow(Wave(t, 9, 0.667), 2) };
             if (file == "neon") return new[] { 0.85 * Wave(t, 6, 0), 0.85 * Wave(t, 6, -0.18), 0.85 * Wave(t, 6, -0.36) };      // it runs along the tube
             if (file == "lava") return new[] { Math.Pow(Wave(t, 5.3, 0), 1.5), Math.Pow(Wave(t, 6.7, 0.3), 1.5), Math.Pow(Wave(t, 8.3, 0.6), 1.5) };

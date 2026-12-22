@@ -1,4 +1,4 @@
-# The light of the living housings: three pictures that fade in and out over the front, see src/Live.cs.
+# The light of the living housings: up to three pictures that fade in and out over the front, see src/Live.cs.
 from looks import *
 from PIL import Image
 BIG = W > 1000
@@ -26,8 +26,25 @@ def mask():                        # the front without frame, display, knob and 
 def save_light(look, name):
     m, g = mask(), np.random.default_rng(1)
     for i in range(3):
-        c, a = look.light(i)
+        one = look.light(i)
+        if one is None: continue
+        c, a = one
         a = a * m * 255                # rounded by chance: no steps in soft light
         a = np.floor(a + g.random(a.shape)) * (a > 1.2)
         c = np.where(a[..., None] < 90, np.round(c * 31) / 31, np.round(c * 85) / 85) * (a > 0)[..., None]       # weak light needs no fine colours
         Image.fromarray(np.dstack([c * 255 + .5, np.clip(a, 0, 255)]).astype(np.uint8), 'RGBA').save(F.RENDERS + '/%s-light%d.png' % (name, i), optimize=True)
+
+
+def window(look):
+    """The housing with a window where the front was, for what moves behind it. Shadows and reflections stay in the glass."""
+    real, shots = look.front, []
+    for flat in (0, 1, None):
+        look.front = (lambda: look.fixed()) if flat is None else (lambda: np.full(X.shape + (3,), flat, np.float32))
+        shots.append(build(look, False))
+    look.front = real
+    dark, white, p = shots
+    through = np.clip((white.rgb - dark.rgb).max(axis=2), 0, 1) * p.a
+    a = np.maximum(p.a - through, np.clip((p.rgb * p.a[..., None]).max(axis=2), 0, 1) * (through > .004))
+    p.rgb = np.clip(p.rgb * p.a[..., None] / np.maximum(a, 1e-4)[..., None], 0, 1)
+    p.a = np.where(through > .004, np.clip(a, 0, 1), p.a)
+    return p

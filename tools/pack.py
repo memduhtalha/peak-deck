@@ -19,6 +19,7 @@ def pack(name):
         p = np.asarray(Image.open(os.path.join(FROM, form % name + '.png')).convert('RGBA'))
         rgb, a = p[..., :3].copy(), p[..., 3]
         rgb[a == 0] = 0
+        if kind == '' and os.path.exists(os.path.join(FROM, name + '-disk0.png')): kind = '-sky'      # it has a window, see src/Sky.cs
         kind = ('-din' if name.startswith('din') and 'mini' not in kind else '') + kind       # the car radio has its own outline
         file = os.path.join(TO, 'mask%s.png' % kind)
         if not os.path.exists(file): Image.fromarray(a).save(file, optimize=True)
@@ -27,6 +28,8 @@ def pack(name):
     for i in range(3):                # the light of the living housings, see src/Live.cs
         light = os.path.join(FROM, '%s-light%d.png' % (name, i))
         if os.path.exists(light): shutil.copy(light, TO)
+        disk = os.path.join(FROM, '%s-disk%d.png' % (name, i))
+        if os.path.exists(disk): Image.open(disk).convert('RGB').save(os.path.join(TO, '%s-disk%d.jpg' % (name, i)), quality=90, subsampling=0, optimize=True)
 
 
 if __name__ == '__main__':

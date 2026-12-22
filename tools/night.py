@@ -2,7 +2,8 @@
 # light(i), i = 0..2, gives light that may fade in and out over the front: (rgb, alpha), see save_light().
 from looks import *
 from glow import cells, bump
-from lights import BIG, INNER, layer, save_light
+from lights import BIG, INNER, layer, save_light, window
+from functools import lru_cache
 from PIL import Image
 from scipy.ndimage import gaussian_filter1d, map_coordinates
 U, V = S.U, S.V
@@ -114,43 +115,68 @@ def zoomed(f, wide):
     return f[:, lo] * (1 - part) + f[:, (lo + 1) % 512] * part
 
 
+REACH, DISK = 830, 1400           # the galaxy from above: how far it reaches from its middle, and the size of its picture
+
+
+@lru_cache(None)
+def disk():
+    """The galaxy from above in blue and violet, the same in rose and turquoise, and where the stars are close."""
+    line = ((np.arange(DISK) + .5) / DISK * 2 - 1) * REACH
+    u, v = np.meshgrid(line, line)
+    def noise(size, seed):
+        n = gaussian_filter(np.random.default_rng(seed).normal(0, 1, u.shape), size * DISK / REACH / 2, mode='wrap'); return (n / n.std()).astype(np.float32)
+    r, th = np.hypot(u, v) + 1, np.arctan2(v, u)
+    wind = np.log(r) / np.tan(np.radians(19))                              # the arms are logarithmic spirals
+    across, along = np.mod(th - wind, 2 * np.pi) * 2048 / (2 * np.pi), np.log(r) * 1150
+    pick = lambda f: map_coordinates(f, [np.mod(along, 2048), across], order=1, mode='grid-wrap').astype(np.float32)
+    rough, fine, lanes = pick(swirl(501, 90)), pick(swirl(502, 26)), pick(swirl(503, 60))
+    p = 2 * (th - wind) + 2.5 + .40 * rough + .16 * fine + .20 * noise(60, 505) + .10 * noise(18, 506)
+    arm = np.exp(-2.1 * (1 - np.cos(p))) + .34 * np.exp(-3.5 * (1 - np.cos(p + 2.6 + .5 * lanes)))        # two great arms and weaker ones between
+    far = np.exp(-(r / 760) ** 4) * (1 - .55 * np.exp(-r / 90)) * (1 + .9 * smooth(200, 480, r))
+    puff = noise(8, 507) + .6 * noise(3.5, 508)
+    arms = arm * far * np.clip(1 + .30 * fine + .24 * rough + .10 * puff, .1, 2.4)
+    haze, core = np.exp(-r / 250) * (.75 + .12 * fine), 1 / (1 + (r / 52) ** 2.1)
+    # dust: along the inner side of every arm, and in feathers across it
+    lane = np.exp(-9 * (1 - np.cos(p - .95))) * np.clip(1.0 + .50 * lanes + .22 * puff, 0, 2.4) + .55 * np.clip(lanes + .35 * fine + .25 * puff - .75, 0, 2) * np.exp(-1.2 * (1 - np.cos(p - .5)))
+    dust = 1.75 * lane * smooth(30, 120, r) * np.exp(-(r / 720) ** 3)
+    clear = np.exp(-dust[..., None] * rgb(.80, 1.02, 1.28))
+    nest = np.clip(pick(swirl(504, 9)) - 1.7, 0, 1.6) * np.clip(arm - .25, 0, 1) * far * smooth(90, 200, r)        # clouds where stars are born
+    nest = gaussian_filter(nest, 1.2)[..., None]
+    crowd = np.clip(.9 * arms + .8 * core + .10, 0, 1.3) * clear[..., 1]
+    g = np.random.default_rng(311); points = np.zeros(u.shape + (3,), np.float32)                          # the stars of the disk turn with it
+    y, x = g.integers(0, DISK, (2, 90000)); keep = g.random(len(x)) < crowd[y, x] * .5; y, x = y[keep], x[keep]
+    size = np.minimum((1 - g.random(len(x))) ** -.5 * .10, .36)[:, None]
+    np.add.at(points, (y, x), size * np.where(g.random(len(x))[:, None] < .65, rgb(.76, .86, 1), rgb(1, .90, .75)))
+    points = gaussian_filter(points, (.75, .75, 0)) * 3.0
+    turn = np.clip(.5 + .45 * rough + .25 * noise(130, 509), 0, 1)
+    def dye(one, two, hazy, birth):
+        body = (.72 * (mix(rgb(*one), rgb(*two), turn) * arms[..., None] + haze[..., None] * rgb(*hazy))
+                + .62 * (core[..., None] * rgb(1.45, 1.02, .60) + np.exp(-r / 130)[..., None] * rgb(.42, .24, .13))) * clear + nest * rgb(*birth)
+        body = body / (1 + .50 * body.max(axis=2))[..., None]              # as on film: bright parts never burn out
+        return np.clip(rgb(.010, .010, .030) + body + points, 0, 1).astype(np.float32)
+    return dye((.40, .27, .74), (.10, .33, .84), (.30, .20, .24), (.42, .11, .26)), dye((.74, .20, .50), (.06, .52, .60), (.34, .18, .22), (.12, .30, .42)), crowd.astype(np.float32)
+
+
 class Galaxy(Look):
     en, de = 'Galaxy', 'Galaxie'
+    sky = True
     ink, lines, grip, lip, seam, ring = (.93, .92, .96), '#9A96C8', .34, .10, .012, .03
 
-    def __init__(self):
-        cx, cy, lean, flat = W * .535, H * .675, np.radians(9), .50       # its middle lies behind the lower edge of the display
-        x, y = X - cx, Y - cy
-        u, v = x * np.cos(lean) + y * np.sin(lean), (y * np.cos(lean) - x * np.sin(lean)) / flat
-        r, th = np.hypot(u, v) + 1, np.arctan2(v, u)
-        wind = np.log(r) / np.tan(np.radians(19))                          # the arms are logarithmic spirals
-        across, along = np.mod(th - wind, 2 * np.pi) * 2048 / (2 * np.pi), np.log(r) * 1150
-        pick = lambda f: map_coordinates(f, [np.mod(along, 2048), across], order=1, mode='grid-wrap').astype(np.float32)
-        rough, fine, lanes = pick(swirl(501, 90)), pick(swirl(502, 26)), pick(swirl(503, 60))
-        p = 2 * (th - wind) + 2.5 + .40 * rough + .16 * fine + .20 * S.noise(70, 40, 505) + .10 * S.noise(22, 14, 506)
-        arm = np.exp(-2.1 * (1 - np.cos(p))) + .34 * np.exp(-3.5 * (1 - np.cos(p + 2.6 + .5 * lanes)))        # two great arms and weaker ones between
-        far = np.exp(-(r / 700) ** 3) * (1 - .55 * np.exp(-r / 90)) * (1 + .5 * smooth(200, 480, r) + .5 * smooth(150, 520, x))
-        puff = S.noise(9, 6, 507) + .6 * S.noise(3.5, 2.5, 508)
-        cloud = np.clip(1 + .30 * fine + .24 * rough + .10 * puff, .1, 2.4)
-        self.arms = arm * far * cloud
-        disc_ = np.exp(-r / 250) * (.75 + .12 * fine)
-        core = 1 / (1 + (np.hypot(u, v * flat * 1.35) / 46) ** 2.1)
-        # dust: along the inner side of every arm, and in feathers across it
-        lane = np.exp(-9 * (1 - np.cos(p - .95))) * np.clip(1.0 + .50 * lanes + .22 * puff, 0, 2.4) + .55 * np.clip(lanes + .35 * fine + .25 * puff - .75, 0, 2) * np.exp(-1.2 * (1 - np.cos(p - .5)))
-        dust = 1.75 * lane * smooth(30, 120, r) * np.exp(-(r / 720) ** 3)
-        self.clear = np.exp(-dust[..., None] * rgb(.80, 1.02, 1.28))
-        blue = mix(rgb(.34, .30, .66), rgb(.13, .30, .74), np.clip(.5 + .4 * rough, 0, 1))
-        self.glow_arms = blue * self.arms[..., None] + (disc_)[..., None] * rgb(.30, .20, .24)
-        self.glow_core = core[..., None] * rgb(1.45, 1.02, .60) + np.exp(-r / 130)[..., None] * rgb(.42, .24, .13)
-        nest = np.clip(pick(swirl(504, 9)) - 1.9, 0, 1.6) * np.clip(arm - .25, 0, 1) * far * smooth(90, 200, r)       # rose clouds where stars are born
-        self.rose = gaussian_filter(nest, 1.0 * K)[..., None] * rgb(.62, .16, .34)
-        self.crowd = np.clip(.9 * self.arms + .8 * core + .10, 0, 1.3) * self.clear[..., 1]
+    # The disk is drawn from above; the program turns it (src/Sky.cs) and tilts it with the same numbers as seen().
+    middle, lean, flat = (W * .535, H * .675), np.radians(9), .50       # its middle lies behind the lower edge of the display
+
+    def seen(self, pic):
+        x, y = X - self.middle[0], Y - self.middle[1]
+        u, v = x * np.cos(self.lean) + y * np.sin(self.lean), (y * np.cos(self.lean) - x * np.sin(self.lean)) / self.flat
+        at = [(v / REACH + 1) * DISK / 2 - .5, (u / REACH + 1) * DISK / 2 - .5]
+        return np.dstack([map_coordinates(pic[..., k], at, order=1, mode='nearest') for k in range(pic.shape[2])]).astype(np.float32)
 
     def stars(self, seed, count, power, top, spread=.35):
         """Fine points of many sizes; spread: how many stand in front of the galaxy, evenly over the sky."""
+        crowd = self.seen(disk()[2][..., None])[..., 0]
         g, out = np.random.default_rng(seed), np.zeros(X.shape + (3,), np.float32)
         y, x = g.integers(0, H * K, count * 6), g.integers(0, W * K, count * 6)
-        keep = g.random(count * 6) < spread * .5 + (1 - spread) * self.crowd[y, x]
+        keep = g.random(count * 6) < spread * .5 + (1 - spread) * crowd[y, x]
         y, x = y[keep][:count], x[keep][:count]
         size = np.minimum((1 - g.random(len(x))) ** (-1 / power) * .10, top)                   # many faint ones, few bright ones
         warm = g.random(len(x))[:, None]
@@ -162,16 +188,11 @@ class Galaxy(Look):
             if lo > .5: out += 6 * gaussian_filter(dot, (4.2, 4.2, 0)) + 25 * gaussian_filter(dot, (11, 11, 0))
         return out
 
-    def front(self):
-        deep = mix(rgb(.008, .010, .026), rgb(.018, .013, .040), .5 + .4 * S.noise(320, 200, 307))
-        body = (.60 * self.glow_arms + .62 * self.glow_core) * self.clear + .55 * self.rose
-        body = body / (1 + .55 * body.max(axis=2))[..., None]              # as on film: bright parts never burn out
-        return deep + body + self.stars(311, 26000, 2.0, .42, .15) + self.stars(312, 260, 1.15, 1.0, .8) + polish(.060, (.90, .92, 1)) + grain(.0025, 308)
+    def fixed(self): return self.stars(312, 300, 1.15, 1.0, .8) + polish(.060, (.90, .92, 1))      # what does not turn
 
-    def light(self, i):
-        if i < 2: return layer(2.2 * self.stars(321 + i, 420, 1.1, 1.4, .7) + 1.8 * self.stars(331 + i, 900, 1.6, .5, .2))
-        soft = np.dstack([gaussian_filter((self.glow_arms * 1.1 + .55 * self.glow_core)[..., k] * self.clear[..., k], 2.5 * K) for k in range(3)])
-        return layer(.95 * soft + .70 * self.rose)
+    def front(self): return self.seen(disk()[0]) + self.fixed() + grain(.0025, 308)
+
+    def light(self, i): return layer(2.2 * self.stars(321 + i, 420, 1.1, 1.4, .7) + 1.8 * self.stars(331 + i, 900, 1.6, .5, .2)) if i < 2 else None
 
     def frame(self, d, width, part):       # black glass, violet where light shines through
         nx, ny = normals(d, width)
@@ -191,6 +212,11 @@ class Galaxy(Look):
         cap = rgb(.022, .021, .036) * s[..., None] + shine[..., None] * rgb(.92, .92, 1.05)
         if down: cap = cap + (smooth(-.1, 1.05, t) ** 2)[..., None] * rgb(.13, .09, .34)
         return cap
+
+
+def save_sky(look, name):         # what moves behind the window, and the housing with the window
+    for i in (0, 1): Image.fromarray((disk()[i] * 255 + .5).astype(np.uint8)).save(F.RENDERS + '/%s-disk%d.png' % (name, i))
+    window(look).save(name + '.png')
 
 
 LOOKS = {'opal': Opal, 'galaxy': Galaxy}

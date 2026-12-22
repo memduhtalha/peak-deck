@@ -637,7 +637,7 @@ namespace RetroDeck
 
         void BuildFaceplate()
         {
-            facePicture = PutPicture(Housing(Finishes[settings.Finish].File, AllForms[Finishes[settings.Finish].Shape].Ending).Picture(), 0, 0, DeckW, DeckH);
+            facePicture = PutPicture(Housing(Finishes[settings.Finish].File, OutlineOf(Finishes[settings.Finish])).Picture(), 0, 0, DeckW, DeckH);
             for (int i = 0; i < lights.Length; i++) { lights[i] = PutPicture(null, 0, 0, DeckW, DeckH); lights[i].Opacity = 0; }
             fpsText = Label("", form.Fps.X, form.Fps.Y, 11, Solid("#8C919C"), 140, false);
 
@@ -712,6 +712,7 @@ namespace RetroDeck
             Key_("Power off (Esc)|Ausschalten (Esc)", false, PowerOff);
             BuildCorner();
             letters = PutPicture(null, 0, 0, DeckW, DeckH);
+            BuildSky();
             TakeForm(AllForms[Finishes[settings.Finish].Shape]);
         }
 
@@ -1518,7 +1519,7 @@ namespace RetroDeck
 
         // The housings. Lit: the keys shine in the colour of the display. Grip: how strong the ribs of the
         // knob are. Lines: the three lines in the corner, on a light or a dark front.
-        public class Finish { public string Name, File, Lines; public int Shape; public bool Lit, Live; public double Grip, Lip; }
+        public class Finish { public string Name, File, Lines; public int Shape; public bool Lit, Live, Sky; public double Grip, Lip; }
         public static readonly Finish[] Finishes = {
             new Finish { Name = "Silver|Silber", File = "face", Grip = 1, Lip = 1, Lines = "#50555F" },
             new Finish { Name = "Smoked chrome|Rauchchrom", File = "dark", Grip = 0.4, Lip = 0.15, Lines = "#8A919E", Lit = true },
@@ -1550,7 +1551,7 @@ namespace RetroDeck
             new Finish { Name = "Sunset|Abendrot", File = "sunset", Grip = 0.28, Lip = 0.12, Lines = "#5A1F3A", Live = true },
             new Finish { Name = "Car radio, black|Autoradio, schwarz", File = "din-black", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true },
             new Finish { Name = "Car radio, silver|Autoradio, silber", File = "din-silver", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true },
-            new Finish { Name = "Galaxy|Galaxie", File = "galaxy", Grip = 0.34, Lip = 0.1, Lines = "#9A96C8", Live = true },
+            new Finish { Name = "Galaxy|Galaxie", File = "galaxy", Grip = 0.34, Lip = 0.1, Lines = "#9A96C8", Live = true, Sky = true },
             new Finish { Name = "Black opal|Schwarzer Opal", File = "opal", Grip = 0.34, Lip = 0.1, Lines = "#8E96A0", Live = true },
             new Finish { Name = "Neon glass|Neonglas", File = "neon", Grip = 0.28, Lip = 0.12, Lines = "#8A7CC4", Live = true },
             new Finish { Name = "Fireflies|Glühwürmchen", File = "fireflies", Grip = 0.3, Lip = 0.16, Lines = "#B2402A", Live = true },
@@ -1944,6 +1945,7 @@ namespace RetroDeck
             ShowZap(picture, t);
             FlowColor(t);
             FollowLights(t);
+            FollowSky(t);
             if (WindowState != WindowState.Minimized || closingAt >= 0 || remote.Watched) Draw(picture);
             FollowRemote(t);
 

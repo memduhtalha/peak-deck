@@ -140,6 +140,7 @@ namespace RetroDeck
             sharpTimer.Start();
         }
 
+        static string OutlineOf(Finish look) { return look.Sky ? "-sky" : AllForms[look.Shape].Ending; }        // with a window, see Sky.cs
         static Plate Housing(string file, string kind) { return Plate.Housing(Picture(file + ".jpg"), Picture("mask" + kind + ".png")); }
 
         void Sharpen()
@@ -172,12 +173,14 @@ namespace RetroDeck
                 for (int i = 0; i < names.Length; i++)
                 {
                     if (i == 3 && !look.Lit) continue;
-                    plates[i] = i == 0 ? Housing(names[i], shape.Ending) : i == 1 ? Housing(names[i], shape.Ending + "-down") : Plate.From(Picture(names[i]));
+                    plates[i] = i == 0 ? Housing(names[i], OutlineOf(look)) : i == 1 ? Housing(names[i], shape.Ending + "-down") : Plate.From(Picture(names[i]));
                     if (k < 2) plates[i] = plates[i].Shrink(k / 2, w, h);
                 }
                 var glows = new BitmapSource[lights.Length];         // see Live.cs
                 if (look.Live && settings.Live)
-                    for (int i = 0; i < glows.Length; i++) { var plate = Plate.From(Picture(look.File + "-light" + i + ".png")); glows[i] = (k < 2 ? plate.Shrink(k / 2, w, h) : plate).Picture(); }
+                    for (int i = 0; i < (look.Sky ? 2 : 3); i++) { var plate = Plate.From(Picture(look.File + "-light" + i + ".png")); glows[i] = (k < 2 ? plate.Shrink(k / 2, w, h) : plate).Picture(); }
+                var above = look.Sky ? new[] { Picture(look.File + "-disk0.jpg"), Picture(look.File + "-disk1.jpg") } : null;
+                if (above != null) foreach (var disk in above) disk.Freeze();
                 BitmapSource face = plates[0].Picture(), down = plates[1].Picture(), glass = plates[2].Picture();
                 Action show = () => {
                     if (mine != sharpTurn) return;
@@ -185,6 +188,7 @@ namespace RetroDeck
                     Fit(facePicture, face, k); Fit(glassPicture, glass, k);
                     for (int i = 0; i < glows.Length; i++) if (glows[i] == null) lights[i].Source = null; else Fit(lights[i], glows[i], k);
                     livedAt = -1;
+                    OpenSky(above);
                     foreach (var d in downPictures)
                     {
                         int x0 = (int)Math.Floor(d.Part.X / 2.0 * k), y0 = (int)Math.Floor(d.Part.Y / 2.0 * k);
