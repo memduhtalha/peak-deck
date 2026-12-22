@@ -45,10 +45,12 @@ namespace RetroDeck
         public void Play(QueueEntry entry) { playRequested = entry.PlayButton; }
 
         // Closes the panel again before the radio quits.
-        public void Stop()
+        public void Halt() { running = false; }
+
+        public void Stop(int patience)
         {
             running = false;
-            if (thread != null) thread.Join(1500);
+            if (thread != null) thread.Join(Math.Max(0, patience));
         }
 
         public volatile bool Resting;
@@ -196,6 +198,7 @@ namespace RetroDeck
         void ReadSpotify()
         {
             var toggle = Toggle();
+            if (toggle == null && window != null && Library.Foreign(window)) { window = null; Current = new QueueState { Status = Library.OnlyTwo, Spotify = true }; return; }
             if (toggle == null) { window = null; Current = new QueueState { Status = "SPOTIFY IS NOT OPEN|SPOTIFY IST NICHT OFFEN", Spotify = true }; return; }
 
             var play = playRequested;

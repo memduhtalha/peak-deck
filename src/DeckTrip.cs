@@ -419,7 +419,9 @@ namespace RetroDeck
             if (t - warmedAt < 1) return;
             warmedAt = t;
             var alarm = AlarmCheck(t);
-            radio.Prewarm = (settings.Prewarm || alarm != null) && !demo;
+            Network.Look();
+            bool ahead = settings.Prewarm && !Network.Metered;          // not where every megabyte counts
+            radio.Prewarm = (ahead || alarm != null) && !demo;
             var wish = new List<Station>();
             // only while something plays, and two minutes longer: a paused radio must not load all night
             if (radio.Playing) playedAt = t;
@@ -438,7 +440,7 @@ namespace RetroDeck
             }
             // just started: the station from last time and its neighbours are ready when somebody presses play
             else if (radio.On && t < 300 && playedAt < 0) { wish.Add(radio.Station); wish.Add(radio.NextInRow(1)); wish.Add(radio.NextInRow(-1)); }
-            if (!settings.Prewarm) wish.Clear();
+            if (!ahead) wish.Clear();
             if (alarm != null) wish.InsertRange(0, alarm);
             radio.Warm(wish.Where(s => s != null).GroupBy(s => s.Url).Select(g => g.First()));
             FleeAds(t);
@@ -491,7 +493,7 @@ namespace RetroDeck
 
         void WatchFavorites(double t)
         {
-            if (!settings.SongAlert || !radio.Playing || asleep || InTrip() || t - favoritesAt < 5) return;
+            if (!settings.SongAlert || Network.Metered || !radio.Playing || asleep || InTrip() || t - favoritesAt < 5) return;
             favoritesAt = t;
             var likes = Likes;
             if (likes.Count == 0) return;

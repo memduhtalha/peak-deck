@@ -80,6 +80,27 @@ namespace RetroDeck
         [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint state);
         static IntPtr timer;
 
+        [DllImport("powrprof.dll")] static extern uint PowerGetActiveScheme(IntPtr root, out IntPtr scheme);
+        [DllImport("powrprof.dll")] static extern uint PowerReadACValueIndex(IntPtr root, IntPtr scheme, ref Guid group, ref Guid setting, out uint value);
+        [DllImport("powrprof.dll")] static extern uint PowerReadDCValueIndex(IntPtr root, IntPtr scheme, ref Guid group, ref Guid setting, out uint value);
+        [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr memory);
+
+        // Windows can forbid programs to wake the PC (power options, "allow wake timers").
+        public static bool WakeBlocked()
+        {
+            IntPtr scheme;
+            if (PowerGetActiveScheme(IntPtr.Zero, out scheme) != 0) return false;
+            try
+            {
+                Guid sleep = new Guid("238C9FA8-0AAD-41ED-83F4-97BE242C8F20"), timers = new Guid("BD3B718A-0680-4D9D-8AB2-E1D2B4AC806D");
+                uint value;
+                bool battery = System.Windows.SystemParameters.PowerLineStatus == System.Windows.PowerLineStatus.Offline;
+                uint error = battery ? PowerReadDCValueIndex(IntPtr.Zero, scheme, ref sleep, ref timers, out value) : PowerReadACValueIndex(IntPtr.Zero, scheme, ref sleep, ref timers, out value);
+                return error == 0 && value != 1;        // 0 = none, 2 = only those of Windows itself
+            }
+            finally { LocalFree(scheme); }
+        }
+
         public static bool WakePc(DateTime? at)
         {
             if (timer == IntPtr.Zero) timer = CreateWaitableTimer(IntPtr.Zero, true, null);
@@ -186,6 +207,7 @@ namespace RetroDeck
         View viewBeforeRing;
         int alarmField, typed = -1;             // the chosen field; the first digit typed
         double closeAsked = -10;
+        bool wakeTold;
 
         bool AlarmWaits { get { return settings.AlarmOn || snoozing; } }
         bool InAlarm() { return settings.View == View.Alarm; }
@@ -223,6 +245,12 @@ namespace RetroDeck
         void PlanWake()
         {
             if (AlarmWaits && settings.AlarmWake) Alarm.WakePc(alarmAt.AddSeconds(-110)); else Alarm.WakePc(null);
+            // said once, and only when somebody sets the alarm, not at every start
+            if (AlarmWaits && settings.AlarmWake && !wakeTold && clock.Elapsed.TotalSeconds > 10 && Alarm.WakeBlocked())
+            {
+                wakeTold = true;
+                Notice(T("WINDOWS FORBIDS WAKING THE PC: LEAVE IT ON, OR ALLOW WAKE TIMERS IN THE POWER OPTIONS|WINDOWS VERBIETET DAS AUFWECKEN: PC ANLASSEN ODER IN DEN ENERGIEOPTIONEN ZEITGEBER ZUR AKTIVIERUNG ZULASSEN"));
+            }
         }
 
         void WatchNight()

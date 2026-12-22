@@ -46,7 +46,8 @@ namespace RetroDeck
             thread.Start();
         }
 
-        public void Stop() { running = false; if (thread != null) thread.Join(1500); }
+        public void Halt() { running = false; }
+        public void Stop(int patience) { running = false; if (thread != null) thread.Join(Math.Max(0, patience)); }
 
         // text null or empty = back to "recently played"
         public void Search(string text)
@@ -182,6 +183,23 @@ namespace RetroDeck
 
         bool absent;                        // the app was not running: look again now and then, that disturbs nobody
 
+        public const string OnlyTwo = "THE SPOTIFY LIST NEEDS SPOTIFY IN ENGLISH OR GERMAN|DIE SPOTIFY-LISTE BRAUCHT SPOTIFY AUF DEUTSCH ODER ENGLISCH";
+        static readonly string[] Known = { "Play", "Pause", "Next", "Previous", "Queue", "Home", "Search", "Wiedergeben", "Weiter", "Zurück", "Warteschlange", "Startseite", "Suchen" };
+
+        // Spotify is there with all its buttons, but none has a name we know: it speaks another language.
+        public static bool Foreign(AutomationElement root)
+        {
+            int named = 0;
+            foreach (AutomationElement b in root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)))
+            {
+                string name = (b.Current.Name ?? "").Trim();
+                if (name.Length == 0) continue;
+                if (Known.Contains(name) || PlayName(name) != null) return false;
+                named++;
+            }
+            return named >= 8;          // fewer: the page is not built yet
+        }
+
         void Load()
         {
             var list = new QueueState { Spotify = spotify };
@@ -189,15 +207,18 @@ namespace RetroDeck
             absent = handle == IntPtr.Zero;
             if (absent) { list.Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + Lang.T(" IS NOT RUNNING| NICHT GESTARTET"); Current = list; loaded = DateTime.UtcNow; return; }
             var guard = new WindowGuard(handle);
+            bool foreign = false;
             try
             {
                 guard.Wake();                   // a minimised app builds no page
                 Thread.Sleep(300);
                 var root = AutomationElement.FromHandle(handle);
                 if (spotify) SpotifyLoad(root, handle, list); else AppleLoad(root, list);
+                foreign = spotify && list.Entries.Count == 0 && Foreign(root);
             }
             finally { guard.Finish(250); }
-            if (list.Entries.Count == 0) list.Status = Query == null ? "NOTHING FOUND|NICHTS GEFUNDEN" : "NO RESULTS|KEINE TREFFER";
+            if (list.Entries.Count == 0 && foreign) list.Status = OnlyTwo;
+            else if (list.Entries.Count == 0) list.Status = Query == null ? "NOTHING FOUND|NICHTS GEFUNDEN" : "NO RESULTS|KEINE TREFFER";
             Current = list;
             loaded = DateTime.UtcNow;
         }

@@ -126,8 +126,8 @@ namespace RetroDeck
 
         static string Moment(DateTime when)
         {
-            if (when.Date == DateTime.Today) return when.ToString("HH:mm");
-            if (when.Date > DateTime.Today.AddDays(-7)) return when.ToString("ddd", Lang.Culture).TrimEnd('.').ToUpperInvariant().Substring(0, 2) + " " + when.ToString("HH:mm");
+            if (when.Date == DateTime.Today) return when.ToString("HH':'mm");
+            if (when.Date > DateTime.Today.AddDays(-7)) return when.ToString("ddd", Lang.Culture).TrimEnd('.').ToUpperInvariant().Substring(0, 2) + " " + when.ToString("HH':'mm");
             return when.ToString(Lang.German ? "dd.MM." : "MM/dd", CultureInfo.InvariantCulture);
         }
 

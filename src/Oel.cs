@@ -316,7 +316,7 @@ namespace RetroDeck
                 ink = Glow;
                 Marquee(f.Track.Artist, 10, false, left, 28, width, 0.8f, f.TrackAge);
             }
-            string time = DateTime.Now.ToString("HH:mm");
+            string time = DateTime.Now.ToString("HH':'mm");
             ink = Silver;
             Number(time, (W - DigitWidth(time)) / 2, 49, 0.7f);
             ink = Glow;
@@ -352,7 +352,7 @@ namespace RetroDeck
             if (tr.CanShuffle) { ink = tr.Shuffle ? Silver : Glow; Sign(ShuffleSign, 178, 0, tr.Shuffle ? 1f : 0.22f); }
             if (tr.CanRepeat) { ink = tr.Repeat > 0 ? Silver : Glow; Sign(RepeatSign, 194, 0, tr.Repeat > 0 ? 1f : 0.22f); if (tr.Repeat == 2) Tiny("1", 205, 1, 1f); }
             ink = Silver;
-            string now = DateTime.Now.ToString("HH:mm");
+            string now = DateTime.Now.ToString("HH':'mm");
             Number(f.Blink ? now : now.Replace(':', ' '), 254 - DigitWidth(now), 0, 0.8f);
 
             const int x = 53;
@@ -534,7 +534,7 @@ namespace RetroDeck
         void BigClock(Frame f)
         {
             var now = DateTime.Now;
-            string time = now.ToString("HH:mm");
+            string time = now.ToString("HH':'mm");
             var m = Text(time, 42, true);
             double sweep = (now.Second % 10 + now.Millisecond / 1000.0) * 130 - 130;       // a reflex every ten seconds
             int x = (W - m.W) / 2;

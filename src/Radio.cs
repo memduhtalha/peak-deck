@@ -141,7 +141,7 @@ namespace RetroDeck
             bool other = Station == null || Station.Url != station.Url;
             Station = station;
             tunes++;
-            playing = true; held = winding = false; behind = 0; failed = false; quiet = true; heard = false; attempts = 0; detour = null; plain = false;
+            playing = true; held = winding = false; behind = 0; failed = false; quiet = true; heard = false; attempts = 0; detour = null; plain = barred = false;
             if (other) { icon = null; iconId--; }
             if (feed != null) { if (!other || !Park(feed)) feed.Close(); feed = null; }        // the same one again, from the list or after a long pause: always live
             returning = false;
@@ -203,7 +203,7 @@ namespace RetroDeck
             if (s == null) { t.Title = Lang.T("Choose a station|Sender wählen"); t.Artist = Lang.T("LIST or SEARCH|LIST oder SEARCH"); return t; }
             string about = s.Country + (s.Bitrate > 0 ? "  " + s.Bitrate + " kbit/s" : "");
             t.Title = s.Name;
-            t.Artist = failed ? Lang.T("Station does not answer|Sender antwortet nicht") : playing && quiet ? Lang.T(heard ? "Reconnecting ...|Verbinde neu ..." : "Connecting ...|Verbinde ...") : about;
+            t.Artist = failed ? Lang.T("Station does not answer|Sender antwortet nicht") : playing && quiet && Network.Offline ? Lang.T("No internet, PEAK keeps trying|Kein Internet, PEAK versucht es weiter") : playing && quiet ? Lang.T(heard ? "Reconnecting ...|Verbinde neu ..." : "Connecting ...|Verbinde ...") : about;
             var fed = feed;
             t.Live = true;
             if (fed != null && Winds) { t.Behind = Behind; t.Room = Math.Max(0, fed.Here - fed.First); }

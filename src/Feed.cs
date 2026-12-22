@@ -22,6 +22,7 @@ namespace RetroDeck
         public readonly string Address, Source;
         public volatile bool Unfit;             // a kind of stream we cannot hand on
         public volatile int Seams, Cuts;        // connections made again: joined without a gap, or with one
+        public volatile int Refused;            // so many times in a row the station did not let us in
         public volatile bool Warm;              // fetched before it is wanted: keeps only the last minutes
         readonly TcpListener door;
         readonly ManualResetEvent over = new ManualResetEvent(false);
@@ -342,8 +343,8 @@ namespace RetroDeck
                 // no word for a while; some stations always pause between two portions, so wait longer next time
                 catch (IOException) { if (total > 0 && Waiting * 1000 > patience - 300) patience = Math.Min(5000, patience + 700); }
                 catch (Exception) { if (!running) return; }
-                troubles = total > before ? 0 : troubles + 1;
-                over.WaitOne(Math.Min(3000, troubles * 300));
+                Refused = troubles = total > before ? 0 : troubles + 1;
+                over.WaitOne(Warm ? Math.Min(30000, troubles * 1000) : Math.Min(3000, troubles * 300));        // nobody waits for one that is only fetched ahead
             }
         }
 
@@ -362,6 +363,7 @@ namespace RetroDeck
                 {
                     string kind = (response.ContentType ?? "").ToLowerInvariant();
                     if (kind.Contains("mpegurl")) { if (kind.Contains("apple")) return false; Refuse(); return true; }
+                    if (Warm && kind.Contains("text/html")) throw new IOException("a page, no sound");         // a dead address that leads somewhere else
                     if (kind.Contains("ogg") || kind.Contains("flac") || kind.Contains("scpls") || kind.Contains("video") || kind.Contains("text")) { Refuse(); return true; }
                     int every;                                      // so many bytes of sound between two notes
                     if (!asks || !int.TryParse(response.Headers["icy-metaint"], out every) || every <= 0 || every > 200000) every = 0;

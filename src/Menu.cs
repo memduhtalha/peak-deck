@@ -642,7 +642,7 @@ namespace RetroDeck
             double open = Ease(m.OpenAge / 0.28), goal = MenuLeft + m.Category * MenuStep;
             markX = markX < 0 ? goal : markX + (goal - markX) * (1 - Math.Exp(-f.Delta * 20));
             ink = Silver; Label(Lang.T("MENU|MENÜ"), 2, 1, 0.95f);
-            ink = Glow; LabelRight(DateTime.Now.ToString("HH:mm"), 254, 1, 0.7f);
+            ink = Glow; LabelRight(DateTime.Now.ToString("HH':'mm"), 254, 1, 0.7f);
             Rect(0, 10, (int)(W * open), 1, 0.4f);
             // a light below the marked picture
             for (int x = -24; x <= 24; x++) { double v = 1 - Math.Abs(x) / 24.0; for (int y = 0; y < 26; y++) Set((int)Math.Round(markX) + x, 13 + y, (float)(0.16 * v * v * Math.Sin((y + 1) / 27.0 * Math.PI))); }

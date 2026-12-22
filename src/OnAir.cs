@@ -23,6 +23,7 @@ namespace RetroDeck
         volatile string detour;                 // a newer address from the directory, when the old one is dead
         public int Reconnects;
         Feed feed;                              // fetches stations that send in small pieces
+        bool barred;                            // the server turned us away: Windows gets one try, not two
         bool plain;                             // ... but not this one: Windows has to play it
 
         void Connect(Sound.Change how = Sound.Change.Hard)
@@ -78,8 +79,15 @@ namespace RetroDeck
             }
             // the reserve is used up and the station sends nothing: the feed is already asking again
             if (fed != null && !fed.Unfit && heard && fed.Waiting > 1 && fed.Waiting < 25 && fed.Reserve < 1.5) return;
-            if (!open && !broken && (now - opened).TotalSeconds < 15) return;        // still connecting
-            if (!heard && attempts >= 3) { Fail(); return; }
+            // an address that turns us away again and again is not waited for
+            bool shut = !heard && fed != null && !fed.Unfit && fed.End <= 0 && fed.Refused >= 3 && (now - opened).TotalSeconds > 4;
+            if (shut) barred = true;
+            if (!open && !broken && !shut && (now - opened).TotalSeconds < 15) return;        // still connecting
+            if (!heard && (attempts >= 3 || barred && plain && attempts >= 2))
+            {
+                if (!Network.Offline) { Fail(); return; }
+                attempts = 1; plain = barred = false; nextTry = now.AddSeconds(4);          // without internet the station is not to blame: go on trying
+            }
             if (nextTry == DateTime.MinValue) nextTry = now.AddSeconds(fed != null && !fed.Unfit && heard && attempts < 6 && fed.Reserve > 1.5 ? 0 : Pauses[Math.Min(attempts, Pauses.Length - 1)]);
             if (now < nextTry) return;
             attempts++;

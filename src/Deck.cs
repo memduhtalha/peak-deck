@@ -986,7 +986,12 @@ namespace RetroDeck
                 EndNight();
                 remote.Stop();
                 if (diary != null) diary.Close();
-                beating = false; capture.Stop(); queue.Stop(); library.Stop(); player.PutBack(); settings.RadioVolume = (int)Math.Round(sound.Volume * 100); radio.Close(); music.Close(); sound.Close();
+                beating = false;
+                // all of them stop at the same time; one after the other took up to five seconds
+                capture.Stop(); queue.Halt(); library.Halt();
+                var leaving = Stopwatch.StartNew();
+                player.PutBack(); settings.RadioVolume = (int)Math.Round(sound.Volume * 100); radio.Close(); music.Close(); sound.Close();
+                queue.Stop(1800 - (int)leaving.ElapsedMilliseconds); library.Stop(1800 - (int)leaving.ElapsedMilliseconds);
                 Unmute();
                 if (!demo) settings.Save();
             };
@@ -1926,7 +1931,7 @@ namespace RetroDeck
 
             if (restart > 0) { introStyle = restart; bootAt = t; restart = 0; }
             if (preview > 0) { outroStyle = preview; previewAt = t; preview = 0; }
-            if (radio.On && InLib() && t - peekedAt > 0.5)
+            if (radio.On && InLib() && !unseen && t - peekedAt > 0.5)
             {
                 peekedAt = t;
                 var rows = radio.List.Entries;
@@ -1938,7 +1943,7 @@ namespace RetroDeck
                 Closing = closingAt >= 0 ? t - closingAt : (previewAt >= 0 && t - previewAt < Oel.OutroLength ? t - previewAt : -1), Intro = introStyle, Outro = outroStyle, Style = settings.Style, MeterStyle = settings.Styles[0], Titles = settings.Auto && settings.Titles == 0 ? 1 : settings.Titles,        // the automatic show always says what is playing
                 Message = t < messageUntil ? message : null, Bar = bar, MessageAge = t - messageSince, MessageLeft = messageUntil - t,
                 Flash = flash, FlashAge = t - flashAt, Wind = windDir != 0 ? windDir : radio.On && t < tapeUntil ? tapeWay : 0, WindSpeed = windDir == 0 ? 20 : radio.On ? RadioSpeed(t - windFrom) : WindSpeed(t),
-                TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH:mm") : null,
+                TapeTime = radio.On && (windDir != 0 || t < tapeUntil) ? radio.TimeOf(windDir == 0 ? 0 : windPos).ToString("HH':'mm") : null,
                 Tuning = radio.On && (settings.View == View.Info || settings.View == View.Movie) && !resting ? radio.Tuning : -1, TuneFrom = radio.LeavingName, TuneTo = radio.Station == null ? "" : radio.Station.Name, TuneWay = tuneWay, TuneWait = radio.TuneWait, TuneLock = radio.TuneLock, TuneNote = radio.Station == null ? "" : radio.Station.Country, Loud = t < loudUntil,
                 Menu = MenuNow(t), Review = ReviewNow(t), Words = LyricsNow(t), Phone = PhoneNow(), Tone = ToneNow(), Weather = WeatherNow(), HelpPage = helpPage, Trip = TripNow(t), WelcomeAt = welcomeAt, Outside = weather.Now, Fahrenheit = settings.Fahrenheit, RealSky = settings.RealSky,
                 Clip = clips.Current, ClipError = clips.Error, ClipFps = settings.ClipFps,
