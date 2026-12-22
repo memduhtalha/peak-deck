@@ -248,6 +248,7 @@ namespace RetroDeck
                 Note(styles, "Another look of this animation|Anderes Aussehen der Animation", "variante style"),
                 Note(Flip("Auto show|Auto-Show", settings.Auto, ToggleAuto), "Another animation with every song|Bei jedem Song eine andere", "automatisch wechseln animation"),
                 Note(finish, "From chrome to jeans and lava|Von Chrom bis Jeans und Lava", "skin rahmen holz gold design aussehen farbe"),
+                Note(Flip("Live housing|Live-Gehäuse", settings.Live, ToggleLive), "Stars twinkle, neon breathes|Sterne funkeln, Neon atmet", "animiert bewegt animation galaxie opal neon glühwürmchen gehäuse"),
                 Note(colors, "The light of the dots|Farben für die Leuchtpunkte", "theme licht beleuchtung farben farbe"),
                 Note(Dial("Own color: tone|Eigene Farbe: Ton", () => settings.Hue + "°", step => { settings.Hue = (settings.Hue + step * 5 + 360) % 360; SetColor(Oel.Own, false); }), "Any color you like|Jede Farbe, die du willst", "farbton displayfarbe"),
                 Note(Dial("Own color: strength|Eigene Farbe: Kraft", () => settings.Rich + " %", step => { settings.Rich = Math.Max(0, Math.Min(100, settings.Rich + step * 10)); SetColor(Oel.Own, false); }), "From pale to strong|Von blass bis kräftig", "sättigung displayfarbe"),
@@ -277,10 +278,10 @@ namespace RetroDeck
 
         static readonly Tuple<string, string, string>[] FinishGroups = {
             Tuple.Create("Metal|Metall", "face dark gold copper damascus", "Chrome, gold, copper, steel|Chrom, Gold, Kupfer, Stahl"),
-            Tuple.Create("Wood and cloth|Holz und Stoff", "walnut birch leather denim baize", "Warm and soft|Warm und weich"),
-            Tuple.Create("Stone and ceramic|Stein und Keramik", "marble nero jade terrazzo porcelain pearl", "Cool and polished|Kühl und poliert"),
+            Tuple.Create("Wood and cloth|Holz und Stoff", "walnut birch charred leather denim baize", "Warm and soft|Warm und weich"),
+            Tuple.Create("Stone and ceramic|Stein und Keramik", "marble nero opal jade terrazzo porcelain pearl", "Cool and polished|Kühl und poliert"),
             Tuple.Create("Paint and plastic|Lack und Kunststoff", "piano red blue green chameleon carbon amber mint grape", "Shiny and colorful|Glänzend und farbig"),
-            Tuple.Create("Nature and light|Natur und Licht", "lava ocean sunset", "For those who like it bold|Für alle, die es auffällig mögen"),
+            Tuple.Create("Nature and light|Natur und Licht", "galaxy neon fireflies lava ocean sunset", "For those who like it bold|Für alle, die es auffällig mögen"),
             Tuple.Create("90s car radio|90er-Autoradio", "din-black din-silver", "Another shape: flat, with smoked glass|Andere Form: flach, mit Rauchglas") };
 
         // ---------- 6: time and weather ----------

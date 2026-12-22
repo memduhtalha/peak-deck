@@ -175,11 +175,16 @@ namespace RetroDeck
                     plates[i] = i == 0 ? Housing(names[i], shape.Ending) : i == 1 ? Housing(names[i], shape.Ending + "-down") : Plate.From(Picture(names[i]));
                     if (k < 2) plates[i] = plates[i].Shrink(k / 2, w, h);
                 }
+                var glows = new BitmapSource[lights.Length];         // see Live.cs
+                if (look.Live && settings.Live)
+                    for (int i = 0; i < glows.Length; i++) { var plate = Plate.From(Picture(look.File + "-light" + i + ".png")); glows[i] = (k < 2 ? plate.Shrink(k / 2, w, h) : plate).Picture(); }
                 BitmapSource face = plates[0].Picture(), down = plates[1].Picture(), glass = plates[2].Picture();
                 Action show = () => {
                     if (mine != sharpTurn) return;
                     TakeForm(shape);
                     Fit(facePicture, face, k); Fit(glassPicture, glass, k);
+                    for (int i = 0; i < glows.Length; i++) if (glows[i] == null) lights[i].Source = null; else Fit(lights[i], glows[i], k);
+                    livedAt = -1;
                     foreach (var d in downPictures)
                     {
                         int x0 = (int)Math.Floor(d.Part.X / 2.0 * k), y0 = (int)Math.Floor(d.Part.Y / 2.0 * k);

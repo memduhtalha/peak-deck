@@ -25,7 +25,7 @@ namespace RetroDeck
         public int Style { get { return Styles[(int)Scene]; } set { Styles[(int)Scene] = value; } }
         public int X = int.MinValue, Y = int.MinValue;       // where the window was, in screen pixels
         public int MiniX = int.MinValue, MiniY = int.MinValue, MiniScale = 1000;
-        public bool Mini, MiniTop = true, MiniKeys = true;                     // the mini mode has its own place, size and overlay
+        public bool Mini, MiniTop = true, MiniKeys = true, Live = true;                     // the mini mode has its own place, size and overlay
         public bool RemoteTls, Remote;                                    // the phone may control PEAK
         public string RemoteCode = "";                         // the secret part of its address
         public string Town = "";                               // latitude;longitude;name for the weather
@@ -145,6 +145,7 @@ namespace RetroDeck
                     if (p[0] == "mini") s.Mini = v != 0;
                     if (p[0] == "minitop") s.MiniTop = v != 0;
                     if (p[0] == "minikeys") s.MiniKeys = v != 0;
+                    if (p[0] == "live") s.Live = v != 0;
                     if (p[0] == "miniscale") s.MiniScale = Math.Max(500, Math.Min(2000, v));
                     if (p[0] == "minix") s.MiniX = v;
                     if (p[0] == "miniy") s.MiniY = v;
@@ -180,7 +181,7 @@ namespace RetroDeck
                     "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
                     "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "endshow=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "prewarm=" + (Prewarm ? 1 : 0), "stream=" + (Stream ? 1 : 0), "adescape=" + (AdEscape ? 1 : 0), "songalert=" + (SongAlert ? 1 : 0), "findwith=" + FindIn, "tripfill=" + (TripFill ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
-                    "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "minikeys=" + (MiniKeys ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
+                    "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "minikeys=" + (MiniKeys ? 1 : 0), "live=" + (Live ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
         }
     }
 
@@ -637,6 +638,7 @@ namespace RetroDeck
         void BuildFaceplate()
         {
             facePicture = PutPicture(Housing(Finishes[settings.Finish].File, AllForms[Finishes[settings.Finish].Shape].Ending).Picture(), 0, 0, DeckW, DeckH);
+            for (int i = 0; i < lights.Length; i++) { lights[i] = PutPicture(null, 0, 0, DeckW, DeckH); lights[i].Opacity = 0; }
             fpsText = Label("", form.Fps.X, form.Fps.Y, 11, Solid("#8C919C"), 140, false);
 
             glow = new System.Windows.Controls.Image { Source = halo, Width = Oel.HazeW * Dot, Height = Oel.HazeH * Dot, Opacity = 0.6,
@@ -1516,7 +1518,7 @@ namespace RetroDeck
 
         // The housings. Lit: the keys shine in the colour of the display. Grip: how strong the ribs of the
         // knob are. Lines: the three lines in the corner, on a light or a dark front.
-        public class Finish { public string Name, File, Lines; public int Shape; public bool Lit; public double Grip, Lip; }
+        public class Finish { public string Name, File, Lines; public int Shape; public bool Lit, Live; public double Grip, Lip; }
         public static readonly Finish[] Finishes = {
             new Finish { Name = "Silver|Silber", File = "face", Grip = 1, Lip = 1, Lines = "#50555F" },
             new Finish { Name = "Smoked chrome|Rauchchrom", File = "dark", Grip = 0.4, Lip = 0.15, Lines = "#8A919E", Lit = true },
@@ -1547,7 +1549,12 @@ namespace RetroDeck
             new Finish { Name = "Ocean|Ozean", File = "ocean", Grip = 0.5, Lip = 0.3, Lines = "#DFF3F2" },
             new Finish { Name = "Sunset|Abendrot", File = "sunset", Grip = 0.28, Lip = 0.12, Lines = "#5A1F3A" },
             new Finish { Name = "Car radio, black|Autoradio, schwarz", File = "din-black", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true },
-            new Finish { Name = "Car radio, silver|Autoradio, silber", File = "din-silver", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true } };
+            new Finish { Name = "Car radio, silver|Autoradio, silber", File = "din-silver", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true },
+            new Finish { Name = "Galaxy|Galaxie", File = "galaxy", Grip = 0.34, Lip = 0.1, Lines = "#9A96C8", Live = true },
+            new Finish { Name = "Black opal|Schwarzer Opal", File = "opal", Grip = 0.34, Lip = 0.1, Lines = "#8E96A0", Live = true },
+            new Finish { Name = "Neon glass|Neonglas", File = "neon", Grip = 0.28, Lip = 0.12, Lines = "#8A7CC4", Live = true },
+            new Finish { Name = "Fireflies|Glühwürmchen", File = "fireflies", Grip = 0.3, Lip = 0.16, Lines = "#B2402A", Live = true },
+            new Finish { Name = "Charred wood|Verkohltes Holz", File = "charred", Grip = 0.35, Lip = 0.12, Lines = "#B98A55" } };
 
         void SetFinish(int n, bool announce)
         {
@@ -1934,6 +1941,7 @@ namespace RetroDeck
             FillNight(picture);
             ShowZap(picture, t);
             FlowColor(t);
+            FollowLights(t);
             if (WindowState != WindowState.Minimized || closingAt >= 0 || remote.Watched) Draw(picture);
             FollowRemote(t);
 

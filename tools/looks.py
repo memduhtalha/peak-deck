@@ -9,7 +9,7 @@ import faceplate as F
 import skins as S
 X, Y, K, W, H = F.X, F.Y, F.K, F.W, F.H
 cover, ramp, smooth, box, disc = F.cover, F.ramp, F.smooth, F.box, F.disc
-FILES = ('stone', 'plastic', 'cloth', 'glow', 'din')
+FILES = ('stone', 'plastic', 'cloth', 'glow', 'din', 'night', 'craft')
 SYMBOLS = ('prev', 'next', 'play', 'min', 'close', 'shuffle', 'repeat', 'heart')
 
 
@@ -117,4 +117,5 @@ if __name__ == '__main__':
     for name in sys.argv[1:] or looks:
         build(looks[name](), False).save(name + '.png')
         build(looks[name](), True).only_keys().save(name + '-down.png')
+        if hasattr(looks[name], 'light'): sys.modules[looks[name].__module__].save_light(looks[name](), name)       # fades in and out, see src/Live.cs
         print(name, flush=True)

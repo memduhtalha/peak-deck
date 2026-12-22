@@ -4,6 +4,7 @@
 # Also writes assets/pictures.rsp, the list of pictures Start.bat puts into the program.
 import glob
 import os
+import shutil
 import sys
 import numpy as np
 from PIL import Image
@@ -23,6 +24,9 @@ def pack(name):
         if not os.path.exists(file): Image.fromarray(a).save(file, optimize=True)
         if not np.array_equal(np.asarray(Image.open(file)), a): sys.exit(form % name + ' has another outline than mask%s.png' % kind)
         Image.fromarray(rgb).save(os.path.join(TO, form % name + '.jpg'), quality=94, subsampling=0, optimize=True)
+    for i in range(3):                # the light of the living housings, see src/Live.cs
+        light = os.path.join(FROM, '%s-light%d.png' % (name, i))
+        if os.path.exists(light): shutil.copy(light, TO)
 
 
 if __name__ == '__main__':
