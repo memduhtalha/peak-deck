@@ -113,6 +113,16 @@ Schreibweise (und das Cover) aus der öffentlichen Musiksuche von Apple; gesende
 Die Sender kommen aus dem freien Verzeichnis [radio-browser.info](https://www.radio-browser.info). Die Küsten der Weltkugel kommen von [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei). PEAK
 schickt dorthin deinen Suchtext und den gewählten Sender und verbindet sich direkt mit dem Sender, den du hörst.
 
+## PEAK im Stream (Discord, OBS)
+
+Teile das PEAK-Fenster mit Ton: Radio und eigene Musik sind im Stream zu hören. Spotify und Apple Music spielen in ihren eigenen Programmen; für sie den ganzen Bildschirm mit Ton teilen.
+
+*Menü* ▸ *Verhalten* ▸ *Streamer-Ansicht* sorgt dafür, dass das Bild auch hinter einem Spiel weiterläuft, und verbirgt auf dem Display deinen Ort, die Sonnenzeiten, den Handy-Code und persönliche Hinweise. Senderland, Verlauf und gemerkte Songs bleiben sichtbar, wenn du sie selbst öffnest.
+
+## Kein Internet, kein Lautsprecher
+
+Ohne Internet zeigt das Radio einen Sendemast und spielt von selbst weiter, sobald die Verbindung zurück ist; `Enter` oder ein Klick auf das Display startet deine eigene Musik. Ist kein Lautsprecher da (zum Beispiel, weil der Kopfhörer aus ist), wartet PEAK und macht danach weiter.
+
 ## Equalizer
 
 `EQ` oder `E` zeigt zehn Regler von 32 Hz bis 16 kHz. Du stellst sie mit der Maus, dem Mausrad oder den

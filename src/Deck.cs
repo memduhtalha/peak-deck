@@ -32,7 +32,7 @@ namespace RetroDeck
         public bool RainAlert = true, RealSky = true, Fahrenheit;
         public bool Fresh;                                     // the very first start
         public bool Even = true;                               // every song and station equally loud
-        public bool Stream;                                    // painted also when another window covers it, for those who share it
+        public bool Stream;                                    // streamer view: painted also when covered, and nothing private on the display
         public bool Prewarm = true;                            // the stations heard next are fetched silently before
         public bool AdEscape = true, SongAlert = true;         // away from a marked ad break; a remembered song on a favorite
         public int Cross = 4, Bass, Space;

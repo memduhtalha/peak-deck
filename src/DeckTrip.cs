@@ -493,7 +493,7 @@ namespace RetroDeck
 
         void WatchFavorites(double t)
         {
-            if (!settings.SongAlert || Network.Metered || !radio.Playing || asleep || InTrip() || t - favoritesAt < 5) return;
+            if (!settings.SongAlert || settings.Stream || Network.Metered || !radio.Playing || asleep || InTrip() || t - favoritesAt < 5) return;
             favoritesAt = t;
             var likes = Likes;
             if (likes.Count == 0) return;

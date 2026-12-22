@@ -11,7 +11,7 @@ namespace RetroDeck
         public Report Report;
         public string Town, Big, Small;
         public int Page, RainIn = -1;
-        public bool Waiting;
+        public bool Waiting, Hidden;            // streamer view: no town, no sunrise
         public string Typed;                    // not null = the town is being typed
         public List<Town> Found;
         public int Chosen, First;
@@ -51,7 +51,7 @@ namespace RetroDeck
             if (!InWeather()) { townText = null; townPicking = false; }
             weather.Follow();
             var r = weather.Now;
-            if (r == null || !settings.RainAlert || InWeather() || ringing || t - rainTold < 3 * 3600) return;
+            if (r == null || !settings.RainAlert || settings.Stream || InWeather() || ringing || t - rainTold < 3 * 3600) return;
             int minutes = r.RainIn(DateTime.UtcNow);
             if (minutes < 0) return;
             rainTold = t;
@@ -62,6 +62,12 @@ namespace RetroDeck
         {
             if (!InWeather()) return null;
             var p = new WeatherPicture { Page = weatherPage, Typed = townText };
+            if (settings.Stream && (townText != null || townPicking || town == null))
+            {
+                p.Typed = null;
+                p.Big = T("Hidden|Verborgen"); p.Small = T("To choose the town, turn the streamer view off|Ort wählen: erst Streamer-Ansicht ausschalten");
+                return p;
+            }
             if (townText != null) return p;
             if (townPicking)
             {
@@ -76,14 +82,15 @@ namespace RetroDeck
                 return p;
             }
             if (town == null) { p.Typed = townText = ""; return p; }
-            p.Town = town.Name;
+            p.Hidden = settings.Stream;
+            p.Town = settings.Stream ? T("Weather|Wetter") : town.Name;
             p.Report = weather.Now;
             if (p.Report != null) p.RainIn = p.Report.RainIn(DateTime.UtcNow);
             else
             {
                 p.Waiting = !weather.Failed;
                 p.Big = weather.Failed ? T("No answer|Keine Antwort") : T("Asking for the weather|Hole das Wetter");
-                p.Small = town.Name;
+                p.Small = settings.Stream ? "" : town.Name;
             }
             return p;
         }
@@ -181,7 +188,7 @@ namespace RetroDeck
         {
             var menu = Item("Weather|Wetter", false, null);
             menu.Items.Add(Item("Show the weather (F4)|Wetter zeigen (F4)", InWeather(), ToggleWeather));
-            string now = town == null ? "" : ": " + town.Name.Replace('|', ' ').Replace("_", "__");
+            string now = town == null || settings.Stream ? "" : ": " + town.Name.Replace('|', ' ').Replace("_", "__");
             menu.Items.Add(Item("Choose the town" + now + "|Ort wählen" + now, false, ChangeTown));
             menu.Items.Add(Flip("Tell me before it rains|Vor Regen Bescheid sagen", settings.RainAlert, () => settings.RainAlert = !settings.RainAlert));
             menu.Items.Add(Flip("Real rain and snow in landscapes and cities|Echter Regen und Schnee in Landschaften und Städten", settings.RealSky, () => settings.RealSky = !settings.RealSky));

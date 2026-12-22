@@ -68,7 +68,7 @@ namespace RetroDeck
         // A little praise for a song you keep coming back to.
         void SongCounted(Heard h)
         {
-            if (!diary.Ready || radio.On || menuOpen || resting) return;
+            if (!diary.Ready || settings.Stream || radio.On || menuOpen || resting) return;
             int n = diary.Plays(h);
             if (n == 10 || n == 25 || n == 50 || n % 100 == 0 && n > 0) Notice(T("PLAY NUMBER |ZUM ") + n + T("|. MAL"));
         }

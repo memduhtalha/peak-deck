@@ -101,6 +101,12 @@ namespace RetroDeck
             if (!InPhone()) return null;
             string address = PhoneShown ?? remote.Address;
             var p = new PhonePicture { There = phoneThere };
+            if (settings.Stream)
+            {
+                p.Title = T("Hidden|Verborgen");
+                p.Line = T("To see the code, turn the streamer view off|Code zeigen: erst Streamer-Ansicht ausschalten");
+                return p;
+            }
             if (address == null)
             {
                 p.Title = T("Phone remote|Handy-Steuerung");
@@ -138,7 +144,7 @@ namespace RetroDeck
                 phoneThere = there;
                 if (there)
                 {
-                    Say(T("PHONE CONNECTED|HANDY VERBUNDEN"));
+                    if (!settings.Stream) Say(T("PHONE CONNECTED|HANDY VERBUNDEN"));
                     if (InPhone()) LeaveReview();
                 }
             }

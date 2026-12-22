@@ -160,7 +160,7 @@ namespace RetroDeck
                 weekUntil = 0;
                 if (InReview() && reviewPage == 4 && reviewMoved == weekMoved) LeaveReview();       // nobody touched it
             }
-            if (weekLooked || demo || diary == null || !diary.Ready || t - bootAt < Oel.IntroLength + 4 || ringing || menuOpen || closingAt >= 0 || settings.View != View.Info) return;
+            if (weekLooked || settings.Stream || demo || diary == null || !diary.Ready || t - bootAt < Oel.IntroLength + 4 || ringing || menuOpen || closingAt >= 0 || settings.View != View.Info) return;
             weekLooked = true;
             var today = DateTime.Today;
             var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));

@@ -54,6 +54,14 @@ namespace RetroDeck
             if (before && !unseen) Hurry();
         }
 
+        // For those who share the window: the picture never stands still, and the town, the phone code and personal notes stay hidden.
+        void ToggleStream()
+        {
+            settings.Stream = !settings.Stream;
+            settings.Save();
+            Say(settings.Stream ? T("STREAMER VIEW ON|STREAMER-ANSICHT AN") : T("STREAMER VIEW OFF|STREAMER-ANSICHT AUS"));
+        }
+
         // Looks at 15 spots of the radio. See-through windows do not count as a cover.
         bool Covered()
         {

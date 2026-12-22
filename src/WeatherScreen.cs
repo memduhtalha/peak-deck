@@ -93,7 +93,7 @@ namespace RetroDeck
         {
             var h = p.Report.Hours;
             ink = Silver; Label(Lang.T("24 HOURS|24 STUNDEN"), 2, 1, 0.95f);
-            if (p.Report.Days.Count > 0)
+            if (p.Report.Days.Count > 0 && !p.Hidden)          // the times of the sun give the place away
             {
                 var d = p.Report.Days[0];
                 ink = Hot; LabelRight(Lang.T("SUN |SONNE ") + d.Rise.ToString("H:mm", CultureInfo.InvariantCulture) + " - " + d.Set.ToString("H:mm", CultureInfo.InvariantCulture), 254, 1, 0.9f);

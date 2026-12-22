@@ -113,6 +113,16 @@ spelling (and the cover) in Apple's public music search; only artist and title a
 The stations come from the free directory [radio-browser.info](https://www.radio-browser.info). The coasts of the globe come from [Natural Earth](https://www.naturalearthdata.com) (public domain). PEAK
 sends it your search text and the chosen station, and connects directly to the station you listen to.
 
+## PEAK in a stream (Discord, OBS)
+
+Share the PEAK window with sound: radio and your own music are heard in the stream. Spotify and Apple Music play in their own programs; share the whole screen with sound for them.
+
+*Menu* ▸ *Behavior* ▸ *Streamer view* keeps the picture moving behind a game and hides your town, the times of the sun, the phone code and personal notes on the display. The country of the stations, your history and kept songs still show when you open them yourself.
+
+## No internet, no speaker
+
+Without internet the radio shows a transmitter mast and goes on by itself when the connection is back; `Enter` or a click on the display starts your own music. When there is no speaker (the headset is off, for example), PEAK waits and then goes on.
+
 ## Equalizer
 
 `EQ` or `E` shows ten faders from 32 Hz to 16 kHz. Drag them with the mouse, use the mouse wheel or the
