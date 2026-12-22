@@ -130,7 +130,8 @@ namespace RetroDeck
                 var settings = new AudioGraphSettings(AudioRenderCategory.Media);
                 var format = AudioEncodingProperties.CreatePcm(48000, 2, 32);       // the equalizer knows nothing above 48 kHz
                 format.Subtype = "Float";
-                settings.EncodingProperties = format;
+                // The graph runs at the rate of the speakers. Asked for 48 kHz on speakers with another rate, Windows
+                // converts in a place where programs that record only PEAK (Discord, OBS) hear nothing at all.
                 var made = Wait(AudioGraph.CreateAsync(settings));
                 if (made.Status != AudioGraphCreationStatus.Success) throw new InvalidOperationException("no audio graph: " + made.Status);
                 graph = made.Graph;
@@ -160,6 +161,9 @@ namespace RetroDeck
                     file = node;
                     input = node;
                 }
+                var inner = graph.CreateSubmixNode(format);         // everything PEAK does with the sound happens here, at 48 kHz
+                input.AddOutgoingConnection(inner);
+                input = inner;
                 for (int n = 0; n < 3; n++)
                 {
                     var eq = new EqualizerEffectDefinition(graph);
@@ -255,20 +259,15 @@ namespace RetroDeck
             public Balance Balance;             // stations only
             public string Name;
             public float[] Data = new float[0];
-            public volatile bool Through;       // false = straight to the speaker, nothing is changed
+            public volatile bool Through;       // false = the samples go on as they are, nothing is changed
             bool first = true;
 
-            public void Connect(bool through)
-            {
-                if (through) { first = true; Lift.AddOutgoingConnection(Speaker); } else Input.AddOutgoingConnection(Speaker);
-                Through = through;
-            }
+            // There is one way to the speaker: the part at 48 kHz cannot be joined to speakers with another rate directly.
+            public void Connect(bool through) { Lift.AddOutgoingConnection(Speaker); Through = through; }
 
             public void Change(bool through)
             {
-                if (through == Through) return;
-                if (through) Input.RemoveOutgoingConnection(Speaker); else Lift.RemoveOutgoingConnection(Speaker);
-                Connect(through);
+                Through = through;
             }
 
             // The samples that came since the last time.
@@ -296,10 +295,9 @@ namespace RetroDeck
 
             public void Push(int count)
             {
-                if (!Through) return;
                 try
                 {
-                    Shaper.Run(Data, count);
+                    if (Through) Shaper.Run(Data, count);
                     if (first) { first = false; Give(new float[1920], 1920); }          // 20 ms in hand
                     Give(Data, count);
                     if (Proof != null) using (var frame = Proof.GetFrame()) using (var buffer = frame.LockBuffer(AudioBufferAccessMode.Read)) using (var memory = buffer.CreateReference())
