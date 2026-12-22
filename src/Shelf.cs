@@ -31,7 +31,7 @@ namespace RetroDeck
                 try
                 {
                     if (!demo && File.Exists(LikedFile))
-                        foreach (var p in File.ReadAllLines(LikedFile, Encoding.UTF8).Select(l => l.Split('\t')))
+                        foreach (var p in Safe.Read(LikedFile).Select(l => l.Split('\t')))
                             if (p.Length >= 4 && p[2].Length > 0) liked.Add(new Liked { When = p[0], Artist = p[1], Title = p[2], Where = p[3] });
                 }
                 catch (IOException) { }

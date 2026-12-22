@@ -51,10 +51,13 @@ namespace RetroDeck
             if (thread != null) thread.Join(1500);
         }
 
+        public volatile bool Resting;
+
         void Run()
         {
             while (running)
             {
+                if (Resting && Active && !clearRequested && playRequested == null) { Thread.Sleep(200); continue; }       // nobody sees the list
                 try
                 {
                     if (Active && spotify != WantSpotify)

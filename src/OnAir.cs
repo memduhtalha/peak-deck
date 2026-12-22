@@ -60,6 +60,7 @@ namespace RetroDeck
             var now = DateTime.UtcNow;
             var fedNow = feed;
             if (fedNow != null && fedNow.Ads && Station != null) NoteAds(Station.Url);
+            if (sound.NoSpeaker) { opened = now; return; }          // not the fault of the station
             WatchMemory(now);
             WatchRescue();
             if (!playing || winding) return;
@@ -118,7 +119,8 @@ namespace RetroDeck
 
         void WatchSong()
         {
-            string silent = null;               // this station never tells
+            string silent = null;               // this station does not tell ...
+            DateTime silentUntil = DateTime.MinValue;       // ... and is asked again after a while
             string latest = "", latestCover = null;
             Feed before = null;
             DateTime pollAt = DateTime.MinValue, askAt = DateTime.MinValue;
@@ -152,7 +154,7 @@ namespace RetroDeck
                     }
                     else if (!string.IsNullOrEmpty(title)) elsewhere = null;
                 }
-                else if (s.Url == silent) { }
+                else if (s.Url == silent && DateTime.UtcNow < silentUntil) { }
                 else if (DateTime.UtcNow < pollAt) title = latest;
                 else
                 {
@@ -160,7 +162,7 @@ namespace RetroDeck
                     try
                     {
                         title = KralNumber(s.Url) > 0 ? ReadKral(KralNumber(s.Url), out cover) : s.Hls || s.Url.IndexOf(".m3u8", StringComparison.OrdinalIgnoreCase) > 0 ? ReadPlaylist(detour ?? s.Url) : ReadSong(s);
-                        if (title == null) silent = s.Url;
+                        if (title == null) { silent = s.Url; silentUntil = DateTime.UtcNow.AddMinutes(7); }
                         else if (IsName(title, s.Name)) title = "";
                     }
                     catch (Exception) { title = latest; cover = latestCover; }      // the network hiccups: keep it
@@ -193,6 +195,7 @@ namespace RetroDeck
         // a station plays to everyone who comes in is over before you are there.
         readonly Dictionary<string, Feed> warm = new Dictionary<string, Feed>();
         readonly Dictionary<string, DateTime> wanted = new Dictionary<string, DateTime>();
+        readonly Dictionary<string, DateTime> unfitUntil = new Dictionary<string, DateTime>();       // kinds of stream that cannot be fetched ahead
         public int WarmStarts;
         public bool Prewarm = true;
 
@@ -206,6 +209,8 @@ namespace RetroDeck
                     foreach (var s in wish.Where(s => s != null && Radio.IsWeb(s.Url)).Take(4))
                     {
                         if (Station != null && s.Url == Station.Url && (playing || held)) continue;
+                        DateTime until;
+                        if (unfitUntil.TryGetValue(s.Url, out until) && now < until) continue;
                         wanted[s.Url] = now;
                         if (warm.ContainsKey(s.Url) || warm.Count >= 4) continue;
                         try { warm[s.Url] = new Feed(s.Url) { Warm = true }; } catch (System.Net.Sockets.SocketException) { }
@@ -216,6 +221,7 @@ namespace RetroDeck
                     if (f.Ads) NoteAds(url);
                     DateTime when;
                     if (Prewarm && !f.Unfit && wanted.TryGetValue(url, out when) && (now - when).TotalSeconds < 20) continue;
+                    if (f.Unfit) { if (unfitUntil.Count > 1000) unfitUntil.Clear(); unfitUntil[url] = now.AddMinutes(30); }
                     f.Close(); warm.Remove(url); wanted.Remove(url);
                 }
             }
@@ -284,7 +290,7 @@ namespace RetroDeck
         {
             if (adsSeen != null) return;
             adsSeen = new HashSet<string>();
-            try { if (File.Exists(AdsFile)) foreach (var line in File.ReadAllLines(AdsFile)) if (line.Length > 0) adsSeen.Add(line); } catch (Exception) { }
+            try { if (File.Exists(AdsFile)) foreach (var line in Safe.Read(AdsFile)) if (line.Length > 0) adsSeen.Add(line); } catch (Exception) { }
         }
 
         static void NoteAds(string url)

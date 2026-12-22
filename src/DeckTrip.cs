@@ -291,7 +291,7 @@ namespace RetroDeck
         }
 
         // Words, prayers and sport: the trip wants music. Names and tags in many languages.
-        static readonly Regex Talk = new Regex(@"news|talk|info|notici|nachricht|haber|sport|quran|koran|coran|qur'an|islam|religio|christ|church|kirche|gospel|sermon|predigt|bible|bibel|catholic|katoli|worship|prayer|ilahi|dini|parlament|parliament|politic|قرآن|القرآن|إسلام|دين|بث مباشر", RegexOptions.IgnoreCase);
+        static readonly Regex Talk = new Regex(@"news|talk|info|notici|nachricht|haber|sport|quran|koran|coran|qur'an|islam|religio|christ|church|kirche|gospel|sermon|predigt|bible|bibel|catholic|katoli|worship|prayer|ilahi|dini|parlament|parliament|politic|قرآن|القرآن|إسلام|دين|بث مباشر", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         static bool Music(Station s) { return !Talk.IsMatch(s.Name + " " + s.Tags); }
 
         // ---------- the passport: where we were, and which stations we heard there ----------
@@ -305,7 +305,7 @@ namespace RetroDeck
             try
             {
                 if (System.IO.File.Exists(PassFile))
-                    foreach (var line in System.IO.File.ReadAllLines(PassFile))
+                    foreach (var line in Safe.Read(PassFile))
                     {
                         if (line.StartsWith("C\t")) pass.Add(line.Substring(2));
                         else if (line.StartsWith("S\t")) passHeard.Add(line.Substring(2));
@@ -317,7 +317,7 @@ namespace RetroDeck
         void WritePass()
         {
             if (demo) return;
-            try { System.IO.File.WriteAllLines(PassFile, pass.Select(c => "C\t" + c).Concat(passHeard.Select(s => "S\t" + s)).ToArray()); }
+            try { Safe.Write(PassFile, pass.Select(c => "C\t" + c).Concat(passHeard.Select(s => "S\t" + s)).ToArray()); }
             catch (Exception) { }
         }
 
@@ -420,13 +420,16 @@ namespace RetroDeck
             warmedAt = t;
             radio.Prewarm = settings.Prewarm && !demo;
             var wish = new List<Station>();
+            // only while something plays, and two minutes longer: a paused radio must not load all night
+            if (radio.Playing) playedAt = t;
+            bool live = t - playedAt < 120;
             var all = tripStations;
             if (InTrip() && all != null && all.Count > 0)
             {
                 if (going == Going.Fly && tripChosen >= 0 && tripChosen < all.Count) wish.Add(all[tripChosen]);
-                else if (going == Going.There && tripAt >= 0 && tripAt < all.Count) { wish.Add(all[(tripAt + 1) % all.Count]); wish.Add(all[(tripAt - 1 + all.Count) % all.Count]); }
+                else if (live && going == Going.There && tripAt >= 0 && tripAt < all.Count) { wish.Add(all[(tripAt + 1) % all.Count]); wish.Add(all[(tripAt - 1 + all.Count) % all.Count]); }
             }
-            else if (radio.On)
+            else if (radio.On && live)
             {
                 if (escapeFrom != null) wish.Add(escapeFrom);
                 if (InLib() && t - selectedSince > 0.6 && selected < radio.List.Entries.Count) { var e = radio.List.Entries[selected] as StationEntry; if (e != null) wish.Add(e.Station); }
@@ -439,14 +442,15 @@ namespace RetroDeck
 
         // ---------- away from an ad break, and back ----------
         Station escapeFrom, escapeTo;
-        double escapeAt;
+        double escapeAt, escapeUntil, playedAt = -999;
 
         void FleeAds(double t)
         {
+            if (!radio.Playing && !radio.GaveUp) { escapeFrom = null; return; }          // paused or stopped: PEAK never starts to play by itself
             if (escapeFrom != null)
             {
                 if (!radio.On || radio.Station == null || radio.Station.Url != escapeTo.Url) { escapeFrom = null; return; }     // the user chose something else
-                if (t - escapeAt > 6 && radio.AdOver(escapeFrom.Url) || t - escapeAt > 240)
+                if (radio.GaveUp || t - escapeAt > 6 && t >= escapeUntil && radio.AdOver(escapeFrom.Url) || t - escapeAt > 240)
                 {
                     var back = escapeFrom;
                     escapeFrom = null;
@@ -455,10 +459,10 @@ namespace RetroDeck
                 }
                 return;
             }
-            if (!settings.AdEscape || !radio.On || InTrip() || radio.Station == null || radio.AdLeft < 8) return;
+            if (!settings.AdEscape || !radio.On || !radio.Playing || InTrip() || radio.Station == null || radio.Behind > 1.5 || radio.AdLeft < 8) return;
             var to = new[] { radio.NextInRow(1), radio.NextInRow(-1) }.Where(s => s != null).OrderByDescending(s => radio.IsWarm(s.Url)).FirstOrDefault();
             if (to == null) return;
-            escapeFrom = radio.Station; escapeTo = to; escapeAt = t;
+            escapeFrom = radio.Station; escapeTo = to; escapeAt = t; escapeUntil = t + Math.Min(200, radio.AdLeft);
             Tune(to);
             Notice(T("AD BREAK ON|WERBEPAUSE AUF") + " " + escapeFrom.Name.ToUpperInvariant() + T(": BACK WHEN IT IS OVER|: ZURÜCK, SOBALD SIE VORBEI IST"));
         }
@@ -482,7 +486,7 @@ namespace RetroDeck
 
         void WatchFavorites(double t)
         {
-            if (!settings.SongAlert || !radio.On || InTrip() || t - favoritesAt < 5) return;
+            if (!settings.SongAlert || !radio.Playing || asleep || InTrip() || t - favoritesAt < 5) return;
             favoritesAt = t;
             var likes = Likes;
             if (likes.Count == 0) return;

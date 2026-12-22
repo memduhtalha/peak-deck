@@ -101,10 +101,15 @@ namespace RetroDeck
 
         void Run()
         {
+            bool was = false;
+            absent = false;
             while (running)
             {
                 try
                 {
+                    // Looked up when the list is opened, not again and again: that would wake the app and take its page away.
+                    bool opened = Active && !was;
+                    was = Active;
                     if (Active && spotify != WantSpotify)
                     {
                         spotify = WantSpotify;
@@ -123,7 +128,7 @@ namespace RetroDeck
                             Current = new QueueState { Status = "LOADING ...|LADE ...", Spotify = spotify };
                             Load();
                         }
-                        else if ((DateTime.UtcNow - loaded).TotalSeconds > 25 && Query == null) Load();
+                        else if ((opened || absent) && (DateTime.UtcNow - loaded).TotalSeconds > 25 && Query == null) Load();
                         else if (loaded == DateTime.MinValue) Load();
                     }
                 }
@@ -175,11 +180,14 @@ namespace RetroDeck
             return false;
         }
 
+        bool absent;                        // the app was not running: look again now and then, that disturbs nobody
+
         void Load()
         {
             var list = new QueueState { Spotify = spotify };
             var handle = WindowOf(spotify ? "Spotify" : "AppleMusic");
-            if (handle == IntPtr.Zero) { list.Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + Lang.T(" IS NOT RUNNING| NICHT GESTARTET"); Current = list; loaded = DateTime.UtcNow; return; }
+            absent = handle == IntPtr.Zero;
+            if (absent) { list.Status = (spotify ? "SPOTIFY" : "APPLE MUSIC") + Lang.T(" IS NOT RUNNING| NICHT GESTARTET"); Current = list; loaded = DateTime.UtcNow; return; }
             var guard = new WindowGuard(handle);
             try
             {

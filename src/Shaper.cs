@@ -28,7 +28,7 @@ namespace RetroDeck
             file = Path.Combine(folder, "loudness.txt");
             try
             {
-                foreach (var line in File.ReadAllLines(file))
+                foreach (var line in Safe.Read(file))
                 {
                     int tab = line.IndexOf('\t');
                     double v;

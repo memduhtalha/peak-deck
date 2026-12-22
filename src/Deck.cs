@@ -32,6 +32,7 @@ namespace RetroDeck
         public bool RainAlert = true, RealSky = true, Fahrenheit;
         public bool Fresh;                                     // the very first start
         public bool Even = true;                               // every song and station equally loud
+        public bool Stream;                                    // painted also when another window covers it, for those who share it
         public bool Prewarm = true;                            // the stations heard next are fetched silently before
         public bool AdEscape = true, SongAlert = true;         // away from a marked ad break; a remembered song on a favorite
         public int Cross = 4, Bass, Space;
@@ -66,7 +67,7 @@ namespace RetroDeck
             var s = new Settings();
             try
             {
-                foreach (var line in System.IO.File.ReadAllLines(File))
+                foreach (var line in Safe.Read(File))
                 {
                     var p = line.Split('=');
                     if (p.Length != 2) continue;
@@ -120,6 +121,7 @@ namespace RetroDeck
                     if (p[0] == "fahrenheit") s.Fahrenheit = v != 0;
                     if (p[0] == "even") s.Even = v != 0;
                     if (p[0] == "prewarm") s.Prewarm = v != 0;
+                    if (p[0] == "stream") s.Stream = v != 0;
                     if (p[0] == "tripfill") s.TripFill = v != 0;
                     if (p[0] == "adescape") s.AdEscape = v != 0;
                     if (p[0] == "songalert") s.SongAlert = v != 0;
@@ -177,7 +179,7 @@ namespace RetroDeck
                     "color=" + Color, "hue=" + Hue, "rich=" + Rich, "scale=" + Scale, "opacity=" + Opacity, "click=" + (Click ? 1 : 0), "clicklevel=" + ClickLevel, "tunestyle=" + TuneStyle, "english=" + (German ? 0 : 1), "finish=" + Finish, "radio=" + (Radio ? 1 : 0), "radiovolume=" + RadioVolume, "music=" + (Music ? 1 : 0), "eq=" + (EqOn ? 1 : 0), "eqpreset=" + EqPreset, string.Join(Environment.NewLine, EqBands.Select((v, i) => "eq" + Sound.Bands[i] + "=" + (int)v)), "scene=" + (int)Scene, "view=" + ((int)View > 2 ? 0 : (int)View),
                     "alarm=" + (AlarmOn ? 1 : 0), "alarmtime=" + AlarmTime, "alarmdays=" + AlarmDays, "alarmwith=" + AlarmWith, "alarmvolume=" + AlarmVolume, "alarmwake=" + (AlarmWake ? 1 : 0),
                     "auto=" + (Auto ? 1 : 0), "top=" + (Top ? 1 : 0), "glow=" + (Glow ? 1 : 0), "titles=" + Titles, "rest=" + Rest, "clip=" + Clip, "clipfps=" + ClipFps, "fps=" + Fps, string.Join(Environment.NewLine, Styles.Select((v, i) => "style" + i + "=" + v)), "intro=" + Intro, "outro=" + Outro,
-                    "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "endshow=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "prewarm=" + (Prewarm ? 1 : 0), "adescape=" + (AdEscape ? 1 : 0), "songalert=" + (SongAlert ? 1 : 0), "findwith=" + FindIn, "tripfill=" + (TripFill ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
+                    "allkeys=" + (AllKeys ? 1 : 0), "toclock=" + (ToClock ? 1 : 0), "endshow=" + (Farewell ? 1 : 0), "hotkeys=" + (HotKeys ? 1 : 0), "week=" + (Week ? 1 : 0), "weekshown=" + WeekShown, "diary=" + (Diary ? 1 : 0), "remote=" + (Remote ? 1 : 0), "remotetls=" + (RemoteTls ? 1 : 0), "remotecode=" + RemoteCode, "town=" + Town, "rainalert=" + (RainAlert ? 1 : 0), "realsky=" + (RealSky ? 1 : 0), "fahrenheit=" + (Fahrenheit ? 1 : 0), "even=" + (Even ? 1 : 0), "prewarm=" + (Prewarm ? 1 : 0), "stream=" + (Stream ? 1 : 0), "adescape=" + (AdEscape ? 1 : 0), "songalert=" + (SongAlert ? 1 : 0), "findwith=" + FindIn, "tripfill=" + (TripFill ? 1 : 0), "cross=" + Cross, "bass=" + Bass, "space=" + Space, "lyrics=" + (Lyrics ? 1 : 0), "lyricshift=" + LyricShift, "smooth=" + (Smooth ? 1 : 0), "owncolors=" + (OwnColors ? 1 : 0), "knobplayer=" + (KnobPlayer ? 1 : 0), "allsound=" + (AllSound ? 1 : 0), "update=" + (Update ? 1 : 0), "x=" + X, "y=" + Y,
                     "mini=" + (Mini ? 1 : 0), "minitop=" + (MiniTop ? 1 : 0), "minikeys=" + (MiniKeys ? 1 : 0), "miniscale=" + MiniScale, "minix=" + MiniX, "miniy=" + MiniY };
         }
     }
@@ -1009,7 +1011,6 @@ namespace RetroDeck
                 PreviewKeyDown += (a, b) => Hurry(); PreviewMouseDown += (a, b) => Hurry(); PreviewMouseWheel += (a, b) => Hurry(); MouseEnter += (a, b) => Hurry(); StateChanged += (a, b) => Hurry();
                 StartBeat();
                 updater.CleanUp();
-                if (settings.Update) CheckForUpdate(false);
             }
         }
 
@@ -1031,8 +1032,22 @@ namespace RetroDeck
         }
 
         // In the background. By itself it only speaks up when there is something new.
+        double updateAt;                // looked at the start, then once a day; without a network again after an hour
+
+        // Without a speaker the music waits. The user hears why, and it goes on when there is one.
+        double speakerAt = -99;
+        bool speakerTold;
+
+        void FollowSpeaker(double t)
+        {
+            if (!sound.NoSpeaker) { speakerTold = false; return; }
+            if (!speakerTold) { speakerTold = true; speakerAt = t; Notice(T("NO SPEAKER FOUND: PEAK WAITS FOR ONE|KEIN LAUTSPRECHER: PEAK WARTET DARAUF")); }
+            if (t - speakerAt > 5) { speakerAt = t; sound.TryAgain(); }
+        }
+
         void CheckForUpdate(bool asked)
         {
+            updateAt = clock.Elapsed.TotalSeconds + 86400;
             if (!updater.Configured) { if (asked) Notice(T("NO UPDATE SOURCE|KEINE UPDATE-QUELLE")); return; }
             if (updating || installed != null) return;
             updating = true;
@@ -1055,7 +1070,9 @@ namespace RetroDeck
                 catch (Exception ex)
                 {
                     // no network is normal; a failed installation is worth a word
-                    if (asked || tag != null) Tell(T("UPDATE FAILED|UPDATE-FEHLER"));
+                    if (tag == null) Dispatcher.BeginInvoke(new Action(() => updateAt = clock.Elapsed.TotalSeconds + 3600));
+                    if (tag != null && ex is UnauthorizedAccessException) Tell(T("UPDATE: THIS FOLDER IS LOCKED, PLEASE MOVE PEAK|UPDATE: ORDNER GESPERRT, BITTE PEAK VERSCHIEBEN"));
+                    else if (asked || tag != null) Tell(T("UPDATE FAILED|UPDATE-FEHLER"));
                     Debug.WriteLine(ex);
                 }
                 Dispatcher.BeginInvoke(new Action(() => updating = false));
@@ -1835,8 +1852,11 @@ namespace RetroDeck
             var pressed = sound.Command;            // media keys of the keyboard
             if (pressed != null) { sound.Command = null; if (Own) { if (pressed == "toggle") TogglePlay(); else Skip(pressed); } }
             capture.Everything = settings.AllSound;
-            capture.App = Source_ == null ? null : Source_.AppId;
             bool direct = Own && !settings.AllSound;        // our own sound needs no detour through Windows
+            capture.App = direct || Source_ == null ? null : Source_.AppId;
+            queue.Resting = unseen;
+            FollowSpeaker(t);
+            if (settings.Update && t > updateAt) CheckForUpdate(false);
             if (direct) sound.Copy(analyzer.Left, analyzer.Right); else capture.Copy(analyzer.Left, analyzer.Right);
             analyzer.Update(direct ? Sound.Rate : capture.Rate, dt);
 
@@ -2145,7 +2165,8 @@ namespace RetroDeck
                 timer.Start();
             }
             app.Run(deck);
-            if (first) only.ReleaseMutex();         // before the new version starts
+            if (first) only.ReleaseMutex();
+            only.Dispose();                         // the new one must not find a radio that is on its way out
             if (deck.RestartWanted) Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PeakDeck.exe"));
             return 0;
         }

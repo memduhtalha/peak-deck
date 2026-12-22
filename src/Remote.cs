@@ -122,7 +122,7 @@ namespace RetroDeck
             var strange = new[] { "virtual", "hyper-v", "vpn", "tap-", "wireguard", "nordlynx", "tunnel", "vmware", "virtualbox", "bluetooth" };
             return NetworkInterface.GetAllNetworkInterfaces()
                 .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && n.NetworkInterfaceType != NetworkInterfaceType.Ppp)
-                .Where(n => !strange.Any(s => (n.Description + " " + n.Name).ToLowerInvariant().Contains(s)))
+                .OrderBy(n => strange.Any(s => (n.Description + " " + n.Name).ToLowerInvariant().Contains(s)))         // those only when there is no other: with Hyper-V the real network runs through one
                 .Select(n => n.GetIPProperties())
                 .Where(p => p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)))
                 .SelectMany(p => p.UnicastAddresses).Select(u => u.Address)
@@ -194,8 +194,13 @@ namespace RetroDeck
                     }
                     if (door == null) { Thread.Sleep(500); continue; }
                     if (!door.Pending()) { Thread.Sleep(Connected ? 30 : 100); continue; }
-                    var guest = door.AcceptTcpClient();
-                    if (Volatile.Read(ref guests) >= MostGuests || !Private(((IPEndPoint)guest.Client.RemoteEndPoint).Address)) { guest.Close(); continue; }
+                    TcpClient guest = null;
+                    try
+                    {
+                        guest = door.AcceptTcpClient();
+                        if (Volatile.Read(ref guests) >= MostGuests || !Private(((IPEndPoint)guest.Client.RemoteEndPoint).Address)) { guest.Close(); continue; }
+                    }
+                    catch (SocketException) { if (guest != null) guest.Close(); if (!on) break; Thread.Sleep(50); continue; }        // it hung up at once: the door stays open for others
                     Interlocked.Increment(ref guests);
                     lock (open) open.Add(guest);
                     new Thread(() => Serve(guest, mine, cert)) { IsBackground = true, Name = "remote guest" }.Start();

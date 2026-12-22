@@ -81,7 +81,7 @@ namespace RetroDeck
             bool keys = false;
             try
             {
-                foreach (var line in File.ReadAllLines(file))
+                foreach (var line in Safe.Read(file))
                 {
                     var p = line.Split('\t');
                     if (p[0] == "place" && p.Length > 1 && p[1].Length > 0) Place = p[1];
@@ -128,6 +128,7 @@ namespace RetroDeck
 
         // ---------- playing ----------
         public bool Playing { get { return playing; } }
+        public bool GaveUp { get { return failed; } }           // the station does not answer
 
         public void Play(Station station)
         {

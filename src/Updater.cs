@@ -90,6 +90,10 @@ namespace RetroDeck
         {
             string work = Path.Combine(Path.GetTempPath(), "PeakDeck-update-" + Guid.NewGuid().ToString("N"));
             string fresh = Path.Combine(work, "new");
+            // a folder that cannot be written is found out before the download, not after it
+            string trial = Path.Combine(folder, "update.tmp");
+            try { File.WriteAllText(trial, ""); File.Delete(trial); }
+            catch (IOException ex) { throw new UnauthorizedAccessException("The folder is locked", ex); }
             try
             {
                 var ready = IsPortable ? Ready(tag) : null;
@@ -183,7 +187,13 @@ namespace RetroDeck
                 // put everything back the way it was
                 foreach (var f in saved) try { File.Copy(Path.Combine(backup, f), Path.Combine(folder, f), true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 foreach (var f in added) try { File.Delete(Path.Combine(folder, f)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                if (moved) { if (File.Exists(exe)) File.Delete(exe); File.Move(old, exe); }
+                if (moved)
+                {
+                    // a virus scanner may still hold the new program: ask again, then put it aside; the old one must come back
+                    for (int i = 0; i < 20 && File.Exists(exe); i++) try { File.Delete(exe); } catch (IOException) { Thread.Sleep(150); } catch (UnauthorizedAccessException) { Thread.Sleep(150); }
+                    if (File.Exists(exe)) File.Move(exe, Path.Combine(folder, "PeakDeck.old" + DateTime.Now.Ticks + ".exe"));
+                    File.Move(old, exe);
+                }
                 throw;
             }
             finally { Thread.CurrentThread.IsBackground = wasBackground; }

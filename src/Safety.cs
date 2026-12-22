@@ -13,6 +13,7 @@ namespace RetroDeck
         // First a new file beside the old one, then the two change places: a power cut leaves one of them whole.
         public static void Write(string file, IEnumerable<string> lines)
         {
+            lock (Locked) if (Locked.Contains(file)) return;
             string fresh = file + ".new";
             using (var stream = new FileStream(fresh, FileMode.Create, FileAccess.Write))
             {
@@ -24,6 +25,24 @@ namespace RetroDeck
             try { File.Replace(fresh, file, null); }
             catch (IOException) { File.Copy(fresh, file, true); File.Delete(fresh); }       // a drive that cannot do it
         }
+
+        // A file that another program holds for a moment (OneDrive, a virus scanner) is asked for again for a second.
+        // If it stays locked, it is not written later either: otherwise an empty list would take the place of the good one.
+        public static string[] Read(string file)
+        {
+            for (int i = 0; ; i++)
+                try { return File.ReadAllLines(file); }
+                catch (FileNotFoundException) { throw; }
+                catch (DirectoryNotFoundException) { throw; }
+                catch (Exception ex)
+                {
+                    if (!(ex is IOException || ex is UnauthorizedAccessException)) throw;
+                    if (i >= 10) { lock (Locked) Locked.Add(file); throw; }
+                    System.Threading.Thread.Sleep(100);
+                }
+        }
+
+        public static readonly HashSet<string> Locked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         static readonly object gate = new object();
 

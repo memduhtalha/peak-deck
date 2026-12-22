@@ -558,6 +558,7 @@ namespace RetroDeck
             menu.Items.Add(window);
             var habits = Item("Behavior|Verhalten", false, null);
             habits.Items.Add(FindMenu());
+            habits.Items.Add(Flip("Keep painting when covered (Discord)|Bild läuft verdeckt weiter (Discord)", settings.Stream, () => { settings.Stream = !settings.Stream; settings.Save(); }));
             habits.Items.Add(Flip("Start with Windows|Mit Windows starten", HasLink(StartupFolder), () => FlipLink(StartupFolder)));
             habits.Items.Add(Flip("Knob turns only the player|Knopf regelt nur den Player", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
             habits.Items.Add(Flip("React to all PC sound|Auf allen PC-Ton reagieren", settings.AllSound, () => settings.AllSound = !settings.AllSound));

@@ -59,7 +59,7 @@ namespace RetroDeck
             int at = -1;
             try
             {
-                foreach (var line in File.ReadAllLines(file))
+                foreach (var line in Safe.Read(file))
                 {
                     var p = line.Split('\t');
                     if (p.Length < 2) continue;

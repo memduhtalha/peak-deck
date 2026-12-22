@@ -27,7 +27,7 @@ namespace RetroDeck
             {
                 settings.Fresh = false;
                 if (!settings.Save()) Notice(T("PLEASE MOVE PEAK TO ANOTHER FOLDER, THIS ONE IS LOCKED|BITTE VERSCHIEBE PEAK IN EINEN ANDEREN ORDNER, DIESER IST GESPERRT"));
-                else if (AppDomain.CurrentDomain.BaseDirectory.IndexOf(".zip", StringComparison.OrdinalIgnoreCase) >= 0) Notice(T("PLEASE UNPACK THE ZIP FILE FIRST|BITTE ERST DIE ZIP-DATEI ENTPACKEN"));
+                else if (AppDomain.CurrentDomain.BaseDirectory.IndexOf(".zip", StringComparison.OrdinalIgnoreCase) >= 0 || AppDomain.CurrentDomain.BaseDirectory.StartsWith(System.IO.Path.GetTempPath(), StringComparison.OrdinalIgnoreCase)) Notice(T("PLEASE UNPACK THE ZIP FILE FIRST|BITTE ERST DIE ZIP-DATEI ENTPACKEN"));
                 ShowWelcome();
             }
             if (hintAt < 0 || t < hintAt || menuOpen || searching) return;

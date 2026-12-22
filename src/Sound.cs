@@ -125,6 +125,7 @@ namespace RetroDeck
         void Start(double from, int mine)
         {
             Shut();
+            NoSpeaker = false;
             try
             {
                 var settings = new AudioGraphSettings(AudioRenderCategory.Media);
@@ -133,11 +134,11 @@ namespace RetroDeck
                 // The graph runs at the rate of the speakers. Asked for 48 kHz on speakers with another rate, Windows
                 // converts in a place where programs that record only PEAK (Discord, OBS) hear nothing at all.
                 var made = Wait(AudioGraph.CreateAsync(settings));
-                if (made.Status != AudioGraphCreationStatus.Success) throw new InvalidOperationException("no audio graph: " + made.Status);
+                if (Unplugged || made.Status != AudioGraphCreationStatus.Success) throw new SpeakerException("no audio graph: " + made.Status);
                 graph = made.Graph;
                 graph.UnrecoverableErrorOccurred += (s, e) => { if (mine == turn) Reopen(); };
                 var output = Wait(graph.CreateDeviceOutputNodeAsync());
-                if (output.Status != AudioDeviceNodeCreationStatus.Success) throw new InvalidOperationException("no speaker: " + output.Status);
+                if (output.Status != AudioDeviceNodeCreationStatus.Success) throw new SpeakerException("no speaker: " + output.Status);
                 speaker = output.DeviceOutputNode;
                 ApplyVolume();
 
@@ -202,9 +203,17 @@ namespace RetroDeck
             {
                 Debug.WriteLine(ex);
                 Shut();
+                // no speaker (the headset is off): the song or station is not to blame, it goes on when there is one again
+                if (ex is SpeakerException && mine == turn) { waitAt = from; NoSpeaker = true; return; }
                 if (mine == turn) { wanted = false; Call(failed); }
             }
         }
+
+        class SpeakerException : Exception { public SpeakerException(string text) : base(text) { } }
+        public volatile bool NoSpeaker;
+        public static volatile bool Unplugged;          // tests
+        double waitAt;
+        public void TryAgain() { if (NoSpeaker) Reopen(); }
 
         static void Call(Action action) { if (action != null) action(); }
 
@@ -403,8 +412,9 @@ namespace RetroDeck
             jobs.Add(() => {
                 Thread.Sleep(400);              // Windows reports a change several times
                 reopened = 0;
-                if (mine != turn || graph == null || !running) return;
-                double at = Position;
+                bool waiting = NoSpeaker;
+                if (mine != turn || graph == null && !waiting || !running) return;
+                double at = waiting ? waitAt : Position;
                 Drop();
                 if (web && Reopening != null) Reopening();
                 Start(at, mine);
@@ -435,7 +445,7 @@ namespace RetroDeck
             wanted = false;
             int mine = Interlocked.Increment(ref turn);
             Sounding = false;
-            jobs.Add(() => { if (mine == turn) { armed = false; Drop(); Shut(); } });
+            jobs.Add(() => { if (mine == turn) { armed = false; NoSpeaker = false; Drop(); Shut(); } });
         }
 
         public void Seek(double seconds)

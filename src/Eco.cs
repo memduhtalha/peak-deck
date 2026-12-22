@@ -62,7 +62,7 @@ namespace RetroDeck
             int away;
             if (mine == IntPtr.Zero || !GetWindowRect(mine, out box)) return false;
             if (DwmGetWindowAttribute(mine, 14, out away, 4) == 0 && away != 0) return true;       // another desktop
-            if (OnTop) return false;
+            if (OnTop || settings.Stream) return false;
             int w = box.Right - box.Left, h = box.Bottom - box.Top;
             for (int y = 1; y <= 3; y++)
                 for (int x = 1; x <= 5; x++)
