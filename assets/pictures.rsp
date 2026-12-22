@@ -45,6 +45,9 @@
 /resource:assets\skins\jade-down.jpg,jade-down.jpg
 /resource:assets\skins\jade.jpg,jade.jpg
 /resource:assets\skins\lava-down.jpg,lava-down.jpg
+/resource:assets\skins\lava-light0.png,lava-light0.png
+/resource:assets\skins\lava-light1.png,lava-light1.png
+/resource:assets\skins\lava-light2.png,lava-light2.png
 /resource:assets\skins\lava.jpg,lava.jpg
 /resource:assets\skins\leather-down.jpg,leather-down.jpg
 /resource:assets\skins\leather.jpg,leather.jpg
@@ -136,6 +139,9 @@
 /resource:assets\skins\nero-down.jpg,nero-down.jpg
 /resource:assets\skins\nero.jpg,nero.jpg
 /resource:assets\skins\ocean-down.jpg,ocean-down.jpg
+/resource:assets\skins\ocean-light0.png,ocean-light0.png
+/resource:assets\skins\ocean-light1.png,ocean-light1.png
+/resource:assets\skins\ocean-light2.png,ocean-light2.png
 /resource:assets\skins\ocean.jpg,ocean.jpg
 /resource:assets\skins\opal-down.jpg,opal-down.jpg
 /resource:assets\skins\opal-light0.png,opal-light0.png
@@ -151,6 +157,9 @@
 /resource:assets\skins\red-down.jpg,red-down.jpg
 /resource:assets\skins\red.jpg,red.jpg
 /resource:assets\skins\sunset-down.jpg,sunset-down.jpg
+/resource:assets\skins\sunset-light0.png,sunset-light0.png
+/resource:assets\skins\sunset-light1.png,sunset-light1.png
+/resource:assets\skins\sunset-light2.png,sunset-light2.png
 /resource:assets\skins\sunset.jpg,sunset.jpg
 /resource:assets\skins\terrazzo-down.jpg,terrazzo-down.jpg
 /resource:assets\skins\terrazzo.jpg,terrazzo.jpg

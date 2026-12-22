@@ -2,11 +2,10 @@
 # light(i), i = 0..2, gives light that may fade in and out over the front: (rgb, alpha), see save_light().
 from looks import *
 from glow import cells, bump
+from lights import BIG, INNER, layer, save_light
 from PIL import Image
 from scipy.ndimage import gaussian_filter1d, map_coordinates
-BIG = W > 1000
 U, V = S.U, S.V
-INNER = box(*F.BODY, 178, 138, 0.055) - 17 if BIG else box(*F.BODY, 46) - 10.5
 
 
 def mix(a, b, t):
@@ -15,11 +14,6 @@ def mix(a, b, t):
 
 
 def grain(much, seed): return much * S.noise(1.2, 1.2, seed)[..., None]          # hides the steps of 8 bit in the dark
-
-
-def layer(light):                  # light as a picture that can be laid over another one
-    a = np.clip(light.max(axis=2), 0, 1)
-    return np.clip(light / np.maximum(a, 1e-4)[..., None], 0, 1), a
 
 
 def polish(strength, tone=(1, 1, 1)):      # ceiling and lamps in the polished surface, softer than on the lacquered ones
@@ -197,29 +191,6 @@ class Galaxy(Look):
         cap = rgb(.022, .021, .036) * s[..., None] + shine[..., None] * rgb(.92, .92, 1.05)
         if down: cap = cap + (smooth(-.1, 1.05, t) ** 2)[..., None] * rgb(.13, .09, .34)
         return cap
-
-
-def mask():                        # the front without frame, display, knob and keys, and in their shadow less light
-    if not BIG:
-        g = box(14, 8, 884, 281, 46) - 23
-        return cover(INNER) * (1 - cover(g + 1))
-    m = cover(INNER) * smooth(0, 5, INNER)
-    b, k = box(*F.BEZEL, 64, None, .03), disc(*F.KNOB, 96)
-    m = m * (1 - np.clip(F.shadow(b + 2, 6, 7, .75), 0, 1)) * (1 - np.clip(F.shadow(k, 14, 9, .62, 3), 0, 1)) * (1 - cover(b + 2.6)) * (1 - cover(k + 5.4))
-    for d, half in [(disc(a, b, q), q) for _, a, b, q in F.ROUND] + [(box(a, b, q, s, (s - b) / 2), (s - b) / 2) for _, a, b, q, s in F.PILLS]:
-        gap = 1.6 if half < 14 else 3.2
-        m = m * (1 - np.clip(F.shadow(d + gap, 3, 3.5, .45), 0, 1)) * (1 - cover(d + gap + 1.9))
-    return m
-
-
-def save_light(look, name):
-    m, g = mask(), np.random.default_rng(1)
-    for i in range(3):
-        c, a = look.light(i)
-        a = a * m * 255                # rounded by chance: no steps in soft light
-        a = np.floor(a + g.random(a.shape)) * (a > 1.2)
-        c = np.where(a[..., None] < 90, np.round(c * 31) / 31, np.round(c * 85) / 85) * (a > 0)[..., None]       # weak light needs no fine colours
-        Image.fromarray(np.dstack([c * 255 + .5, np.clip(a, 0, 255)]).astype(np.uint8), 'RGBA').save(F.RENDERS + '/%s-light%d.png' % (name, i), optimize=True)
 
 
 LOOKS = {'opal': Opal, 'galaxy': Galaxy}

@@ -1,5 +1,6 @@
 # Three housings of light and glass: basalt with embers, a beach in resin, a sunset in lacquer. No metal anywhere.
 from looks import *
+from lights import layer, save_light
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter1d
 U, V = S.U, S.V
@@ -71,6 +72,14 @@ class Lava(Look):
         lit = np.clip(1 + 1.6 * ny, .25, 2.2)
         return rgb + (gaussian_filter(self.fire, 2.2 * K) * .36 * lit)[..., None] * rgb3(1, .21, .035) + (self.glow * .34 * lit)[..., None] * rgb3(1, .19, .045)
 
+    def light(self, i):            # a third of the embers flares up
+        field = np.stack([S.noise(130, 110, 200 + k) for k in range(3)]) * 2.2
+        part = (np.exp(field) / np.exp(field).sum(0))[i]
+        fire = self.crack * self.heat ** .7 * part
+        core = smooth(self.wide * 1.1, 0, self.big) * smooth(.25, .8, self.heat) * part
+        return layer(fire[..., None] * rgb3(1.5, .62, .12) + core[..., None] * rgb3(.5, .75, .28)
+                     + (gaussian_filter(fire, 3 * K) * .9)[..., None] * rgb3(1, .24, .04) + (gaussian_filter(fire, 11 * K) * 1.1)[..., None] * rgb3(1, .20, .045))
+
     def frame(self, d, width, part):
         nx, ny = normals(d, width)
         c = glass(rgb(.088, .066, .066), d, width, gloss=.80 if part != 'key' else .5, deep=.42, gather=.8)
@@ -95,9 +104,10 @@ class Ocean(Look):
     en, de = 'Ocean', 'Ozean'
     ink, lines, grip, lip, seam, ring = (.035, .15, .22), '#DFF3F2', .5, .30, .10, .06
 
+    def out(self): return X - (262 + .55 * (Y - 224) + 26 * S.noise(150, 90, 31) + 7 * S.noise(46, 34, 32))       # out to sea: grows to the right
+
     def front(self):
-        shore = 262 + .55 * (Y - 224) + 26 * S.noise(150, 90, 31) + 7 * S.noise(46, 34, 32)
-        s = X - shore                          # out to sea: grows to the right
+        s = self.out()
         sand = .62 + .10 * S.noise(1.4, 1.4, 33) + .07 * S.noise(90, 34, 34) + .05 * bump(np.sin(s / 7.5 + 1.3 * S.noise(70, 50, 40)), 1, .6) + .05 * S.noise(3.5, 3, 35)
         sand = S.colours(sand, [(0, (.60, .47, .34)), (.5, (.83, .71, .55)), (1.1, (.97, .90, .78))])
         wet = smooth(-46, -30, s + 9 * S.noise(60, 50, 36)) * .55 + smooth(-16, -2, s) * .45
@@ -108,18 +118,7 @@ class Ocean(Look):
         sea = sea * (1 + .16 * np.exp(-ripple / 2.2) * smooth(.55, .05, deep) + .05 * S.noise(30, 9, 39))[..., None]
         clear = smooth(0, 60, s)
         rgb = sand * (1 - clear)[..., None] + sea * clear[..., None]
-        # foam: a closed edge towards the beach, lace with round holes behind it, milky water below
-        web1, web2 = gaussian_filter(cells(20, 51, 8, .8)[0], 1.7 * K) - .9, gaussian_filter(cells(9, 52, 3.5, .6)[0], .9 * K) - .45
-        foam, milk = np.zeros_like(X), np.zeros_like(X)
-        for at, long_, much, seed in ((0, 62, 1.0, 1), (190, 70, .85, 2), (470, 74, .62, 3), (742, 70, .40, 4)):
-            q = s - at - (0 if at == 0 else 22 * S.noise(130, 80, 60 + seed) + 5 * S.noise(30, 26, 80 + seed))
-            here = np.clip(.85 + .28 * S.noise(110, 70, 70 + seed), .3, 1.1)
-            back = np.maximum(q, 0) / (long_ * here)
-            crest = smooth(-1.2, 1.2, q) * smooth(7 * here * much + 3, 1, q + 2.5 * S.noise(12, 10, 90 + seed))
-            lace = np.maximum(smooth(.9, -.4, web1 - 4.4 * np.exp(-back * 1.7) + .5 * back), smooth(.8, -.3, web2 - 2.7 * np.exp(-back * 3.0)))
-            lace = lace * smooth(-1.2, 1.2, q) * smooth(1.25, .35, back)
-            foam = np.maximum(foam, np.maximum(crest, lace) * min(1, much + .1))
-            milk = np.maximum(milk, smooth(-2, 3, q) * np.exp(-back * 1.7) * much)
+        foam, milk = self.foam(s)
         rgb = rgb + (.30 * milk * smooth(.9, .2, deep))[..., None] * (rgb3(.86, .98, .97) - rgb)
         under = gaussian_filter(np.roll(foam, (5 * K, 2 * K), (0, 1)), 1.8 * K)       # its shadow on the ground
         rgb = rgb * (1 - .36 * under * (1 - foam))[..., None]
@@ -127,6 +126,35 @@ class Ocean(Look):
         white = np.clip(.95 - .16 * hy - .10 * np.clip(S.noise(2.6, 2.6, 95) - .9, 0, 1.5) + .012 * S.noise(24, 18, 96), 0, 1)[..., None] * rgb3(.985, 1, 1)
         rgb = rgb * (1 - foam)[..., None] + white * foam[..., None]
         return rgb * (.88 + .20 * (S.room(16) - .4))[..., None] + (.13 * S.lacquer())[..., None]
+
+    def foam(self, s, push=0):     # push: how far the waves have come in
+        # foam: a closed edge towards the beach, lace with round holes behind it, milky water below
+        web1, web2 = gaussian_filter(cells(20, 51, 8, .8)[0], 1.7 * K) - .9, gaussian_filter(cells(9, 52, 3.5, .6)[0], .9 * K) - .45
+        foam, milk = np.zeros_like(X), np.zeros_like(X)
+        for at, long_, much, seed in ((0, 62, 1.0, 1), (190, 70, .85, 2), (470, 74, .62, 3), (742, 70, .40, 4)):
+            q = s + push * (1 if at == 0 else 1.6) - at - (0 if at == 0 else 22 * S.noise(130, 80, 60 + seed) + 5 * S.noise(30, 26, 80 + seed))
+            here = np.clip(.85 + .28 * S.noise(110, 70, 70 + seed), .3, 1.1)
+            back = np.maximum(q, 0) / (long_ * here)
+            crest = smooth(-1.2, 1.2, q) * smooth(7 * here * much + 3, 1, q + 2.5 * S.noise(12, 10, 90 + seed))
+            lace = np.maximum(smooth(.9, -.4, web1 - 4.4 * np.exp(-back * 1.7) + .5 * back), smooth(.8, -.3, web2 - 2.7 * np.exp(-back * 3.0)))
+            lace = lace * smooth(-1.2, 1.2, q) * smooth(1.25, .35, back)
+            foam = np.maximum(foam, np.maximum(crest, lace) * min(1, much + .1))
+            milk = np.maximum(milk, smooth(-2, 3, q) * np.exp(-back * 1.7) * much)
+        return foam, milk
+
+    def light(self, i):            # the wave runs up the beach, one step further with every picture
+        s, push = self.out(), 13 * (i + 1)
+        foam, milk = self.foam(s, push)
+        film = smooth(0, 5, s + push) * smooth(75, 20, s)                     # thin water over the sand and over the old edge
+        net = np.exp(-cells(30, 141 + i, 13, 0, 1.3)[0] / 1.5) * smooth(20, 70, s) * smooth(760, 300, s)       # sunlight on the ground
+        a = film * .80
+        c = S.colours(np.clip((s + push) / 110, 0, 1), [(0, (.66, .84, .78)), (.4, (.52, .84, .80)), (1, (.32, .77, .76))]) * a[..., None]
+        def over(tone, much):
+            nonlocal c, a
+            c, a = c * (1 - much)[..., None] + much[..., None] * tone, a + much - a * much
+        over(rgb3(.80, 1, .97), .42 * net)
+        over(rgb3(.97, .995, 1), foam * .96)
+        return c / np.maximum(a, 1e-4)[..., None], a
 
     def frame(self, d, width, part):       # frosted sea glass: milky, the light stays inside
         nx, ny = normals(d, width, 1.2)
@@ -162,6 +190,15 @@ class Sunset(Look):
         c = c * (1 + .016 * cloud)[..., None]
         rgb = c * (.74 + .42 * (t - .3))[..., None]
         return rgb + (bits * .13 * np.clip(t, .2, 1))[..., None] * (.35 + .8 * c) + (.13 * S.lacquer())[..., None] * rgb3(1, .95, .93)
+
+    def light(self, i):            # the last light wanders over the clouds and glitters in the varnish
+        w, at = self.way(), (.20, .52, .84)[i]
+        cloud = gaussian_filter1d(S.noise(110, 13, 285 + i) + .7 * S.noise(70, 6, 288 + i), 40 * K, axis=1); cloud /= cloud.std()
+        band = bump(w + .035 * cloud, at, .17)
+        warm = S.colours(np.clip(w + .16, 0, 1.05), self.sky) * 1.15 + rgb3(.10, .05, .02)
+        bits = np.clip(S.flakes(383 + i) - 1.9, 0, 1.5)
+        a = np.clip(band * (.55 + .11 * cloud), 0, .8) + np.clip(bits * .55 * bump(w, at, .30), 0, .6)
+        return np.clip(warm + (bits * .4)[..., None], 0, 1), np.clip(a, 0, 1)
 
     def frame(self, d, width, part):
         if part in ('key', 'top', 'knob'): return glass(rgb(.17, .055, .14), d, width, gloss=.62, deep=.5, gather=1.2)

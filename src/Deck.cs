@@ -1545,9 +1545,9 @@ namespace RetroDeck
             new Finish { Name = "Denim|Jeansstoff", File = "denim", Grip = 0.65, Lip = 0.15, Lines = "#D08A4A" },
             new Finish { Name = "Birch plywood|Birkensperrholz", File = "birch", Grip = 0.55, Lip = 0.2, Lines = "#1F5A60" },
             new Finish { Name = "Billiard cloth|Billardtuch", File = "baize", Grip = 0.7, Lip = 0.2, Lines = "#E6D8B4" },
-            new Finish { Name = "Lava", File = "lava", Grip = 0.3, Lip = 0.1, Lines = "#A29C97" },
-            new Finish { Name = "Ocean|Ozean", File = "ocean", Grip = 0.5, Lip = 0.3, Lines = "#DFF3F2" },
-            new Finish { Name = "Sunset|Abendrot", File = "sunset", Grip = 0.28, Lip = 0.12, Lines = "#5A1F3A" },
+            new Finish { Name = "Lava", File = "lava", Grip = 0.3, Lip = 0.1, Lines = "#A29C97", Live = true },
+            new Finish { Name = "Ocean|Ozean", File = "ocean", Grip = 0.5, Lip = 0.3, Lines = "#DFF3F2", Live = true },
+            new Finish { Name = "Sunset|Abendrot", File = "sunset", Grip = 0.28, Lip = 0.12, Lines = "#5A1F3A", Live = true },
             new Finish { Name = "Car radio, black|Autoradio, schwarz", File = "din-black", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true },
             new Finish { Name = "Car radio, silver|Autoradio, silber", File = "din-silver", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true },
             new Finish { Name = "Galaxy|Galaxie", File = "galaxy", Grip = 0.34, Lip = 0.1, Lines = "#9A96C8", Live = true },
@@ -1902,7 +1902,9 @@ namespace RetroDeck
 
             FollowRest(t);
             // the auto show: every 20 seconds and with every new song (a film runs to its end, at most a minute and a half)
-            if (!resting && settings.Auto && (settings.View == View.Movie || settings.View == View.Info || settings.View == View.Clock))
+            // it waits while the menu is open: another animation behind it would close it
+            if (menuOpen || (openMenu != null && openMenu.IsOpen)) { sceneSince = t; filmsSeen = oel.FilmsDone; tourSong = trackKey; }
+            else if (!resting && settings.Auto && (settings.View == View.Movie || settings.View == View.Info || settings.View == View.Clock))
             {
                 bool film = settings.View == View.Movie && settings.Scene == Scene.Films;
                 bool newSong = tourSong != null && trackKey != tourSong && t - sceneSince > 8;
