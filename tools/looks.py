@@ -9,7 +9,7 @@ import faceplate as F
 import skins as S
 X, Y, K, W, H = F.X, F.Y, F.K, F.W, F.H
 cover, ramp, smooth, box, disc = F.cover, F.ramp, F.smooth, F.box, F.disc
-FILES = ('stone', 'plastic', 'cloth', 'glow')
+FILES = ('stone', 'plastic', 'cloth', 'glow', 'din')
 SYMBOLS = ('prev', 'next', 'play', 'min', 'close', 'shuffle', 'repeat', 'heart')
 
 
@@ -57,6 +57,7 @@ def write(p, m, how):
 
 
 def build(k, down):
+    if hasattr(k, 'picture'): return k.picture(down)          # a housing of another shape
     p = F.Picture()
     d = box(*F.BODY, 178, 138, 0.055)
     for dy, blur, s in ((6, 5, .40), (13, 11, .42)):

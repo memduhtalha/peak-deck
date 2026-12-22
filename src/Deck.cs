@@ -300,7 +300,6 @@ namespace RetroDeck
         readonly SolidColorBrush light = new SolidColorBrush();
         System.Windows.Controls.Image glow;
         TextBlock fpsText;
-        BitmapSource faceDown;
         System.Windows.Controls.Image facePicture, letters, gripPicture;
         readonly List<DownKey> downPictures = new List<DownKey>();
         RotateTransform knobTurn, gripTurn;
@@ -371,25 +370,21 @@ namespace RetroDeck
         }
 
         // The keys are part of the faceplate picture. Pressing one shows the same spot of a second
-        // picture with all keys down; the gap around a key lights up under the mouse.
-        KeyCap Key_(string tip, double cx, double cy, double halfW, double halfH, bool lit, Action action)
+        // picture with all keys down; the gap around a key lights up under the mouse. Where a key is says its Form.
+        KeyCap Key_(string tip, bool lit, Action action)
         {
-            double gap = halfH < 14 ? 1.6 : 3.2, w = halfW + gap, h = halfH + gap;
-            var part = new Int32Rect((int)((cx - w - 2) * 2), (int)((cy - h - 2) * 2), (int)((w + 2) * 4), (int)((h + 2) * 4));
-            var cutOut = new CroppedBitmap(faceDown, part);
-            double x = (int)((cx - w - 2) * 2) / 2.0, y = (int)((cy - h - 2) * 2) / 2.0;
-            var down = PutPicture(cutOut, x, y, cutOut.PixelWidth / 2.0, cutOut.PixelHeight / 2.0);
-            downPictures.Add(new DownKey { Picture = down, Part = part, Shape = new Rect(cx - w, cy - h, w * 2, h * 2) });
-            down.Clip = new RectangleGeometry(new Rect(cx - w - x, cy - h - y, w * 2, h * 2), h, h);
-            double line = halfH < 14 ? 1.4 : 2.2;
-            var shine = Put(new Rectangle { Width = w * 2 - 1, Height = h * 2 - 1, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w + 0.5, cy - h + 0.5);
-            var wave = Put(new Rectangle { Width = w * 2, Height = h * 2, RadiusX = h, RadiusY = h, Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, cx - w, cy - h);
-            double more = halfH < 14 ? 3.5 : 0;         // the small keys are easier to hit than they look
-            var face = Put(new Rectangle { Width = (w + more) * 2, Height = (h + more) * 2, RadiusX = h + more, RadiusY = h + more, Fill = Brushes.Transparent, Cursor = Cursors.Hand }, cx - w - more, cy - h - more);
+            int n = downPictures.Count;
+            double line = form.Keys[n, 3] < 14 ? 1.4 : 2.2;
+            var d = new DownKey { Picture = PutPicture(null, 0, 0, 0, 0), HoldAfter = tip.Contains("Hold") ? 0.5 : 9999 };
+            d.Shine = Put(new Rectangle { Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, 0, 0);
+            d.Wave = Put(new Rectangle { Stroke = light, StrokeThickness = line, IsHitTestVisible = false }, 0, 0);
+            var face = d.Face = Put(new Rectangle { Fill = Brushes.Transparent, Cursor = Cursors.Hand }, 0, 0);
+            d.Ring = Put(new Rectangle { Stroke = light, StrokeThickness = line * 1.5, IsHitTestVisible = false, Opacity = 0 }, 0, 0);
             Tip(face, tip);
-            var key = new KeyCap(down, shine, wave, lit ? 0.85 : 0);
+            var key = d.Key = new KeyCap(d.Picture, d.Shine, d.Wave, lit ? 0.85 : 0);
+            downPictures.Add(d);
+            LayKey(d, form.Keys, n);
             faceKeys[face] = key;
-            key.HoldRing(Put(new Rectangle { Width = w * 2 + 2, Height = h * 2 + 2, RadiusX = h + 1, RadiusY = h + 1, Stroke = light, StrokeThickness = line * 1.5, IsHitTestVisible = false, Opacity = 0 }, cx - w - 1, cy - h - 1), tip.Contains("Hold") ? 0.5 : 9999);
             keys.Add(key);
             face.MouseEnter += (s, e) => { key.Hover = true; if (demo) key.Jump(); };
             face.MouseLeave += (s, e) => { key.Hover = key.Pressed = false; if (demo) key.Jump(); };
@@ -603,7 +598,7 @@ namespace RetroDeck
             var lip = cornerLip = new Path_ { Stroke = Solid("#C8FFFFFF"), StrokeThickness = 1.2, IsHitTestVisible = false, Data = lines.Data };
             Put(lip, 1, 1.4);
             Put(lines, 0, 0);
-            var hand = Put(new Ellipse { Width = 76, Height = 60, Fill = Brushes.Transparent, Cursor = Cursors.SizeNWSE }, 1122, 352);
+            var hand = cornerHand = Put(new Ellipse { Width = 76, Height = 60, Fill = Brushes.Transparent, Cursor = Cursors.SizeNWSE }, 1122, 352);
             Tip(hand, "Drag to resize (double-click = 100 %)|Größe ziehen (Doppelklick = 100 %)");
             hand.MouseEnter += (s, e) => lines.Stroke = light;
             hand.MouseLeave += (s, e) => { if (!resizing) lines.Stroke = cornerRest; };
@@ -641,15 +636,14 @@ namespace RetroDeck
 
         void BuildFaceplate()
         {
-            facePicture = PutPicture(Housing("face", "").Picture(), 0, 0, DeckW, DeckH);
-            faceDown = Housing("face-down", "-down").Picture();
-            fpsText = Label("", 900, 62, 11, Solid("#8C919C"), 140, false);
+            facePicture = PutPicture(Housing(Finishes[settings.Finish].File, AllForms[Finishes[settings.Finish].Shape].Ending).Picture(), 0, 0, DeckW, DeckH);
+            fpsText = Label("", form.Fps.X, form.Fps.Y, 11, Solid("#8C919C"), 140, false);
 
             glow = new System.Windows.Controls.Image { Source = halo, Width = Oel.HazeW * Dot, Height = Oel.HazeH * Dot, Opacity = 0.6,
                 Margin = new Thickness(-Oel.HazeEdge * Dot, -Oel.HazeEdge * Dot, 0, 0), IsHitTestVisible = false };
             var screen = screenPicture = new System.Windows.Controls.Image { Source = bitmap, Width = ScreenW, Height = ScreenH };
             RenderOptions.SetBitmapScalingMode(screen, BitmapScalingMode.HighQuality);
-            Put(screen, 306, 79.5);
+            Put(screen, form.Screen.X, form.Screen.Y);
             // in the list: one click plays the entry
             screen.MouseLeftButtonDown += (s, e) => {
                 if (ringing) { e.Handled = true; Snooze(); return; }
@@ -693,29 +687,30 @@ namespace RetroDeck
             screen.MouseWheel += (s, e) => ScreenWheel(At(e, screen), e);
             screen.MouseRightButtonUp += (s, e) => { if (CanBack) { e.Handled = true; Clicks.Down(); GoBack(); } };
             // the glow lies on top so it bleeds into the gaps like a real panel
-            Put(glow, 306, 79.5);
+            Put(glow, form.Screen.X, form.Screen.Y);
             glassPicture = PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
 
-            BuildKnob(166, 184);
-            // the row of keys; the same places as in tools/faceplate.py
-            Key_("Switch source: Apple Music, Spotify, my music, radio (S)|Quelle wechseln: Apple Music, Spotify, eigene Musik, Radio (S)", 136, 337, 26, 26, false, SwitchSource);
-            Key_("Menu (Tab). Right-click = quick menu. F1 = help|Menü (Tab). Rechtsklick = Schnellmenü. F1 = Hilfe", 212, 367, 26, 26, false, MenuKey);
-            shuffleKey = Key_("Shuffle (X)|Zufällige Reihenfolge (X)", 276, 367, 20, 20, false, ToggleShuffle);
-            prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind, also live radio|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen, auch beim Radio", 355, 367, 45, 21, false, () => { if (!wound) Skip("prev"); });
-            playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", 452, 367, 35, 35, true, TogglePlay);
-            nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", 549, 367, 45, 21, false, () => { if (!wound) Skip("next"); });
-            repeatKey = Key_("Repeat: all, this song, off (R)|Wiederholen: alle, diesen Song, aus (R)", 628, 367, 20, 20, false, NextRepeat);
-            heartKey = Key_("Remember this song (it lights up when it is remembered)|Diesen Song merken (leuchtet, wenn er gemerkt ist)", 680, 367, 20, 20, false, ToggleLike);
+            BuildKnob(form.Knob.X, form.Knob.Y);
+            // the keys, in the order of Form.Keys
+            Key_("Switch source: Apple Music, Spotify, my music, radio (S)|Quelle wechseln: Apple Music, Spotify, eigene Musik, Radio (S)", false, SwitchSource);
+            Key_("Menu (Tab). Right-click = quick menu. F1 = help|Menü (Tab). Rechtsklick = Schnellmenü. F1 = Hilfe", false, MenuKey);
+            shuffleKey = Key_("Shuffle (X)|Zufällige Reihenfolge (X)", false, ToggleShuffle);
+            prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind, also live radio|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen, auch beim Radio", false, () => { if (!wound) Skip("prev"); });
+            playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", true, TogglePlay);
+            nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", false, () => { if (!wound) Skip("next"); });
+            repeatKey = Key_("Repeat: all, this song, off (R)|Wiederholen: alle, diesen Song, aus (R)", false, NextRepeat);
+            heartKey = Key_("Remember this song (it lights up when it is remembered)|Diesen Song merken (leuchtet, wenn er gemerkt ist)", false, ToggleLike);
             prevKey.Held = seconds => Wind(-1, seconds);            // holding a key means winding, and nothing else
             nextKey.Held = seconds => Wind(1, seconds);
-            visKey = Key_("Next animation|Nächste Animation", 779, 367, 57, 21, false, NextScene);
-            Key_("Display: info, film, words, clock (D)|Ansicht: Info, Film, Liedtext, Uhr (D)", 905, 367, 57, 21, false, NextView);
-            Key_("Queue, my songs or the stations (L). F3 = search|Warteliste, eigene Songs oder Sender (L). F3 = suchen", 1031, 367, 57, 21, false, ToggleList);
+            visKey = Key_("Next animation|Nächste Animation", false, NextScene);
+            Key_("Display: info, film, words, clock (D)|Ansicht: Info, Film, Liedtext, Uhr (D)", false, NextView);
+            Key_("Queue, my songs or the stations (L). F3 = search|Warteliste, eigene Songs oder Sender (L). F3 = suchen", false, ToggleList);
 
-            Key_("Minimize|Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
-            Key_("Power off (Esc)|Ausschalten (Esc)", 1151, 79, 9, 9, false, PowerOff);
+            Key_("Minimize|Minimieren", false, () => WindowState = WindowState.Minimized);
+            Key_("Power off (Esc)|Ausschalten (Esc)", false, PowerOff);
             BuildCorner();
             letters = PutPicture(null, 0, 0, DeckW, DeckH);
+            TakeForm(AllForms[Finishes[settings.Finish].Shape]);
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
@@ -849,6 +844,7 @@ namespace RetroDeck
             knobKey = new KeyCap(shade, edge, wave, 0);
             keys.Add(knobKey);
             var hand = knobHand = Circle(cx, cy, 96, Brushes.Transparent);
+            knobParts.AddRange(new UIElement[] { grip, ringHaze, ring, mark, shade, edge, wave, hand });
             Tip(hand, "Drag or mouse wheel = volume, press = mute (M)|Ziehen oder Mausrad = Lautstärke, Drücken = stumm (M)");
 
             // drag up/down to change the volume; the mouse wheel works everywhere
@@ -1520,7 +1516,7 @@ namespace RetroDeck
 
         // The housings. Lit: the keys shine in the colour of the display. Grip: how strong the ribs of the
         // knob are. Lines: the three lines in the corner, on a light or a dark front.
-        public class Finish { public string Name, File, Lines; public bool Lit; public double Grip, Lip; }
+        public class Finish { public string Name, File, Lines; public int Shape; public bool Lit; public double Grip, Lip; }
         public static readonly Finish[] Finishes = {
             new Finish { Name = "Silver|Silber", File = "face", Grip = 1, Lip = 1, Lines = "#50555F" },
             new Finish { Name = "Smoked chrome|Rauchchrom", File = "dark", Grip = 0.4, Lip = 0.15, Lines = "#8A919E", Lit = true },
@@ -1549,7 +1545,9 @@ namespace RetroDeck
             new Finish { Name = "Billiard cloth|Billardtuch", File = "baize", Grip = 0.7, Lip = 0.2, Lines = "#E6D8B4" },
             new Finish { Name = "Lava", File = "lava", Grip = 0.3, Lip = 0.1, Lines = "#A29C97" },
             new Finish { Name = "Ocean|Ozean", File = "ocean", Grip = 0.5, Lip = 0.3, Lines = "#DFF3F2" },
-            new Finish { Name = "Sunset|Abendrot", File = "sunset", Grip = 0.28, Lip = 0.12, Lines = "#5A1F3A" } };
+            new Finish { Name = "Sunset|Abendrot", File = "sunset", Grip = 0.28, Lip = 0.12, Lines = "#5A1F3A" },
+            new Finish { Name = "Car radio, black|Autoradio, schwarz", File = "din-black", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true },
+            new Finish { Name = "Car radio, silver|Autoradio, silber", File = "din-silver", Shape = 1, Grip = 0.55, Lip = 0.1, Lines = "#8A8F98", Lit = true } };
 
         void SetFinish(int n, bool announce)
         {

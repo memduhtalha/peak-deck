@@ -280,7 +280,8 @@ namespace RetroDeck
             Tuple.Create("Wood and cloth|Holz und Stoff", "walnut birch leather denim baize", "Warm and soft|Warm und weich"),
             Tuple.Create("Stone and ceramic|Stein und Keramik", "marble nero jade terrazzo porcelain pearl", "Cool and polished|Kühl und poliert"),
             Tuple.Create("Paint and plastic|Lack und Kunststoff", "piano red blue green chameleon carbon amber mint grape", "Shiny and colorful|Glänzend und farbig"),
-            Tuple.Create("Nature and light|Natur und Licht", "lava ocean sunset", "For those who like it bold|Für alle, die es auffällig mögen") };
+            Tuple.Create("Nature and light|Natur und Licht", "lava ocean sunset", "For those who like it bold|Für alle, die es auffällig mögen"),
+            Tuple.Create("90s car radio|90er-Autoradio", "din-black din-silver", "Another shape: flat, with smoked glass|Andere Form: flach, mit Rauchglas") };
 
         // ---------- 6: time and weather ----------
         MenuItem TimeMenu()

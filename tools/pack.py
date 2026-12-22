@@ -1,6 +1,6 @@
 # Packs the rendered housings for the program: python tools/pack.py [names]   (needs numpy, pillow)
 # renders/<name>.png, -down, mini-, minikeys- become assets/skins/*.jpg, half the size without a visible difference.
-# All housings have the same outline, so their transparency is stored only once: mask.png, mask-down.png, ...
+# All housings of a shape have the same outline, so their transparency is stored only once: mask.png, mask-down.png, ...
 # Also writes assets/pictures.rsp, the list of pictures Start.bat puts into the program.
 import glob
 import os
@@ -18,6 +18,7 @@ def pack(name):
         p = np.asarray(Image.open(os.path.join(FROM, form % name + '.png')).convert('RGBA'))
         rgb, a = p[..., :3].copy(), p[..., 3]
         rgb[a == 0] = 0
+        kind = ('-din' if name.startswith('din') and 'mini' not in kind else '') + kind       # the car radio has its own outline
         file = os.path.join(TO, 'mask%s.png' % kind)
         if not os.path.exists(file): Image.fromarray(a).save(file, optimize=True)
         if not np.array_equal(np.asarray(Image.open(file)), a): sys.exit(form % name + ' has another outline than mask%s.png' % kind)

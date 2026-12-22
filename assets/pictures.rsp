@@ -18,6 +18,10 @@
 /resource:assets\skins\dark.jpg,dark.jpg
 /resource:assets\skins\denim-down.jpg,denim-down.jpg
 /resource:assets\skins\denim.jpg,denim.jpg
+/resource:assets\skins\din-black-down.jpg,din-black-down.jpg
+/resource:assets\skins\din-black.jpg,din-black.jpg
+/resource:assets\skins\din-silver-down.jpg,din-silver-down.jpg
+/resource:assets\skins\din-silver.jpg,din-silver.jpg
 /resource:assets\skins\face-down.jpg,face-down.jpg
 /resource:assets\skins\face.jpg,face.jpg
 /resource:assets\skins\gold-down.jpg,gold-down.jpg
@@ -34,6 +38,8 @@
 /resource:assets\skins\leather.jpg,leather.jpg
 /resource:assets\skins\marble-down.jpg,marble-down.jpg
 /resource:assets\skins\marble.jpg,marble.jpg
+/resource:assets\skins\mask-din-down.png,mask-din-down.png
+/resource:assets\skins\mask-din.png,mask-din.png
 /resource:assets\skins\mask-down.png,mask-down.png
 /resource:assets\skins\mask-mini.png,mask-mini.png
 /resource:assets\skins\mask-minikeys.png,mask-minikeys.png
@@ -48,6 +54,8 @@
 /resource:assets\skins\mini-damascus.jpg,mini-damascus.jpg
 /resource:assets\skins\mini-dark.jpg,mini-dark.jpg
 /resource:assets\skins\mini-denim.jpg,mini-denim.jpg
+/resource:assets\skins\mini-din-black.jpg,mini-din-black.jpg
+/resource:assets\skins\mini-din-silver.jpg,mini-din-silver.jpg
 /resource:assets\skins\mini-face.jpg,mini-face.jpg
 /resource:assets\skins\mini-gold.jpg,mini-gold.jpg
 /resource:assets\skins\mini-grape.jpg,mini-grape.jpg
@@ -76,6 +84,8 @@
 /resource:assets\skins\minikeys-damascus.jpg,minikeys-damascus.jpg
 /resource:assets\skins\minikeys-dark.jpg,minikeys-dark.jpg
 /resource:assets\skins\minikeys-denim.jpg,minikeys-denim.jpg
+/resource:assets\skins\minikeys-din-black.jpg,minikeys-din-black.jpg
+/resource:assets\skins\minikeys-din-silver.jpg,minikeys-din-silver.jpg
 /resource:assets\skins\minikeys-face.jpg,minikeys-face.jpg
 /resource:assets\skins\minikeys-gold.jpg,minikeys-gold.jpg
 /resource:assets\skins\minikeys-grape.jpg,minikeys-grape.jpg

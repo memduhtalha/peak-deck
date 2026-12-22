@@ -169,7 +169,7 @@ namespace RetroDeck
                 from.Children.Remove(screenPicture); from.Children.Remove(glow);
                 int at = settings.Mini ? 1 : screenPlace;
                 Stage.Children.Insert(at, screenPicture); Stage.Children.Insert(at + 1, glow);
-                foreach (var part in new UIElement[] { screenPicture, glow }) { Canvas.SetLeft(part, settings.Mini ? MiniX : 306); Canvas.SetTop(part, settings.Mini ? MiniY : 79.5); }
+                foreach (var part in new UIElement[] { screenPicture, glow }) { Canvas.SetLeft(part, settings.Mini ? MiniX : form.Screen.X); Canvas.SetTop(part, settings.Mini ? MiniY : form.Screen.Y); }
             }
             small.Height = MiniH;
             row.Visibility = settings.Mini && settings.MiniKeys ? Visibility.Visible : Visibility.Collapsed;

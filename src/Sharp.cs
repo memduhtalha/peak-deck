@@ -116,7 +116,12 @@ namespace RetroDeck
     partial class Deck
     {
         // a pressed key: its piece of the second picture, in dots of the original (twice the size)
-        class DownKey { public Image Picture; public Int32Rect Part; public Rect Shape; }
+        class DownKey
+        {
+            public Image Picture; public Int32Rect Part; public Rect Shape; public double Radius, HoldAfter;
+            public System.Windows.Shapes.Rectangle Shine, Wave, Face, Ring;
+            public KeyCap Key;
+        }
 
         Image glassPicture;
         DispatcherTimer sharpTimer;
@@ -161,26 +166,27 @@ namespace RetroDeck
                 return;
             }
             Action work = () => {
-                var names = new[] { look.File, look.File + "-down", "glass.png", "letters.png" };
+                var shape = AllForms[look.Shape];
+                var names = new[] { look.File, look.File + "-down", "glass" + shape.Ending + ".png", "letters" + shape.Ending + ".png" };
                 var plates = new Plate[names.Length];
                 for (int i = 0; i < names.Length; i++)
                 {
-                    if (names[i] == "letters.png" && !look.Lit) continue;
-                    plates[i] = i == 0 ? Housing(names[i], "") : i == 1 ? Housing(names[i], "-down") : Plate.From(Picture(names[i]));
+                    if (i == 3 && !look.Lit) continue;
+                    plates[i] = i == 0 ? Housing(names[i], shape.Ending) : i == 1 ? Housing(names[i], shape.Ending + "-down") : Plate.From(Picture(names[i]));
                     if (k < 2) plates[i] = plates[i].Shrink(k / 2, w, h);
                 }
                 BitmapSource face = plates[0].Picture(), down = plates[1].Picture(), glass = plates[2].Picture();
                 Action show = () => {
                     if (mine != sharpTurn) return;
+                    TakeForm(shape);
                     Fit(facePicture, face, k); Fit(glassPicture, glass, k);
-                    faceDown = down;
                     foreach (var d in downPictures)
                     {
                         int x0 = (int)Math.Floor(d.Part.X / 2.0 * k), y0 = (int)Math.Floor(d.Part.Y / 2.0 * k);
                         int x1 = Math.Min(w, (int)Math.Ceiling((d.Part.X + d.Part.Width) / 2.0 * k)), y1 = Math.Min(h, (int)Math.Ceiling((d.Part.Y + d.Part.Height) / 2.0 * k));
                         Fit(d.Picture, new CroppedBitmap(down, new Int32Rect(x0, y0, x1 - x0, y1 - y0)), k);
                         Canvas.SetLeft(d.Picture, x0 / k); Canvas.SetTop(d.Picture, y0 / k);
-                        d.Picture.Clip = new RectangleGeometry(new Rect(d.Shape.X - x0 / k, d.Shape.Y - y0 / k, d.Shape.Width, d.Shape.Height), d.Shape.Height / 2, d.Shape.Height / 2);
+                        d.Picture.Clip = new RectangleGeometry(new Rect(d.Shape.X - x0 / k, d.Shape.Y - y0 / k, d.Shape.Width, d.Shape.Height), d.Radius, d.Radius);
                     }
                     letterPlate = plates[3]; letterScale = k;
                     PaintLetters();
