@@ -59,9 +59,9 @@ namespace RetroDeck
             int row = (int)Math.Floor((y - Oel.ListTop) / Oel.ListRow);
             if (menuOpen)
             {
-                int count = MenuRoot ? 0 : MenuPage().Count, first = Math.Max(0, Math.Min(count - 4, menuFirst + way));
+                int count = MenuRoot ? 0 : MenuPage().Count, first = Math.Max(0, Math.Min(count - menuSee, menuFirst + way));
                 if (menuEditing || MenuRoot) { MenuMove(way); return; }
-                if (count <= 4 || row < 0 || row > 3 || first == menuFirst) { int old = menuAt; MenuMark(menuAt + way); if (menuAt != old) Clicks.Tick(); return; }
+                if (count <= menuSee || row < 0 || row >= menuSee || first == menuFirst) { int old = menuAt; MenuMark(menuAt + way); if (menuAt != old) Clicks.Tick(); return; }
                 menuFirst = first;
                 Clicks.Tick();
                 MenuMark(first + row);
@@ -103,8 +103,8 @@ namespace RetroDeck
             if (tripDrag) { TripPull(x); return; }
             screenPicture.Cursor = Clickable(x, y) ? Cursors.Hand : null;
             int row = (int)Math.Floor((y - Oel.ListTop) / Oel.ListRow);
-            bool onRow = row >= 0 && row <= 3 && x < BarLeft;
-            if (menuOpen) { if (MenuRoot || onRow || BarRows() <= 4) MenuMouse(x, y, false); }
+            bool onRow = row >= 0 && row < BarSee && x < BarLeft;
+            if (menuOpen) { if (MenuRoot || onRow || BarRows() <= menuSee) MenuMouse(x, y, false); }
             else if (InList()) { if (onRow && firstRow + row < ActiveList().Entries.Count) MarkRow(firstRow + row); }
             else if (InReview()) { if (onRow && reviewPage != 4 && reviewFirst + row < reviewItems.Count) MarkReview(reviewFirst + row); }
             else if (InWelcome()) WelcomeMouse(x, false);
@@ -115,8 +115,8 @@ namespace RetroDeck
         {
             if (ringing || menuOpen && MenuRoot) return true;
             int row = (int)Math.Floor((y - Oel.ListTop) / Oel.ListRow);
-            if (menuOpen) return row < 0 || menuFirst + row < MenuPage().Count;
-            if (InList()) return row >= 0 && firstRow + row < ActiveList().Entries.Count;
+            if (menuOpen) return row < 0 || row < menuSee && menuFirst + row < MenuPage().Count;
+            if (InList()) return row < 0 || firstRow + row < ActiveList().Entries.Count;
             if (InEq() || InAlarm() || OnPage) return true;
             var track = Source_;
             if (settings.View != View.Info || track == null) return false;
@@ -126,11 +126,13 @@ namespace RetroDeck
         // ---------- the bar at the right of a list ----------
         const double BarLeft = 248;
 
+        int BarSee { get { return menuOpen ? menuSee : 4; } }          // so many lines are seen at once
+
         int BarRows() { return menuOpen ? MenuRoot ? 0 : MenuPage().Count : InList() ? ActiveList().Entries.Count : InReview() && reviewPage != 4 ? reviewItems.Count : 0; }
 
         bool TakeBar(Point spot)
         {
-            if (spot.X / Dot < BarLeft || spot.Y / Dot < Oel.ListTop || BarRows() <= 4) return false;
+            if (spot.X / Dot < BarLeft || spot.Y / Dot < Oel.ListTop || spot.Y / Dot > Oel.ListTop + BarSee * Oel.ListRow || BarRows() <= BarSee) return false;
             barDrag = true;
             screenPicture.CaptureMouse();
             PullBar(spot.Y / Dot);
@@ -139,11 +141,11 @@ namespace RetroDeck
 
         void PullBar(double y)
         {
-            int count = BarRows();
-            if (count <= 4) { barDrag = false; return; }
-            double part = (y - Oel.ListTop) / (Oel.H - Oel.ListTop);
-            int first = Math.Max(0, Math.Min(count - 4, (int)Math.Round(part * count - 2)));
-            if (menuOpen) { menuFirst = first; MenuMark(Math.Max(first, Math.Min(first + 3, menuAt))); }
+            int count = BarRows(), see = BarSee;
+            if (count <= see) { barDrag = false; return; }
+            double part = (y - Oel.ListTop) / (see * Oel.ListRow);
+            int first = Math.Max(0, Math.Min(count - see, (int)Math.Round(part * count - see / 2.0)));
+            if (menuOpen) { menuFirst = first; MenuMark(Math.Max(first, Math.Min(first + see - 1, menuAt))); }
             else if (InList()) { firstRow = first; MarkRow(Math.Max(first, Math.Min(first + 3, selected))); }
             else { int to = Math.Max(first, Math.Min(first + 3, reviewAt)); reviewFirst = first; MarkReview(to); }
         }

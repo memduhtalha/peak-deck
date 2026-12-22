@@ -1,4 +1,4 @@
-﻿// The menu on the display: eight categories with moving pictures, lists below them. The wheel, the
+﻿// The menu on the display: seven categories with moving pictures, lists below them. The wheel, the
 // arrow keys and the mouse all work; the knob stays the volume. The right-click menu of Windows is made from the same entries.
 using System;
 using System.Collections.Generic;
@@ -24,6 +24,8 @@ namespace RetroDeck
         public int Selected, First, Way;
         public double Age, OpenAge;         // since the mark moved, since the page opened
         public bool Editing;
+        public int See;                     // so many lines at once
+        public string Foot;                 // what the marked line is about; null = no such line on this page
     }
 
     partial class Deck
@@ -59,10 +61,10 @@ namespace RetroDeck
 
         bool MenuRoot { get { return menuPath.Count == 0 && menuQuery == null; } }
 
-        // ---------- typing in the open menu finds every entry with those letters ----------
+        // ---------- typing in the open menu searches everything (MenuFind.cs) ----------
         string menuQuery;
         readonly List<MenuItem> menuHits = new List<MenuItem>();
-        readonly List<string> menuHitWhere = new List<string>();
+        readonly List<string> menuHitWhere = new List<string>(), menuHitText = new List<string>();
         readonly List<List<int>> menuHitPath = new List<List<int>>();
 
         // letters and digits are for the search while the menu is open; they must not switch anything
@@ -90,26 +92,6 @@ namespace RetroDeck
             menuAt = lastCategory; menuWay = -1;
             FreshMenu();
             MenuPaged();
-        }
-
-        void FindInMenu()
-        {
-            menuHits.Clear(); menuHitWhere.Clear(); menuHitPath.Clear();
-            string q = Radio.Fold(menuQuery);
-            var seen = new HashSet<string>();
-            Action<List<MenuItem>, string, List<int>> walk = null;
-            walk = (items, where, path) => {
-                for (int i = 0; i < items.Count; i++)
-                {
-                    var m = items[i];
-                    string name = Spoken(m);
-                    var here = new List<int>(path) { i };
-                    if (name.Length > 0 && Radio.Fold(name).Contains(q) && menuHits.Count < 40 && seen.Add(name))
-                    { menuHits.Add(m); menuHitWhere.Add(where); menuHitPath.Add(here); }
-                    if (m.HasItems) walk(Entries(m), name, here);
-                }
-            };
-            walk(menuTree, null, new List<int>());
         }
 
         List<MenuItem> MenuPage()
@@ -146,9 +128,9 @@ namespace RetroDeck
         {
             if (InTrip()) return 1;                                          // radio
             if (InEq()) return 3;                                            // sound
-            if (InAlarm() || InWeather() || settings.View == View.Clock) return 6;      // time and weather
-            if (settings.View == View.Movie) return 4;                       // animations
-            if (InPhone()) return 7;                                         // system
+            if (InAlarm() || InWeather() || settings.View == View.Clock) return 5;      // time and weather
+            if (settings.View == View.Movie) return 4;                       // the picture
+            if (InPhone()) return 6;                                         // settings
             return lastCategory;
         }
 
@@ -172,7 +154,7 @@ namespace RetroDeck
             tasteAt = -1;
             tasteBack = MenuPage().FirstOrDefault(m => m.IsChecked && m.Tag is Taste);
             int count = MenuPage().Count;
-            menuFirst = Math.Max(0, Math.Min(count - 4, menuAt - 1));
+            menuFirst = Math.Max(0, Math.Min(count - menuSee, menuAt - 1));
             menuSeen = Around;
         }
 
@@ -193,9 +175,24 @@ namespace RetroDeck
             menuState = MenuRoot ? MenuState(menuAt) : null;
             if (menuQuery != null)
             {
-                menuTitle = T("SEARCH|SUCHE") + ": " + menuQuery + (page.Count == 0 ? "   " + T("NOTHING FOUND|NICHTS GEFUNDEN") : "");
-                menuRows = page.Select((m, i) => { var r = RowOf(m); if (menuHitWhere[i] != null) r.Text = menuHitWhere[i] + ": " + r.Text; return r; }).ToList();
+                menuTitle = T("SEARCH|SUCHE") + ": " + menuQuery + (page.Count == 0 ? "   " + T("NOTHING FOUND|NICHTS GEFUNDEN") : "_");
+                menuRows = page.Select((m, i) => { var r = RowOf(m); r.Text = menuHitText[i]; return r; }).ToList();
             }
+            // a page with something to explain keeps the lowest line for it
+            menuFeet = MenuRoot || menuQuery == null && !page.Any(m => AboutOf(m) != null && AboutOf(m).Text != null) ? null : page.Select((m, i) => menuQuery != null ? menuHitWhere[i] : FootOf(m)).ToList();
+            menuSee = menuFeet == null ? 4 : 3;
+        }
+
+        int menuSee = 4;
+        List<string> menuFeet;
+        double menuAgain = -1;              // the app needs a moment until it says what it changed
+
+        // What the entry is about; a folder without an own line tells what is in it.
+        string FootOf(MenuItem m)
+        {
+            var about = AboutOf(m);
+            if (about != null && about.Text != null) return T(about.Text);
+            return m.HasItems ? string.Join(", ", Entries(m).Take(4).Select(Spoken)) : "";
         }
 
         static readonly Regex KeyHint = new Regex(@"^(.*?)\s*\(((?:Ctrl\+|Strg\+)?[A-Z]|Home|Pos1|Backspace|Rücktaste)\)(?:\s\s(.+))?$", RegexOptions.CultureInvariant);
@@ -219,9 +216,9 @@ namespace RetroDeck
             var dial = m.Tag as Dialled;
             if (m.HasItems)
             {
-                row.Kind = MenuPicture.Folder;
+                row.Kind = m.Tag == InRow ? MenuPicture.Dial : MenuPicture.Folder;
                 var now = Entries(m).FirstOrDefault(c => c.IsChecked && c.Tag != Toggled);
-                if (now != null) row.Value = Spoken(now);
+                if (now != null) row.Value = Spoken(now); else if (m.Tag == InRow) row.Value = "-";
             }
             else if (dial != null) { row.Kind = MenuPicture.Dial; row.Value = dial.Value(); }
             else if (m.Tag == Toggled) { row.Kind = MenuPicture.Switch; row.Hint = null; }
@@ -251,7 +248,7 @@ namespace RetroDeck
             menuMoved = menuUsed = clock.Elapsed.TotalSeconds;
             if (MenuRoot) { lastCategory = at; menuState = MenuState(at); return; }
             if (menuAt < menuFirst) menuFirst = menuAt;
-            if (menuAt > menuFirst + 3) menuFirst = menuAt - 3;
+            if (menuAt > menuFirst + menuSee - 1) menuFirst = menuAt - menuSee + 1;
             tasteAt = page[menuAt].Tag is Taste ? menuMoved + 0.22 : -1;
         }
 
@@ -325,6 +322,7 @@ namespace RetroDeck
         {
             if (!menuOpen) return;
             if (ringing || closingAt >= 0 || resting || Around != menuSeen || t - menuUsed > 60) { HideMenu(); return; }
+            if (menuAgain >= 0 && t > menuAgain) { menuAgain = -1; FreshMenu(); }
             if (tasteAt < 0 || t < tasteAt) return;
             tasteAt = -1;
             var page = MenuPage();
@@ -336,24 +334,40 @@ namespace RetroDeck
 
         bool MenuKeys(KeyEventArgs e)
         {
-            if (e.Key == Key.Apps || e.Key == Key.Tab) { if (menuOpen) HideMenu(); else ShowMenu(); return true; }
+            if (e.Key == Key.Apps) { if (menuOpen) HideMenu(); else ShowMenu(); return true; }
             if (!menuOpen || Keyboard.Modifiers != ModifierKeys.None) return false;
             var page = MenuPage();
-            var dial = menuAt < page.Count ? page[menuAt].Tag as Dialled : null;
-            bool root = MenuRoot;
+            bool root = MenuRoot, turns = !root && menuAt < page.Count && Turns(page[menuAt]);
             if (e.Key == Key.Up) MenuMove(-1);
             else if (e.Key == Key.Down) MenuMove(1);
-            else if (e.Key == Key.Left) { if (root) MenuMove(-1); else if (dial != null) TurnDial(dial, -1); else if (!e.IsRepeat) MenuBack(); }
-            else if (e.Key == Key.Right) { if (root) MenuMove(1); else if (dial != null) TurnDial(dial, 1); else if (!e.IsRepeat && menuAt < page.Count && page[menuAt].HasItems) MenuEnter(); }
+            else if (e.Key == Key.Left) { if (root) MenuMove(-1); else if (turns) TurnRow(page[menuAt], -1); else if (!e.IsRepeat) MenuBack(); }
+            else if (e.Key == Key.Right) { if (root) MenuMove(1); else if (turns) TurnRow(page[menuAt], 1); else if (!e.IsRepeat && menuAt < page.Count && page[menuAt].HasItems) MenuEnter(); }
             else if (e.Key == Key.Enter) { if (!e.IsRepeat) MenuEnter(); }
             else if (e.Key == Key.Back && menuQuery != null) { menuQuery = menuQuery.Substring(0, menuQuery.Length - 1); if (menuQuery.Length == 0) LeaveMenuSearch(); else { menuAt = 0; FreshMenu(); MenuPaged(); } }
             else if (e.Key == Key.Escape || e.Key == Key.Back) { if (!e.IsRepeat) MenuBack(); }
             else if (e.Key == Key.Home) MenuMark(0);
             else if (e.Key == Key.End) MenuMark(page.Count - 1);
-            else if (e.Key == Key.PageUp) MenuMark(menuAt - 4);
-            else if (e.Key == Key.PageDown) MenuMark(menuAt + 4);
+            else if (e.Key == Key.PageUp) MenuMark(menuAt - menuSee);
+            else if (e.Key == Key.PageDown) MenuMark(menuAt + menuSee);
             else return false;
             return true;
+        }
+
+        static bool Turns(MenuItem m) { return m.IsEnabled && (m.Tag is Dialled || m.Tag == InRow); }
+
+        // Left and right in a line that shows its value: turn it, or take the choice beside the present one.
+        void TurnRow(MenuItem m, int step)
+        {
+            var dial = m.Tag as Dialled;
+            if (dial != null) { TurnDial(dial, step); return; }
+            var all = Entries(m);
+            int now = all.FindIndex(c => c.IsChecked);
+            var next = all[now < 0 ? 0 : (now + step + all.Count) % all.Count];
+            menuUsed = clock.Elapsed.TotalSeconds;
+            Clicks.Tick();
+            next.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, next));
+            messageUntil = 0;
+            FreshMenu();
         }
 
         void TurnDial(Dialled dial, int step)
@@ -372,230 +386,33 @@ namespace RetroDeck
             if (MenuRoot)
             {
                 int n = (int)Math.Floor((x - Oel.MenuLeft + Oel.MenuStep / 2.0) / Oel.MenuStep);
-                if (n < 0 || n > 7 || y < 8 || y > 46) { if (press && y > 46) MenuEnter(); return; }
+                if (n < 0 || n > 6 || y < 8 || y > 46) { if (press && y > 46) MenuEnter(); return; }
                 if (n != menuAt) MenuMark(n);
                 if (press) MenuEnter();
                 return;
             }
             if (y < Oel.ListTop) { if (press) MenuBack(); return; }
             int row = menuFirst + (int)((y - Oel.ListTop) / Oel.ListRow);
-            if (row >= page.Count || row > menuFirst + 3) return;
+            if (row >= page.Count || row > menuFirst + menuSee - 1) return;
             if (menuEditing && !press) return;
             MenuMark(row);
             if (!press) return;
-            var dial = page[row].Tag as Dialled;
-            if (dial != null && x > 120) TurnDial(dial, x > 215 ? 1 : x < 185 ? -1 : 0); else MenuEnter();
+            // the arrows beside a value
+            double end = (page.Count > menuSee ? Oel.W - 6 : Oel.W) - 6;
+            int wide = Turns(page[row]) ? oel.DialWide(menuRows[row].Value) : 0;
+            if (wide > 0 && x > end - 18) TurnRow(page[row], 1);
+            else if (wide > 0 && x > end - wide - 4 && x < end - wide + 18) TurnRow(page[row], -1);
+            else MenuEnter();
         }
 
         MenuPicture MenuNow(double t)
         {
             if (!menuOpen) return null;
-            return new MenuPicture { Names = menuTree.Select(Spoken).ToArray(), Category = menuPath.Count > 0 ? menuPath[0] : MenuRoot ? menuAt : lastCategory, State = menuState, Path = menuTitle, Rows = menuRows,
+            return new MenuPicture { Names = menuTree.Select(Spoken).ToArray(), See = menuSee, Foot = menuFeet == null ? null : menuAt < menuFeet.Count ? menuFeet[menuAt] : "", Category = menuQuery != null ? 7 : menuPath.Count > 0 ? menuPath[0] : MenuRoot ? menuAt : lastCategory, State = menuState, Path = menuTitle, Rows = menuRows,
                 Selected = menuAt, First = menuFirst, Way = menuWay, Age = t - menuMoved, OpenAge = t - menuPaged, Editing = menuEditing };
         }
 
-        string MenuState(int category)
-        {
-            string off = T("Off|Aus");
-            if (--category < 0) return T("Words, stations, weather ...  Type to search|Liedtext, Sender, Wetter ...  Tippen = suchen");
-            if (category == 0) return radio.On && radio.Station != null ? radio.Station.Name : off;
-            var now = Source_;
-            if (category == 1) return now != null && !radio.On && !string.IsNullOrEmpty(now.Title) ? now.Artist + " - " + now.Title : music.Count > 0 ? music.Count + " Songs" : T("No songs|Keine Songs");
-            if (category == 2) return settings.EqOn ? "Equalizer: " + T(Equalizer.Names[settings.EqPreset]) : T("Equalizer off|Equalizer aus");
-            if (category == 3) return T(SceneNames[(int)settings.Scene]);
-            if (category == 4) return T(Finishes[settings.Finish].Name) + " + " + T(Oel.Themes[settings.Color].Name);
-            if (category == 5) return AlarmWaits ? T("Alarm |Wecker ") + Alarm.Time(settings.AlarmTime) : DateTime.Now.ToString(Lang.German ? "dddd, d. MMMM" : "dddd, MMMM d", Lang.Culture);
-            return "PEAK " + updater.Current;
-        }
-
-        // ---------- all the entries ----------
-        List<MenuItem> MenuTree()
-        {
-            return new List<MenuItem> { QuickMenu(), RadioMenu(), MusicMenu(), SoundMenu(), SceneMenu(), DesignMenu(), TimeMenu(), SystemMenu() };
-        }
-
-        // What one looks for most, without knowing where it is or which key it has.
-        MenuItem QuickMenu()
-        {
-            var menu = Item("Quick access|Schnellzugriff", false, null);
-            menu.Items.Add(Item("Words of the song (Y)|Liedtext mitlesen (Y)", InLyrics(), ToggleLyrics));
-            menu.Items.Add(Item("Find a station|Sender suchen", false, () => { if (!radio.On) RadioOn(false); StartSearch(); }));
-            menu.Items.Add(Item("World trip|Weltreise", InTrip(), ToggleTrip));
-            menu.Items.Add(Item("Weather|Wetter", settings.View == View.Weather, ToggleWeather));
-            menu.Items.Add(Flip("Auto show: all animations (A)|Auto-Show: alle Animationen (A)", settings.Auto, ToggleAuto));
-            menu.Items.Add(Item("Sound and equalizer|Klang und Equalizer", InEq(), () => { tonePage = false; if (!InEq()) ToggleEq(); }));
-            menu.Items.Add(Item("Alarm clock|Wecker", InAlarm(), ToggleAlarmScreen));
-            menu.Items.Add(SleepMenu());
-            var now = SongNow();
-            menu.Items.Add(Flip("Remember this song|Diesen Song merken", now != null && Likes.Any(l => l.Is(now.Artist, now.Title)), ToggleLike));
-            menu.Items.Add(LikedMenu());
-            menu.Items.Add(Item("Your week|Deine Woche", false, ShowWeek));
-            menu.Items.Add(Item("Recently played|Zuletzt gespielt", false, ToggleLibrary));
-            menu.Items.Add(Item("Look back: charts|Rückblick: deine Charts", false, () => ToggleReview(-1)));
-            menu.Items.Add(Item("Connect a phone|Handy verbinden", InPhone(), TogglePhone));
-            menu.Items.Add(Item("Mini mode (K)|Mini-Modus (K)", settings.Mini, ToggleMini));
-            menu.Items.Add(Item("Help (F1)|Hilfe (F1)", InHelp(), ToggleHelp));
-            return menu;
-        }
-
-        MenuItem SoundMenu()
-        {
-            var menu = Item("Sound|Klang", false, null);
-            menu.Items.Add(Flip("Equalizer", settings.EqOn, SwitchEq));
-            var presets = Item("Sound character|Klangbild", false, null);
-            for (int i = 0; i < Equalizer.Names.Length; i++) { int n = i; presets.Items.Add(Pick(Equalizer.Names[i], settings.EqPreset == i, () => PickPreset(n))); }
-            menu.Items.Add(presets);
-            menu.Items.Add(Item("Set the faders (E)|Regler einstellen (E)", false, () => { tonePage = false; if (!InEq()) ToggleEq(); }));
-            menu.Items.Add(new Separator());
-            ToneMenu(menu);
-            menu.Items.Add(Item("Show the sound page (E twice)|Klang-Seite zeigen (2 x E)", false, ShowTone));
-            return menu;
-        }
-
-        MenuItem SceneMenu()
-        {
-            var menu = Item("Display|Anzeige", false, null);
-            menu.Items.Add(Item("Standard: song and spectrum (Home)|Standard: Song und Spektrum (Pos1)", settings.View == View.Info && !settings.Auto && settings.Scene == Scene.Spectrum, GoHome));
-            var scenes = Item("Visualizer|Animation", false, null);
-            foreach (var scene in SceneOrder) { var s = scene; scenes.Items.Add(Item(SceneNames[(int)s], settings.Scene == s, () => PickScene(s))); }
-            menu.Items.Add(scenes);
-            var names = StyleNames();
-            if (StyleCount(settings.Scene) > 1)
-            {
-                var styles = Item("Visualizer style|Stil der Animation", false, null);
-                for (int i = 0; i < names.Length; i++) { int n = i; styles.Items.Add(Item(names[i], settings.Style % names.Length == i, () => SetStyle(n))); }
-                menu.Items.Add(styles);
-            }
-            menu.Items.Add(Item("Auto show: all animations, changing with every song (A)|Auto-Show: alle Animationen, Wechsel bei jedem Song (A)", settings.Auto, ToggleAuto));
-            var titles = Item("Show the song title|Songtitel einblenden", false, null);
-            foreach (int i in Oel.TitleOrder) { int n = i; titles.Items.Add(Pick(Oel.TitleNames[i], settings.Titles == i, () => settings.Titles = n)); }
-            menu.Items.Add(titles);
-            var rest = Item("Films in pauses|Filme in Pausen", false, null);
-            foreach (int m in new[] { 0, 1, 3, 10 }) { int n = m; rest.Items.Add(Pick(n == 0 ? "Off|Aus" : n == 1 ? "After 1 minute|Nach 1 Minute" : "After " + n + " minutes|Nach " + n + " Minuten", settings.Rest == n, () => { settings.Rest = n; settings.Save(); })); }
-            menu.Items.Add(rest);
-            menu.Items.Add(ClipMenu());
-            return menu;
-        }
-
-        MenuItem ClipMenu()
-        {
-            clips.Scan();
-            var originals = Item(T("Original clips|Original-Clips") + "  " + clips.Files.Count, false, null);
-            for (int g = 0; g < ClipLibrary.Groups.Length; g++)
-            {
-                var group = Item(ClipLibrary.Groups[g], false, null);
-                for (int i = 0; i < clips.Files.Count; i++)
-                {
-                    int n = i;
-                    if (ClipLibrary.Group(clips.Files[i]) == g) group.Items.Add(Item(ClipLibrary.Name(clips.Files[i]), settings.Scene == Scene.Clips && clips.Index == i, () => ShowClip(n)));
-                }
-                if (group.Items.Count > 0) originals.Items.Add(group);
-            }
-            if (clips.Files.Count == 0) { var none = Item("No .lkd files in the folder clips|Keine .lkd-Dateien im Ordner clips", false, null); none.IsEnabled = false; originals.Items.Add(none); }
-            originals.Items.Add(new Separator());
-            var speed = Item("Speed|Tempo", false, null);
-            foreach (int fps in new[] { 8, 12, 16, 20, 30 }) { int n = fps; speed.Items.Add(Pick(fps + " fps" + (fps == 16 ? " - Original" : ""), settings.ClipFps == fps, () => settings.ClipFps = n)); }
-            originals.Items.Add(speed);
-            originals.Items.Add(Flip("Smooth transitions|Weiche Übergänge", settings.Smooth, () => settings.Smooth = !settings.Smooth));
-            originals.Items.Add(Flip("Original colors|Originalfarben", settings.OwnColors, () => settings.OwnColors = !settings.OwnColors));
-            return originals;
-        }
-
-        static readonly int[] FinishOrder = { 0, 1, 4, 11, 15, 2, 3, 14, 12, 13, 6, 5, 7, 8, 9, 10 };     // metals, the rest, paints
-
-        MenuItem DesignMenu()
-        {
-            var menu = Item("Design", false, null);
-            var finish = Item("Housing|Gehäuse", false, null);
-            foreach (int i in FinishOrder) { int n = i; finish.Items.Add(Try(Finishes[i].Name, settings.Finish == i, () => SetFinish(n, true), () => SetFinish(n, false))); }
-            menu.Items.Add(finish);
-            var colors = Item("Display color|Displayfarbe", false, null);
-            for (int i = 0; i < Oel.Themes.Length; i++) { int n = i; colors.Items.Add(Try(Oel.Themes[i].Name, settings.Color == i, () => SetColor(n, true), () => SetColor(n, false))); }
-            menu.Items.Add(colors);
-            menu.Items.Add(Dial("Own color|Eigene Farbe", () => settings.Hue + "°", step => { settings.Hue = (settings.Hue + step * 5 + 360) % 360; SetColor(Oel.Own, false); }));
-            menu.Items.Add(Dial("Strength of the color|Farbkraft", () => settings.Rich + " %", step => { settings.Rich = Math.Max(0, Math.Min(100, settings.Rich + step * 10)); SetColor(Oel.Own, false); }));
-            menu.Items.Add(Flip("Glow (G)|Leuchteffekt (G)", settings.Glow, ToggleGlow));
-            menu.Items.Add(Item("Undo the last change (Ctrl+Z)|Rückgängig machen (Strg+Z)", false, Undo));
-            menu.Items.Add(new Separator());
-            var intros = Item("Start animation|Start-Animation", false, null);
-            intros.Items.Add(Pick("Random|Zufall", settings.Intro == 0, () => settings.Intro = 0));
-            for (int i = 0; i < Oel.IntroNames.Length; i++) { int n = i + 1; intros.Items.Add(Item(Oel.IntroNames[i], settings.Intro == n, () => { settings.Intro = n; restart = n; })); }
-            var outros = Item("Power-off animation|End-Animation", false, null);
-            outros.Items.Add(Pick("Random|Zufall", settings.Outro == 0, () => settings.Outro = 0));
-            for (int i = 0; i < Oel.OutroNames.Length; i++) { int n = i + 1; outros.Items.Add(Item(Oel.OutroNames[i], settings.Outro == n, () => { settings.Outro = n; preview = n; })); }
-            menu.Items.Add(intros);
-            menu.Items.Add(outros);
-            menu.Items.Add(Flip("Play the power-off animation (else it closes at once)|End-Animation beim Ausschalten zeigen (sonst schließt es sofort)", settings.Farewell, () => settings.Farewell = !settings.Farewell));
-            return menu;
-        }
-
-        MenuItem TimeMenu()
-        {
-            var menu = Item("Time and weather|Zeit und Wetter", false, null);
-            menu.Items.Add(Item("Show the clock|Uhr anzeigen", settings.View == View.Clock, () => { settings.View = View.Clock; oel.Switch(); }));
-            menu.Items.Add(WeatherMenu());
-            menu.Items.Add(SleepMenu());
-            menu.Items.Add(AlarmMenu());
-            return menu;
-        }
-
-        MenuItem SystemMenu()
-        {
-            var menu = Item("System", false, null);
-            var about = Item("About PEAK|Über PEAK", false, null);
-            foreach (var line in new[] { "PEAK " + updater.Current, T("Made by memduhtalha|Gemacht von memduhtalha"), T("Code: MIT   Design: CC BY-NC-ND|Code: MIT   Gestaltung: CC BY-NC-ND"), T("The name PEAK and its logo are reserved|Name PEAK und Logo vorbehalten") }) { var info = Item(line, false, null); info.Tag = "stay"; about.Items.Add(info); }
-            about.Items.Add(Item("Open the project page|Projektseite öffnen", false, () => { try { Launch("https://github.com/" + Updater.Repository); } catch (Exception) { } }));
-            menu.Items.Add(about);
-            var reset = Item("Reset all settings (press twice)|Alle Einstellungen zurücksetzen (2 x drücken)", false, ResetAll);
-            reset.Tag = "stay";
-            menu.Items.Add(reset);
-            var window = Item("Window and size|Fenster und Größe", false, null);
-            window.Items.Add(Item("Mini mode: only the display (K)|Mini-Modus: nur das Display (K)", settings.Mini, ToggleMini));
-            window.Items.Add(Flip("Always on top (T)|Immer im Vordergrund (T)", OnTop, ToggleTop));
-            window.Items.Add(Dial("Size|Größe", () => (int)Math.Round(Grown * 100) + " %", step => SetScale(Grown + step * 0.05, true)));
-            window.Items.Add(Dial("Opacity|Deckkraft", () => settings.Opacity + " %", step => SetOpacity(Math.Max(30, Math.Min(100, settings.Opacity + step * 5)))));
-            window.Items.Add(Flip("Shortcut on the desktop|Verknüpfung auf dem Desktop", HasLink(DesktopFolder), () => FlipLink(DesktopFolder)));
-            menu.Items.Add(window);
-            var habits = Item("Behavior|Verhalten", false, null);
-            habits.Items.Add(FindMenu());
-            habits.Items.Add(Flip("Streamer view (Discord, OBS)|Streamer-Ansicht (Discord, OBS)", settings.Stream, ToggleStream));
-            habits.Items.Add(Flip("Start with Windows|Mit Windows starten", HasLink(StartupFolder), () => FlipLink(StartupFolder)));
-            habits.Items.Add(Flip("Knob turns only the player|Knopf regelt nur den Player", settings.KnobPlayer, () => { settings.KnobPlayer = !settings.KnobPlayer; ShowKnob(); }));
-            habits.Items.Add(Flip("React to all PC sound|Auf allen PC-Ton reagieren", settings.AllSound, () => settings.AllSound = !settings.AllSound));
-            habits.Items.Add(Flip("Use every letter as a key|Alle Buchstaben als Tasten", settings.AllKeys, () => Oel.AllKeys = settings.AllKeys = !settings.AllKeys));
-            var clicks = Item("Key clicks|Klickgeräusche", false, null);
-            string[] loud = { "Off|Aus", "Quiet|Leise", "Normal", "Loud|Laut" };
-            for (int i = 0; i < 4; i++) { int n = i; clicks.Items.Add(Pick(loud[n], (settings.Click ? settings.ClickLevel : 0) == n, () => { Clicks.On = settings.Click = n > 0; if (n > 0) Clicks.Level = settings.ClickLevel = n; Clicks.Down(); })); }
-            habits.Items.Add(clicks);
-            menu.Items.Add(habits);
-            menu.Items.Add(OutsideMenu());
-            var phone = Item("Phone as remote control|Handy als Fernbedienung", false, null);
-            phone.Items.Add(Item("Connect a phone (F2)|Handy verbinden (F2)", InPhone(), TogglePhone));
-            phone.Items.Add(Flip("Allow phones|Handys erlauben", settings.Remote, () => SetRemote(!settings.Remote)));
-            phone.Items.Add(Flip("Encrypted connection (the phone warns once)|Verschlüsselte Verbindung (das Handy warnt einmal)", settings.RemoteTls, () => { settings.RemoteTls = !settings.RemoteTls; if (settings.Remote) { SetRemote(true); if (!InPhone()) TogglePhone(); } else if (!demo) settings.Save(); }));
-            phone.Items.Add(Item("New code, lock out all phones|Neuer Code, alle Handys trennen", false, () => { NewPhoneCode(); if (!InPhone()) TogglePhone(); }));
-            menu.Items.Add(phone);
-            var language = Item("Language / Sprache", false, null);
-            language.Items.Add(Pick("English", !settings.German, () => SetLanguage(false)));
-            language.Items.Add(Pick("Deutsch", settings.German, () => SetLanguage(true)));
-            menu.Items.Add(language);
-            var rate = Item("Frame rate|Bildrate", false, null);
-            foreach (int f in new[] { 0, 60, 120, 180, -1 }) { int n = f; rate.Items.Add(Pick(n == 0 ? "Automatic|Automatisch" : n < 0 ? "Like the monitor|Wie der Monitor" : n + " fps", settings.Fps == n, () => settings.Fps = n)); }
-            menu.Items.Add(rate);
-            rate.Items.Add(Flip("Show the frame rate|Bildrate anzeigen", showFps, () => showFps = !showFps));
-            menu.Items.Add(Item("Help: all keys (F1)|Hilfe: alle Tasten (F1)", InHelp(), ToggleHelp));
-            menu.Items.Add(Item("What would you like to hear?|Was möchtest du hören?", InWelcome(), ShowWelcome));
-            menu.Items.Add(Item("Report a problem (GitHub)|Problem melden (GitHub)", false, ReportProblem));
-            menu.Items.Add(new Separator());
-            var updates = Item("Updates", false, null);
-            if (installed != null) updates.Items.Add(Item(T("Restart with |Neu starten mit ") + installed, false, () => { restartWanted = true; PowerOff(); }));
-            else updates.Items.Add(Item("Check for updates|Nach Updates suchen", false, () => CheckForUpdate(true)));
-            updates.Items.Add(Flip("Install updates automatically|Updates automatisch installieren", settings.Update, () => settings.Update = !settings.Update));
-            menu.Items.Add(updates);
-            menu.Items.Add(Item("Power off|Ausschalten", false, PowerOff));
-            return menu;
-        }
-
+        // ---------- the menu of Windows ----------
         // The quick menu at the mouse.
         void OpenMenu()
         {
@@ -603,7 +420,7 @@ namespace RetroDeck
             var menu = openMenu = new ContextMenu();
             MenuStyle.Apply(menu);
             menu.Items.Add(Item("Menu on the display (Tab)|Menü auf dem Display (Tab)", false, ShowMenu));
-            menu.Items.Add(Item("Help: all keys (F1)|Hilfe: alle Tasten (F1)", InHelp(), ToggleHelp));
+            menu.Items.Add(Item("Help: keys and buttons|Hilfe: Tasten und Knöpfe", InHelp(), ToggleHelp));
             menu.Items.Add(new Separator());
             foreach (var part in MenuTree()) { part.IsChecked = false; menu.Items.Add(part); }
             menu.Items.Add(new Separator());
@@ -621,11 +438,11 @@ namespace RetroDeck
             new[] { "...######", "...######", "...#....#", "...#....#", "...#....#", ".###..###", "####.####", ".##...##." },
             new[] { ".#..#..#.", ".#.###.#.", ".#..#..#.", "###.#..#.", ".#..#..#.", ".#..#.###", ".#..#..#.", ".#..#..#." },
             new[] { "#########", "#.......#", "#...o...#", "#.o.o.o.#", "#.o.o.o.#", "#########", ".........", "..#####.." },
-            new[] { "....#....", "....#....", "...###...", "..#####..", ".#######.", ".#.#####.", ".##.####.", "..#####.." },
             new[] { "..#####..", ".#.....#.", "#...#...#", "#...#...#", "#...ooo.#", "#.......#", ".#.....#.", "..#####.." },
-            new[] { "...#.#...", ".#######.", ".##...##.", "##.....##", "##.....##", ".##...##.", ".#######.", "...#.#..." }
+            new[] { "...#.#...", ".#######.", ".##...##.", "##.....##", "##.....##", ".##...##.", ".#######.", "...#.#..." },
+            new[] { "..####...", ".#....#..", "#......#.", "#......#.", ".#....#..", "..#####..", ".....###.", "......###" }        // a magnifier: the search
         };
-        public const int MenuLeft = 19, MenuStep = 31;
+        public const int MenuLeft = 20, MenuStep = 36;
         double markX = -1, barY = -1;
         MenuPicture lastMenu;
 
@@ -642,16 +459,17 @@ namespace RetroDeck
             double open = Ease(m.OpenAge / 0.28), goal = MenuLeft + m.Category * MenuStep;
             markX = markX < 0 ? goal : markX + (goal - markX) * (1 - Math.Exp(-f.Delta * 20));
             ink = Silver; Label(Lang.T("MENU|MENÜ"), 2, 1, 0.95f);
+            ink = Glow; LabelCenter(Lang.T("JUST TYPE = SEARCH|EINFACH TIPPEN = SUCHEN"), 1, 0.8f);
             ink = Glow; LabelRight(DateTime.Now.ToString("HH':'mm"), 254, 1, 0.7f);
             Rect(0, 10, (int)(W * open), 1, 0.4f);
             // a light below the marked picture
             for (int x = -24; x <= 24; x++) { double v = 1 - Math.Abs(x) / 24.0; for (int y = 0; y < 26; y++) Set((int)Math.Round(markX) + x, 13 + y, (float)(0.16 * v * v * Math.Sin((y + 1) / 27.0 * Math.PI))); }
             ink = Silver; RoundFrame((int)Math.Round(markX) - 16, 12, 32, 28, 8, 0.8f);
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 7; i++)
             {
                 double near = Math.Max(0, 1 - Math.Abs(markX - MenuLeft - i * MenuStep) / MenuStep), late = Ease((m.OpenAge - Math.Abs(i - m.Category) * 0.03) / 0.22);
                 ink = near > 0.5 ? Silver : Glow;
-                MenuIcon(i == 0 ? 7 : i - 1, MenuLeft + i * MenuStep, 26 + (1 - late) * 14, 8 + 2.6 * near, (float)(late * (0.5 + 0.5 * near)), near > 0.5 ? f.Time : 0, f);
+                MenuIcon(i == 0 ? 7 : i < 5 ? i - 1 : i, MenuLeft + i * MenuStep, 26 + (1 - late) * 14, 8 + 2.6 * near, (float)(late * (0.5 + 0.5 * near)), near > 0.5 ? f.Time : 0, f);
             }
             double p = Ease(m.Age / 0.16);
             var name = Text(m.Names[m.Category], 13, true);
@@ -671,17 +489,25 @@ namespace RetroDeck
             ink = Silver;
             string path = m.Path.ToUpperInvariant(), count = (m.Selected + 1) + " / " + m.Rows.Count;
             int room = 254 - Pixel(count).W - 22;
-            while (path.Length > 4 && Pixel(path).W > room) path = path.Substring(0, path.Length - 1);
+            if (Pixel(path).W > room) { while (path.Length > 4 && Pixel("... " + path).W > room) path = path.Substring(1); path = "... " + path.TrimStart(' ', '/'); }      // the end says where one is
             Label(path, 15, 1, 0.95f);
             ink = Glow;
-            LabelRight(count, 254, 1, 0.7f);
+            if (m.Rows.Count > 0) LabelRight(count, 254, 1, 0.7f);
             Rect(0, 10, W, 1, 0.4f);
-            bool more = m.Rows.Count > 4;
+            if (m.Foot != null)
+            {
+                Rect(0, 52, W, 1, 0.3f);
+                string foot = Plain(m.Foot).ToUpperInvariant();
+                if (m.Category == 7) { if (Pixel(foot).W > 244) { while (foot.Length > 4 && Pixel("... " + foot).W > 244) foot = foot.Substring(1); foot = "... " + foot.TrimStart(' ', '/'); } }
+                else while (foot.Length > 4 && Pixel(foot).W > 246) foot = foot.Substring(0, foot.Length - 1);
+                Label(foot, 8, 55, 0.8f);
+            }
+            bool more = m.Rows.Count > m.See;
             int right = more ? W - 6 : W;
             double goal = ListTop + (m.Selected - m.First) * ListRow;
             barY = barY < 0 || m.OpenAge < 0.03 ? goal : barY + (goal - barY) * (1 - Math.Exp(-f.Delta * 32));
             int bar = (int)Math.Round(barY);
-            for (int row = 0; row < 4; row++)
+            for (int row = 0; row < m.See; row++)
             {
                 int i = m.First + row;
                 if (i >= m.Rows.Count) break;
@@ -708,12 +534,15 @@ namespace RetroDeck
             }
             if (more)
             {
-                int track = H - ListTop, size = Math.Max(6, track * 4 / m.Rows.Count), at = (track - size) * m.First / Math.Max(1, m.Rows.Count - 4);
+                int track = m.See * ListRow, size = Math.Max(6, track * m.See / m.Rows.Count), at = (track - size) * m.First / Math.Max(1, m.Rows.Count - m.See);
                 ink = Glow; Rect(W - 2, ListTop, 1, track, 0.16f);
                 ink = Silver; Pill(W - 3, ListTop + Math.Min(track - size, at), 3, size, 1, 0.85f);
             }
             ink = Glow;
         }
+
+        // How wide a value with its two arrows is.
+        public int DialWide(string value) { return Math.Max(62, Math.Min(122, Pixel(Plain(value ?? "").ToUpperInvariant()).W + 22)); }
 
         // The right end of a line: its value, a switch, a tick. Returns where it begins.
         int MenuValue(Frame f, MenuPicture m, MenuPicture.Row r, int right, int y, bool marked)
@@ -740,15 +569,17 @@ namespace RetroDeck
             }
             if (r.Kind == MenuPicture.Dial)
             {
-                var value = Pixel(r.Value.ToUpperInvariant());
-                int x = right - 62;
+                string says = Plain(r.Value).ToUpperInvariant();
+                int wide = DialWide(r.Value), x = right - wide, mid = x + wide / 2;
+                while (says.Length > 3 && Pixel(says).W > wide - 20) says = says.Substring(0, says.Length - 1);
+                var value = Pixel(says);
                 bool lit = m.Editing && marked;
-                if (lit) { Pill(x - 1, y + 1, 64, 11, 5, 0f); ink = Hot; }
+                if (lit) { Pill(x - 1, y + 1, wide + 2, 11, 5, 0f); ink = Hot; }
                 float v = lit ? (f.Blink ? 1f : 0.6f) : strong;
                 Wedge(x + 3, middle, -1, v); Wedge(right - 4, middle, 1, v);
-                if (lit) { ink = Silver; Blit(value, x + 31 - value.W / 2, y + 3, 1f, 0, W); }
-                else if (marked) Cut(value, x + 31 - value.W / 2, y + 3, 0, W);
-                else { ink = Silver; Blit(value, x + 31 - value.W / 2, y + 3, 0.95f, 0, W); }
+                if (lit) { ink = Silver; Blit(value, mid - value.W / 2, y + 3, 1f, 0, W); }
+                else if (marked) Cut(value, mid - value.W / 2, y + 3, 0, W);
+                else { ink = Silver; Blit(value, mid - value.W / 2, y + 3, 0.95f, 0, W); }
                 return x;
             }
             int end = right;
@@ -813,12 +644,6 @@ namespace RetroDeck
                 }
                 ink = own;
                 Rect(x0 - 3, y0 + h + 2, 7, 1, v);
-            }
-            else if (n == 4)                // a drop of paint
-            {
-                double sway = time > 0 ? Math.Sin(time * 2.2) * 0.8 : 0;
-                for (double y = -8; y <= 7.6; y += 0.45 / u) { double half = y < 1.8 ? 5.4 * Math.Pow((y + 8) / 9.8, 1.25) : Math.Sqrt(Math.Max(0, 33 - (y - 1.8) * (y - 1.8))); int x0 = (int)Math.Round(cx - half * u + sway * (y + 8) / 16), x1 = (int)Math.Round(cx + half * u + sway * (y + 8) / 16); Rect(x0, (int)Math.Round(cy + y * u), x1 - x0 + 1, 1, v * (time > 0 ? 0.55f + 0.4f * (float)Math.Abs(Math.Sin(time * 1.6 + y * 0.22)) : 0.8f)); }
-                for (double a = 1.9; a < 2.9; a += 0.2) Set((int)Math.Round(cx + Math.Cos(a) * 3.4 * u), (int)Math.Round(cy + 2 * u + Math.Sin(a) * 3.4 * u), 0f);
             }
             else if (n == 5)                // a clock
             {

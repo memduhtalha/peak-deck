@@ -158,7 +158,7 @@ namespace RetroDeck
         {
             if (!InWeather() || Keyboard.Modifiers != ModifierKeys.None) return false;
             if (e.Key == Key.Left || e.Key == Key.Up) TurnWeather(-1);
-            else if (e.Key == Key.Right || e.Key == Key.Down || e.Key == Key.Tab) TurnWeather(1);
+            else if (e.Key == Key.Right || e.Key == Key.Down) TurnWeather(1);
             else if (e.Key == Key.Enter) { if (!e.IsRepeat) ChangeTown(); }
             else if (e.Key == Key.Escape) LeaveReview();
             else return false;
@@ -184,18 +184,5 @@ namespace RetroDeck
             else if (townText == null) TurnWeather(step);
         }
 
-        MenuItem WeatherMenu()
-        {
-            var menu = Item("Weather|Wetter", false, null);
-            menu.Items.Add(Item("Show the weather (F4)|Wetter zeigen (F4)", InWeather(), ToggleWeather));
-            string now = town == null || settings.Stream ? "" : ": " + town.Name.Replace('|', ' ').Replace("_", "__");
-            menu.Items.Add(Item("Choose the town" + now + "|Ort wählen" + now, false, ChangeTown));
-            menu.Items.Add(Flip("Tell me before it rains|Vor Regen Bescheid sagen", settings.RainAlert, () => settings.RainAlert = !settings.RainAlert));
-            menu.Items.Add(Flip("Real rain and snow in landscapes and cities|Echter Regen und Schnee in Landschaften und Städten", settings.RealSky, () => settings.RealSky = !settings.RealSky));
-            menu.Items.Add(Pick("Celsius", !settings.Fahrenheit, () => settings.Fahrenheit = false));
-            menu.Items.Add(Pick("Fahrenheit", settings.Fahrenheit, () => settings.Fahrenheit = true));
-            if (town != null) menu.Items.Add(Item("Forget the town|Ort vergessen", false, ForgetTown));
-            return menu;
-        }
     }
 }

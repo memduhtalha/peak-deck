@@ -288,43 +288,6 @@ namespace RetroDeck
             else Say(T("NO FAVORITE |KEIN FAVORIT ") + (number + 1));
         }
 
-        MenuItem RadioMenu()
-        {
-            var menu = Item("Radio", radio.On, null);
-            menu.Items.Add(Flip("Listen to the radio|Radio hören", radio.On, () => { if (radio.On) { RadioOff(); media.Send("wake"); } else RadioOn(true); }));
-            menu.Items.Add(Item("World trip: turn the globe (F6)|Weltreise: Kugel drehen (F6)", InTrip(), ToggleTrip));
-            menu.Items.Add(Flip("World trip: new cities first, to fill the passport|Weltreise: neue Städte zuerst, Pass füllen", settings.TripFill, () => { settings.TripFill = !settings.TripFill; settings.Save(); }));
-            menu.Items.Add(Flip("Keep this station (F)|Diesen Sender merken (F)", radio.On && radio.IsFavorite(radio.Station), ToggleFavorite));
-            menu.Items.Add(Flip("Fetch the next stations ahead (switching at once, fewer ads at the start)|Nächste Sender vorwärmen (sofort umschalten, weniger Werbung beim Einschalten)", settings.Prewarm, () => { settings.Prewarm = !settings.Prewarm; settings.Save(); }));
-            menu.Items.Add(Flip("Flee ad breaks the station marks: a near station meanwhile, then back|Werbepausen ausweichen, die der Sender kennzeichnet: solange ein Nachbarsender, dann zurück", settings.AdEscape, () => { settings.AdEscape = !settings.AdEscape; settings.Save(); }));
-            menu.Items.Add(Flip("Tell me when a remembered song plays on one of my stations (F7 = go there)|Melden, wenn ein gemerkter Song auf einem meiner Sender läuft (F7 = hin)", settings.SongAlert, () => { settings.SongAlert = !settings.SongAlert; settings.Save(); }));
-            if (SongFound() != null) { var found = SongFound(); menu.Items.Add(Item(T("Go to your song on|Hin zu deinem Song auf") + " " + found.Name.Replace("_", "__") + " (F7)", false, GoToSong)); }
-            var mine = Item("My stations|Meine Sender", false, null);
-            var heard = radio.Mine();
-            for (int i = 0; i < Math.Min(40, heard.Count); i++)
-            {
-                var s = heard[i];
-                mine.Items.Add(Item(s.Name.Replace('|', ' ').Replace("_", "__"), radio.On && radio.Station != null && radio.Station.Url == s.Url, () => { radio.Remember(true); Tune(s); }));
-            }
-            if (radio.Favorites.Count > 0) menu.Items.Add(mine);
-            menu.Items.Add(ButtonMenu());
-            Action<string, string, MenuItem> add = (place, name, to) => to.Items.Add(Item(name, radio.Place == place, () => {
-                if (!radio.On) RadioOn(false);
-                radio.Choose(place);
-                radio.Save();
-                if (!InLib()) ToggleLibrary();
-            }));
-            var lands = Item("Stations by country|Sender nach Land", false, null);
-            foreach (var code in Radio.Places) add(code, Radio.PlaceName(code), lands);
-            var kinds = Item("Stations by genre|Sender nach Musikrichtung", false, null);
-            foreach (var genre in Radio.Genres) add("tag:" + genre, genre == "classical" ? "Classical|Klassik" : genre == "news" ? "News|Nachrichten" : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(genre), kinds);
-            menu.Items.Add(lands);
-            menu.Items.Add(kinds);
-            menu.Items.Add(new Separator());
-            menu.Items.Add(ZapMenu());
-            menu.Items.Add(TapeMenu());
-            return menu;
-        }
         readonly Updater updater = new Updater(AppDomain.CurrentDomain.BaseDirectory, Updater.Embedded(), Updater.Repository);
         bool updating, restartWanted;
         string installed;
@@ -467,10 +430,8 @@ namespace RetroDeck
             Say(german ? "DEUTSCH" : "ENGLISH");
         }
 
-        KeyCap playKey, prevKey, nextKey, pinKey, shuffleKey, repeatKey, heartKey;
+        KeyCap playKey, prevKey, nextKey, shuffleKey, repeatKey, heartKey;
         KeyCap visKey, knobKey;
-        bool kept;                  // the LIST key was held: it kept the station instead
-        bool styled;                // the VIS key was held: it changed the style instead
         Ellipse knobRing, ringHaze;
         double ringBlur = 18;
         const double RingReach = 102;
@@ -519,7 +480,6 @@ namespace RetroDeck
             bool silent = (Own && UsePlayer ? sound.Mute : mutedApp != null) || (muted && !UsePlayer);
             knobRing.Opacity = silent ? 0.15 + 0.15 * Math.Sin(t * 4) : 1;        // muted: the ring breathes faintly
             FollowPill(t, dt, playing, silent);
-            pinKey.Rest = settings.Top ? 0.95 : 0;
             var modes = radio.On ? null : track;
             shuffleKey.Rest = modes != null && modes.Shuffle ? 0.95 : 0;
             repeatKey.Rest = modes != null && modes.Repeat > 0 ? 0.95 : 0;
@@ -721,6 +681,7 @@ namespace RetroDeck
                 if (InEq()) { e.Handled = true; screen.CaptureMouse(); EqMouse(pos.X / Dot, pos.Y / Dot, true); return; }
                 if (!InList()) return;
                 e.Handled = true;
+                if (pos.Y / Dot < Oel.ListTop) { Clicks.Down(); StartSearch(); return; }          // "F3 = search" is in the head line
                 int row = ((int)(At(e, screen).Y / Dot) - Oel.ListTop) / Oel.ListRow;
                 if (row < 0 || row > 3 || firstRow + row >= ActiveList().Entries.Count) return;
                 Select(firstRow + row - selected);
@@ -736,32 +697,23 @@ namespace RetroDeck
             glassPicture = PutPicture(Picture("glass.png"), 0, 0, DeckW, DeckH);
 
             BuildKnob(166, 184);
+            // the row of keys; the same places as in tools/faceplate.py
             Key_("Switch source: Apple Music, Spotify, my music, radio (S)|Quelle wechseln: Apple Music, Spotify, eigene Musik, Radio (S)", 136, 337, 26, 26, false, SwitchSource);
             Key_("Menu (Tab). Right-click = quick menu. F1 = help|Menü (Tab). Rechtsklick = Schnellmenü. F1 = Hilfe", 212, 367, 26, 26, false, MenuKey);
-
-            prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind, also live radio|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen, auch beim Radio", 339, 367, 34, 19, false, () => { if (!wound) Skip("prev"); });
-            playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", 418, 367, 33, 33, true, TogglePlay);
-            nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", 497, 367, 34, 19, false, () => { if (!wound) Skip("next"); });
-            shuffleKey = Key_("Shuffle (X)|Zufällige Reihenfolge (X)", 272, 367, 17, 17, false, ToggleShuffle);
-            repeatKey = Key_("Repeat: all, this song, off (R)|Wiederholen: alle, diesen Song, aus (R)", 564, 367, 17, 17, false, NextRepeat);
-            heartKey = Key_("Remember this song (it lights up when it is remembered)|Diesen Song merken (leuchtet, wenn er gemerkt ist)", 610, 367, 17, 17, false, ToggleLike);
-            prevKey.Held = seconds => Wind(-1, seconds);
+            shuffleKey = Key_("Shuffle (X)|Zufällige Reihenfolge (X)", 276, 367, 20, 20, false, ToggleShuffle);
+            prevKey = Key_("Back: start of the track, again for the previous one (left arrow). Hold = rewind, also live radio|Zurück: Anfang des Titels, ein zweites Mal voriger Titel (Pfeil links). Halten = zurückspulen, auch beim Radio", 355, 367, 45, 21, false, () => { if (!wound) Skip("prev"); });
+            playKey = Key_("Play / pause (space)|Play / Pause (Leertaste)", 452, 367, 35, 35, true, TogglePlay);
+            nextKey = Key_("Next track (right arrow). Hold = fast forward|Nächster Titel (Pfeil rechts). Halten = vorspulen", 549, 367, 45, 21, false, () => { if (!wound) Skip("next"); });
+            repeatKey = Key_("Repeat: all, this song, off (R)|Wiederholen: alle, diesen Song, aus (R)", 628, 367, 20, 20, false, NextRepeat);
+            heartKey = Key_("Remember this song (it lights up when it is remembered)|Diesen Song merken (leuchtet, wenn er gemerkt ist)", 680, 367, 20, 20, false, ToggleLike);
+            prevKey.Held = seconds => Wind(-1, seconds);            // holding a key means winding, and nothing else
             nextKey.Held = seconds => Wind(1, seconds);
-            visKey = Key_("Next visualizer (1-8). Hold = other style (V)|Nächste Animation (1-8). Halten = anderer Stil (V)", 683, 365, 41, 20, false, () => { if (!styled) NextScene(); styled = false; });
-            visKey.Held = seconds => { if (seconds > 0.5 && !styled) { styled = true; NextStyle(); } };
-            bool toAlarm = false;
-            var viewKey = Key_("Display: info / movie / clock (D). Hold = alarm clock (W)|Ansicht: Info / Film / Uhr (D). Halten = Wecker (W)", 780, 365, 41, 20, false, () => { if (!toAlarm) NextView(); toAlarm = false; });
-            viewKey.Held = seconds => { if (seconds > 0.5 && !toAlarm) { toAlarm = true; ToggleAlarmScreen(); } };
-            Key_("Search for a song (Ctrl+F)|Song suchen (Strg+F)", 877, 365, 41, 20, false, () => { if (InLib()) ToggleLibrary(); else StartSearch(); });
-            var listKey = Key_("Queue, my songs or the stations (L). Hold = shuffle, or keep the station|Warteliste, eigene Songs oder Sender (L). Halten = Zufall oder Sender merken", 974, 365, 41, 20, false, () => { if (!kept) ToggleList(); kept = false; });
-            listKey.Held = seconds => { if (Own && seconds > 0.5 && !kept) { kept = true; if (radio.On) ToggleFavorite(); else ToggleShuffle(); } };
-            bool nextPreset = false;
-            var eqKey = Key_("Equalizer (E). Hold = next preset|Equalizer (E). Halten = nächste Voreinstellung", 1071, 365, 41, 20, false, () => { if (!nextPreset) EqButton(); nextPreset = false; });
-            eqKey.Held = seconds => { if (seconds > 0.5 && !nextPreset) { nextPreset = true; PickPreset(settings.EqPreset + 1); } };
+            visKey = Key_("Next animation|Nächste Animation", 779, 367, 57, 21, false, NextScene);
+            Key_("Display: info, film, words, clock (D)|Ansicht: Info, Film, Liedtext, Uhr (D)", 905, 367, 57, 21, false, NextView);
+            Key_("Queue, my songs or the stations (L). F3 = search|Warteliste, eigene Songs oder Sender (L). F3 = suchen", 1031, 367, 57, 21, false, ToggleList);
 
             Key_("Minimize|Minimieren", 1127, 61, 9, 9, false, () => WindowState = WindowState.Minimized);
             Key_("Power off (Esc)|Ausschalten (Esc)", 1151, 79, 9, 9, false, PowerOff);
-            pinKey = Key_("Overlay: always on top (T)|Overlay: immer im Vordergrund (T)", 1169, 103, 9, 9, false, ToggleTop);
             BuildCorner();
             letters = PutPicture(null, 0, 0, DeckW, DeckH);
         }
@@ -1716,9 +1668,27 @@ namespace RetroDeck
             Say(OnTop ? T("OVERLAY ON|OVERLAY AN") : T("OVERLAY OFF|OVERLAY AUS"));
         }
 
+        // In every list the arrows move the mark, and Esc closes only the list.
+        bool ListKey(KeyEventArgs e)
+        {
+            if (!InList() || menuOpen || Keyboard.Modifiers != ModifierKeys.None) return false;
+            int all = ActiveList().Entries.Count;
+            if (e.Key == Key.Up) Select(-1);
+            else if (e.Key == Key.Down) Select(1);
+            else if (e.Key == Key.PageUp || e.Key == Key.Left) Select(-4);
+            else if (e.Key == Key.PageDown || e.Key == Key.Right) Select(4);
+            else if (e.Key == Key.Home) Select(-all);
+            else if (e.Key == Key.End) Select(all);
+            else if (e.Key == Key.Escape || e.Key == Key.Back) { if (!e.IsRepeat) GoBack(); }
+            else return false;
+            return true;
+        }
+
         void OnKey(object sender, KeyEventArgs e)
         {
             if (RingKey(e.Key)) { e.Handled = true; return; }
+            // the menu key works everywhere, whatever is open
+            if (e.Key == Key.Tab && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0) { if (menuOpen) HideMenu(); else ShowMenu(); e.Handled = true; return; }
             if (searching) { if (SearchKey(e)) e.Handled = true; return; }
             if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control) { Undo(); e.Handled = true; return; }
             if (TownBusy && !menuOpen) { if (TownKey(e)) e.Handled = true; return; }
@@ -1726,7 +1696,7 @@ namespace RetroDeck
             if (e.Key == Key.F3 || (e.Key == Key.OemQuestion && InList())) { StartSearch(); e.Handled = true; return; }
             if (menuOpen && MenuKeys(e)) { e.Handled = true; return; }
             if (menuOpen && MenuTypingKey(e)) return;              // the letter comes as text: the menu search
-            if (EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || HelpKey(e) || TripKey(e) || WelcomeKey(e) || MenuKeys(e)) { e.Handled = true; return; }
+            if (ListKey(e) || EqKey(e) || AlarmKey(e) || ReviewKey(e) || LyricKey(e) || PhoneKey(e) || WeatherKey(e) || HelpKey(e) || TripKey(e) || WelcomeKey(e) || MenuKeys(e)) { e.Handled = true; return; }
             if (!Allowed(e.Key)) { Notice(T("EVERYTHING IS IN THE MENU: TAB|ALLES STEHT IM MENÜ: TAB")); e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D6 && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { StoreButton(e.Key - Key.D1); e.Handled = true; return; }
             if (e.Key >= Key.D1 && e.Key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.Control) Preset(e.Key - Key.D1);
@@ -1742,15 +1712,13 @@ namespace RetroDeck
             else if (e.Key == Key.O) OpenFolder();
             else if (e.Key == Key.E) EqButton();
             else if (e.Key == Key.Home) GoHome();
-            else if (e.Key == Key.Back && radio.On) RadioLive();
+            else if (e.Key == Key.Back && settings.AllKeys && radio.On) RadioLive();
             else if (e.Key == Key.Q && radio.On) SongFromStart();
             else if (e.Key == Key.W) ToggleAlarmScreen();
             else if (e.Key == Key.Z) NextSleep();
             else if (e.Key == Key.X) ToggleShuffle();
             else if (e.Key == Key.R) NextRepeat();
             else if (e.Key == Key.Delete) ClearQueue();
-            else if (e.Key == Key.Up && InList()) Select(-1);
-            else if (e.Key == Key.Down && InList()) Select(1);
             else if (e.Key == Key.N) ShowClip(clips.Index + 1);
             else if (e.Key == Key.B) ShowClip(clips.Index - 1);
             else if (e.Key == Key.Space) { if (!e.IsRepeat) { playKey.Flash(); Clicks.Down(); TogglePlay(); } }
@@ -1779,11 +1747,8 @@ namespace RetroDeck
             else if (e.Key == Key.F) ToggleFavorite();
             else if (e.Key == Key.OemPlus || e.Key == Key.Add) SetScale(Grown + 0.05, true);
             else if (e.Key == Key.OemMinus || e.Key == Key.Subtract) SetScale(Grown - 0.05, true);
-            else if (e.Key == Key.Escape && InLib() && ListQuery != null) { Find(null); search = ""; SearchChanged(); }
-            else if (e.Key == Key.Escape)
-            {
-                PowerOff();
-            }
+            else if (e.Key == Key.Escape && settings.View != View.Info) { settings.View = View.Info; oel.Switch(); }      // film and clock: first the main display
+            else if (e.Key == Key.Escape) PowerOff();
             e.Handled = true;
         }
 

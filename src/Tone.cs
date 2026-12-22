@@ -66,7 +66,7 @@ namespace RetroDeck
             else if (e.Key == Key.Left) ChangeTone(toneAt, -1, false);
             else if (e.Key == Key.Right) ChangeTone(toneAt, 1, false);
             else if (e.Key == Key.Enter) { if (!e.IsRepeat) ChangeTone(toneAt, 1, true); }
-            else if (e.Key == Key.Tab) { tonePage = false; oel.Switch(); }
+            else if (e.Key == Key.PageUp || e.Key == Key.PageDown) { tonePage = false; oel.Switch(); }
             else if (e.Key == Key.Escape) { tonePage = false; ToggleEq(); }
             else return false;
             return true;
@@ -81,19 +81,6 @@ namespace RetroDeck
             if (x > 128) ChangeTone(row, x < 168 ? -1 : 1, x >= 168);
         }
 
-        void ToneMenu(MenuItem menu)
-        {
-            menu.Items.Add(Flip("Same loudness for everything|Alles gleich laut", settings.Even, () => ChangeTone(0, 1, true)));
-            var blend = Item("Songs blend into each other|Songs überblenden", false, null);
-            foreach (int c in CrossTimes) { int n = c; blend.Items.Add(Pick(n == 0 ? "Off|Aus" : n + " seconds|" + n + " Sekunden", settings.Cross == n, () => { settings.Cross = n; ApplyTone(); })); }
-            menu.Items.Add(blend);
-            var bass = Item("Bass", false, null);
-            for (int i = 0; i < BassNames.Length; i++) { int n = i; bass.Items.Add(Pick(BassNames[n], settings.Bass == n, () => { settings.Bass = n; ApplyTone(); })); }
-            menu.Items.Add(bass);
-            var space = Item("Space|Raumklang", false, null);
-            for (int i = 0; i < SpaceNames.Length; i++) { int n = i; space.Items.Add(Pick(SpaceNames[n], settings.Space == n, () => { settings.Space = n; ApplyTone(); })); }
-            menu.Items.Add(space);
-        }
     }
 
     public partial class Oel

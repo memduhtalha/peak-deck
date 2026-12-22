@@ -201,7 +201,7 @@ namespace RetroDeck
         {
             var t = new Track { Source = "RADIO", AppId = Own, Playing = playing, Cover = picture ?? icon, CoverId = iconId };
             var s = Station;
-            if (s == null) { t.Title = Lang.T("Choose a station|Sender wählen"); t.Artist = Lang.T("LIST or SEARCH|LIST oder SEARCH"); return t; }
+            if (s == null) { t.Title = Lang.T("Choose a station|Sender wählen"); t.Artist = Lang.T("Press LIST|Taste LIST drücken"); return t; }
             string about = s.Country + (s.Bitrate > 0 ? "  " + s.Bitrate + " kbit/s" : "");
             t.Title = s.Name;
             t.Artist = failed ? Lang.T("Station does not answer|Sender antwortet nicht") : playing && quiet && Network.Offline ? Lang.T("No internet, PEAK keeps trying|Kein Internet, PEAK versucht es weiter") : playing && quiet ? Lang.T(heard ? "Reconnecting ...|Verbinde neu ..." : "Connecting ...|Verbinde ...") : about;

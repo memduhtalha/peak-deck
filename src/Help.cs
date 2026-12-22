@@ -25,13 +25,15 @@ namespace RetroDeck
 
         // Everything is in the menu. Without "all keys" only these letters and digits do something, so that a
         // wrong key changes nothing.
-        static readonly Key[] Few = { Key.A, Key.D, Key.F, Key.K, Key.L, Key.M, Key.Y };
+        static readonly Key[] Few = { Key.D, Key.F, Key.K, Key.L, Key.M, Key.Y };
 
         bool Allowed(Key key)
         {
             Oel.AllKeys = settings.AllKeys;
             if (settings.AllKeys || Few.Contains(key)) return true;
-            if (key >= Key.D0 && key <= Key.D9) return Keyboard.Modifiers == ModifierKeys.Control;          // favorite stations
+            if (key >= Key.D0 && key <= Key.D9) return (Keyboard.Modifiers & ModifierKeys.Control) != 0;     // the station keys: hear, with Shift store
+            if (key == Key.Z && sleepAt >= 0) return true;                  // the fading music asks for it
+            if (key == Key.Back) return false;                              // back to live: with all keys
             return !(key >= Key.A && key <= Key.Z || key >= Key.NumPad0 && key <= Key.NumPad9 || key == Key.Delete && !InList());
         }
 
@@ -62,11 +64,11 @@ namespace RetroDeck
         static readonly string[][] FewPages =
         {
             new[] { "THE KEYS|DIE TASTEN", "TAB", "Menu: everything|Menü: alles drin", "SPACE|LEER", "Play, pause|Start, Pause", "LR", "Back, next|Zurück, weiter", "UD", "Volume|Lautstärke",
-                "L", "List, stations|Liste, Sender", "Y", "Words|Liedtext", "D", "Next display|Nächste Anzeige", "ESC", "Back, twice = off|Zurück, 2 x = aus" },
+                "ENTER", "Take it|Auswählen", "ESC", "One step back|Schritt zurück", "F3", "Search a list|Liste durchsuchen", "TAB +ABC", "Find all|Alles finden" },
             new[] { "THE BUTTONS|DIE KNÖPFE", "MENU", "Everything|Alles", "SRC", "Where from|Quelle", "VIS", "Animation", "DISP", "Film, words|Film, Liedtext",
-                "SEARCH", "Find songs|Songs suchen", "LIST", "List|Liste", "EQ", "Sound|Klang", "VOL", "Press = mute|Drücken = stumm" },
-            new[] { "ALSO USEFUL|AUCH NÜTZLICH", "F", "Keep the station|Sender merken", "K", "Mini mode|Mini-Modus", "M", "Mute|Stumm", "F3", "Search|Suchen",
-                "+ -", "Size|Größe", "F1", "This help|Diese Hilfe", "CTRL Z|STRG Z", "Undo|Rückgängig", "HOME|POS1", "Standard" }
+                "LIST", "Songs, stations|Songs, Sender", "LR", "Hold = wind|Halten = spulen", "VOL", "Press = mute|Drücken = stumm" },
+            new[] { "ALSO USEFUL|AUCH NÜTZLICH", "L", "List, stations|Liste, Sender", "Y", "Words|Liedtext", "F", "Keep the station|Sender merken", "K", "Mini mode|Mini-Modus",
+                "M", "Mute|Stumm", "D", "Next display|Nächste Anzeige", "+ -", "Size|Größe", "CTRL Z|STRG Z", "Undo|Rückgängig" }
         };
 
         static readonly string[][] AllPages =
@@ -82,7 +84,7 @@ namespace RetroDeck
             new[] { "SOUND AND TIME|KLANG UND ZEIT", "E", "Equalizer", "E E", "Sound page|Klang-Seite", "F4", "Weather|Wetter", "W", "Alarm clock|Wecker",
                 "Z", "Sleep timer|Sleep-Timer", "CTRL Z|STRG Z", "Undo|Rückgängig" },
             new[] { "WINDOW|FENSTER", "TAB", "Menu|Menü", "K", "Mini mode|Mini-Modus", "T", "Always on top|Immer vorne", "+ -", "Size|Größe",
-                "F2", "Phone remote|Handy verbinden", "HOME|POS1", "Standard", "ESC", "Twice = off|Zweimal = aus", "F1", "This help|Diese Hilfe" }
+                "F2", "Phone remote|Handy verbinden", "HOME|POS1", "Standard", "ESC", "Back, then off|Zurück, dann aus", "F1", "This help|Diese Hilfe" }
         };
 
         void HelpScreen(Frame f)

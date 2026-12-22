@@ -140,7 +140,7 @@ namespace RetroDeck
             var p = new ReviewPicture { Tabs = ReviewTabs.Select(T).ToArray(), Rows = new List<ReviewPicture.Row>(), Today = -1 };
             reviewItems = new List<object>();
             p.Empty = !settings.Diary ? T("The history is switched off|Der Verlauf ist ausgeschaltet") : !diary.Ready ? T("Loading ...|Lade ...") : T("Nothing heard yet|Noch nichts gehört");
-            p.Hint = !settings.Diary ? T("Menu, Music, Look back|Menü, Musik, Rückblick") : reviewPage == 3 ? T("The time with each station and app counts|Hier zählt die Zeit je Sender und App") : T("A song counts from 30 seconds on|Ein Song zählt ab 30 Sekunden");
+            p.Hint = !settings.Diary ? T("Menu, Settings, Music and words|Menü, Einstellungen, Musik") : reviewPage == 3 ? T("The time with each station and app counts|Hier zählt die Zeit je Sender und App") : T("A song counts from 30 seconds on|Ein Song zählt ab 30 Sekunden");
             if (reviewPage == 0)
             {
                 var now = diary.Now;
@@ -328,7 +328,6 @@ namespace RetroDeck
             else if (e.Key == Key.PageUp) MarkReview(reviewAt - 4);
             else if (e.Key == Key.PageDown) MarkReview(reviewAt + 4);
             else if (e.Key == Key.End) MarkReview(reviewItems.Count - 1);
-            else if (e.Key == Key.Tab) { if (reviewPage > 0) NextPeriod(); else TurnReview(1); }
             else if (e.Key == Key.Enter) { if (!e.IsRepeat) { if (reviewPage == 4) NextPeriod(); else PlayReview(); } }
             else if (e.Key == Key.Back && reviewOf != null || e.Key == Key.Escape && reviewOf != null) { reviewOf = null; reviewPage = 2; TurnReview(0); }
             else if (e.Key == Key.Escape || e.Key == Key.Back) LeaveReview();
@@ -353,22 +352,6 @@ namespace RetroDeck
             if (same) PlayReview();                 // the first click marks, the second one plays
         }
 
-        MenuItem ReviewMenu()
-        {
-            var menu = Item("Look back|Rückblick", false, null);
-            string[] names = { "What I heard (U)|Was ich gehört habe (U)", "My song charts|Meine Song-Charts", "My artists|Meine Künstler", "My stations|Meine Sender", "My balance|Meine Bilanz" };
-            for (int i = 0; i < names.Length; i++) { int n = i; menu.Items.Add(Item(names[i], InReview() && reviewPage == i, () => { if (!InReview() || reviewPage != n) ToggleReview(n); })); }
-            var span = Item("Period of the charts|Zeitraum der Charts", false, null);
-            for (int i = 0; i < PeriodNames.Length; i++) { int n = i; span.Items.Add(Pick(PeriodNames[i], reviewPeriod == i, () => { reviewPeriod = n; reviewSeen = -1; })); }
-            menu.Items.Add(span);
-            menu.Items.Add(new Separator());
-            menu.Items.Add(Flip("Keep a history (only on this PC)|Verlauf führen (nur auf diesem PC)", settings.Diary, () => { settings.Diary = !settings.Diary; reviewSeen = -1; settings.Save(); }));
-            var clear = Item("Delete the history|Verlauf löschen", false, null);
-            clear.Items.Add(Item("No, keep it|Nein, behalten", false, () => { }));
-            clear.Items.Add(Item("Yes, delete everything|Ja, alles löschen", false, () => { diary.Clear(); Notice(T("HISTORY DELETED|VERLAUF GELÖSCHT")); }));
-            menu.Items.Add(clear);
-            return menu;
-        }
     }
 
     public partial class Oel

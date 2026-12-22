@@ -464,10 +464,13 @@ namespace RetroDeck
                 ink = Silver;
                 Center(q == null ? "" : Lang.T(q.Status), 12, true, 25, f.Blink ? 1f : 0.7f);
                 ink = Glow;
-                Center(f.Search != null ? Lang.T("ESC = end the search|ESC = Suche beenden") : Lang.T("L or right-click = back|L oder Rechtsklick = zurück"), 10, false, 46, 0.6f);
+                Center(f.Search != null ? Lang.T("ESC = end the search|ESC = Suche beenden") : Lang.T("ESC or right-click = back|ESC oder Rechtsklick = zurück"), 10, false, 46, 0.6f);
                 return;
             }
-            LabelRight((f.Selected + 1) + " / " + q.Entries.Count, 254, 1, 0.7f);
+            string count = (f.Selected + 1) + " / " + q.Entries.Count, find = Lang.T("F3 = SEARCH|F3 = SUCHEN");
+            LabelRight(count, 254, 1, 0.7f);
+            int left = 254 - Pixel(q.Entries.Count + " / " + q.Entries.Count).W - 12 - Pixel(find).W;
+            if (f.Search == null && left > end + 20 + Pixel(auto ? app + "  AUTOPLAY" : app).W) { ink = Silver; Label(find, left, 1, 0.75f); ink = Glow; }
             bool more = q.Entries.Count > 4;
             int right = more ? W - 6 : W;
             for (int row = 0; row < 4; row++)

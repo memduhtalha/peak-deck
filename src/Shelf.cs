@@ -88,9 +88,7 @@ namespace RetroDeck
         MenuItem LikedMenu()
         {
             var menu = Item(T("Remembered songs|Gemerkte Songs") + "  " + Likes.Count, false, null);
-            var now = SongNow();
-            menu.Items.Add(Flip("Remember this song|Diesen Song merken", now != null && Likes.Any(l => l.Is(now.Artist, now.Title)), ToggleLike));
-            if (Likes.Count > 0) menu.Items.Add(new Separator());
+            menu.IsEnabled = Likes.Count > 0;
             foreach (var one in Likes.Take(40))
             {
                 var song = one;
@@ -123,21 +121,5 @@ namespace RetroDeck
             Say(T("SAVED ON KEY |AUF TASTE ") + (n + 1) + T("| GESPEICHERT"));
         }
 
-        MenuItem ButtonMenu()
-        {
-            var menu = Item("Station keys 1-6|Sendertasten 1-6", false, null);
-            var put = Item("Put this station on ...|Diesen Sender legen auf ...", false, null);
-            for (int i = 0; i < radio.Buttons.Length; i++)
-            {
-                int n = i;
-                var s = radio.Buttons[i];
-                string name = s == null ? T("free|frei") : s.Name.Replace('|', ' ').Replace("_", "__");
-                menu.Items.Add(Item((n + 1) + "   " + name, radio.On && s != null && radio.Station != null && radio.Station.Url == s.Url, () => TuneButton(n)));
-                put.Items.Add(Item(T("Key |Taste ") + (n + 1) + "   (" + name + ")", false, () => StoreButton(n)));
-            }
-            menu.Items.Add(new Separator());
-            menu.Items.Add(put);
-            return menu;
-        }
     }
 }

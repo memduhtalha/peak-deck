@@ -128,18 +128,6 @@ namespace RetroDeck
             else ShowOrHide();
         }
 
-        MenuItem OutsideMenu()
-        {
-            var menu = Item("Beside the clock and keys|Neben der Uhr und Tasten", false, null);
-            menu.Items.Add(Flip("Minimizing hides PEAK beside the clock|Minimieren versteckt PEAK neben der Uhr", settings.ToClock, () => { settings.ToClock = !settings.ToClock; settings.Save(); }));
-            menu.Items.Add(Flip("Keys that work everywhere|Tasten, die überall gehen", settings.HotKeys, () => { settings.HotKeys = !settings.HotKeys; if (settings.HotKeys) RegisterKeys(); else FreeKeys(); settings.Save(); }));
-            var keys = Item("Which keys: Ctrl+Alt+Shift and ...|Welche: Strg+Alt+Umschalt und ...", false, null);
-            string[] names = { "Space: play / pause|Leertaste: Play / Pause", "Left: previous|Links: zurück", "Right: next|Rechts: weiter", "M: remember the song|M: Song merken", "P: show or hide PEAK|P: PEAK zeigen oder verstecken" };
-            for (int i = 0; i < names.Length; i++) { int n = i; keys.Items.Add(Item(names[i], false, () => Everywhere(n))); }
-            menu.Items.Add(keys);
-            return menu;
-        }
-
         // ---------- your week ----------
         bool weekLooked;
         double weekUntil, weekMoved;

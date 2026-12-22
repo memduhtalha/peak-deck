@@ -338,7 +338,7 @@ def build(key, down):
             tone = ramp(arch, [(-1, 1.0), (-.45, .93), (.02, .83), (.10, .69), (.55, .76), (1.1, .95)])
         tone = tone + (0 if down else .20) * np.exp(-((t + .80) / .13) ** 2) * np.exp(-((X - cx) / (half * .62)) ** 2) - .30 * np.exp(-np.maximum(c, 0) / 1.3)
         p.put(np.clip(colours(tone, CAP[cap]), 0, 1.04), cover(c))
-        if n in ('prev', 'next', 'play', 'min', 'close', 'pin', 'shuffle', 'repeat'): m = F.symbol(n, cx, cy + down, {'play': 1.35, 'prev': 1.05, 'next': 1.05}.get(n, .95))
+        if n in ('prev', 'next', 'play', 'min', 'close', 'pin', 'shuffle', 'repeat', 'heart'): m = F.symbol(n, cx, cy + down, {'play': 1.35, 'prev': 1.05, 'next': 1.05}.get(n, .95))
         else: m = F.letters(n, cx, cy + down, 11.8 if n == 'MENU' else 13, .5)
         write(p, m, how)
     return p
