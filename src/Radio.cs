@@ -128,6 +128,7 @@ namespace RetroDeck
 
         // ---------- playing ----------
         public bool Playing { get { return playing; } }
+        public bool Quiet { get { return quiet; } }             // nothing to be heard: connecting, or the line is gone
         public bool GaveUp { get { return failed; } }           // the station does not answer
 
         public void Play(Station station)

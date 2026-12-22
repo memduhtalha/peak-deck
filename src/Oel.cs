@@ -680,6 +680,7 @@ namespace RetroDeck
             else if (f.View == View.Help) HelpScreen(f);
             else if (f.View == View.World) TripScreen(f);
             else if (f.View == View.Welcome) WelcomeScreen(f);
+            else if (f.Offline) OfflineScreen(f);
             else if (f.View == View.Movie) Movie(f);
             else if (f.Track != null) Info(f);
             else
@@ -795,6 +796,8 @@ namespace RetroDeck
         public int HelpPage;
         public TripPicture Trip;
         public int WelcomeAt;
+        public bool Offline;            // the radio has no internet
+        public string OfflineHint;
         public Report Outside;      // the weather, for the clock and the landscapes
         public bool Fahrenheit, RealSky;
         public double[] Eq;         // the equalizer screen: gains, chosen band, name, a remark

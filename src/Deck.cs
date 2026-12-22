@@ -694,6 +694,7 @@ namespace RetroDeck
             screen.MouseLeftButtonDown += (s, e) => {
                 if (ringing) { e.Handled = true; Snooze(); return; }
                 if (TakeBar(At(e, screen))) { e.Handled = true; return; }
+                if (LeaveOffline()) { e.Handled = true; return; }
                 if (menuOpen) { e.Handled = true; var spot = At(e, screen); MenuMouse(spot.X / Dot, spot.Y / Dot, true); return; }
                 // a click on the progress bar jumps to that spot in the song
                 var pos = At(e, screen);
@@ -859,7 +860,7 @@ namespace RetroDeck
                     ScreenPoint p;
                     int x = lastX, y = lastY;
                     if (GetCursorPos(out p)) { x = p.X - dx; y = p.Y - dy; }
-                    if (catches) Catch(ref x, ref y, wide, high);
+                    if (catches) { ScreenRect n; if (GetWindowRect(handle, out n)) { wide = n.Right - n.Left; high = n.Bottom - n.Top; } Catch(ref x, ref y, wide, high); }
                     if (x != lastX || y != lastY)
                     {
                         lastX = x; lastY = y;
@@ -995,6 +996,7 @@ namespace RetroDeck
                 Unmute();
                 if (!demo) settings.Save();
             };
+            DpiChanged += (s, e) => NewDpi();
             if (!demo) { RememberPosition(); StartEco(); StartOutside(); }
             if (!demo && settings.Remote && RetroDeck.Remote.IsSecret(settings.RemoteCode)) { remote.Lists = PhoneList; remote.Secure = settings.RemoteTls; remote.Start(settings.RemoteCode); }
 
@@ -1733,6 +1735,7 @@ namespace RetroDeck
             else if (e.Key >= Key.NumPad1 && e.Key <= Key.NumPad9) PickScene((Scene)(e.Key - Key.NumPad1));
             else if (e.Key == Key.J) PickScene(Scene.Landscapes);
             else if (e.Key == Key.L) ToggleList();
+            else if (e.Key == Key.Enter && LeaveOffline()) { }
             else if (e.Key == Key.Enter && InLib()) PlayLib(Keyboard.Modifiers == ModifierKeys.Shift);
             else if (e.Key == Key.Enter && settings.View == View.List) PlaySelected();
             else if (e.Key == Key.P) ToggleLibrary();
@@ -1950,6 +1953,8 @@ namespace RetroDeck
                 Smooth = settings.Smooth, OwnColors = settings.OwnColors,
                 Eq = Curve(), EqAt = eqAt, EqOn = settings.EqOn, EqName = Equalizer.Names[settings.EqPreset], EqNote = Own ? null : "ONLY FOR MY MUSIC AND RADIO|NUR FÜR EIGENE MUSIK UND RADIO",
                 Queue = ActiveList(), Header = radio.On ? "STATIONS|SENDER" : music.On ? "MY MUSIC|EIGENE MUSIK" : InLib() ? "RECENT|ZULETZT" : null, Search = InLib() ? (searching ? search : ListQuery) : (searching || search.Length > 0 ? search : null), SearchBlink = searching, Selected = selected, FirstRow = firstRow, SelectedAge = t - selectedSince };
+            FollowOffline(t);
+            if (InOffline()) { picture.Offline = true; picture.Tuning = -1; picture.OfflineHint = music.Count > 0 ? T("ENTER OR CLICK = MY MUSIC|ENTER ODER KLICK = EIGENE MUSIK") : null; }
             if (resting) { picture.Scene = Scene.Films; picture.View = View.Movie; picture.Style = 0; picture.Titles = 2; }
             FillNight(picture);
             ShowZap(picture, t);
@@ -2138,6 +2143,8 @@ namespace RetroDeck
         [STAThread]
         static int Main(string[] args)
         {
+            // sharp on every monitor, also when each has its own scaling (see assets/peak.manifest)
+            AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
             // WPF draws at most 60 times per second unless told otherwise
             System.Windows.Media.Animation.Timeline.DesiredFrameRateProperty.OverrideMetadata(
                 typeof(System.Windows.Media.Animation.Timeline), new FrameworkPropertyMetadata(240));

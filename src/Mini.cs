@@ -231,6 +231,13 @@ namespace RetroDeck
             SetWindowPos(Handle, IntPtr.Zero, x, y, 0, 0, 0x0015);
         }
 
+        // On a monitor with another scaling the radio gets new pictures, made for its dots.
+        void NewDpi()
+        {
+            SharpenSoon();
+            if (settings.Mini && !moving && !demo) Dispatcher.BeginInvoke(new Action(() => { if (settings.Mini && !moving) { NotePlace(); Place(); } }), System.Windows.Threading.DispatcherPriority.Background);
+        }
+
         // A new size: the side that touches the edge of the screen stays there.
         void KeepDocked(ScreenRect before)
         {

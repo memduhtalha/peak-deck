@@ -112,7 +112,8 @@ namespace RetroDeck
                 if (process == null) return null;
                 window = AutomationElement.FromHandle(process.MainWindowHandle);
             }
-            var button = spotify ? Named(window, ControlType.Button, "Warteschlange", "Queue") : ById(window, "PlayQueueToggleButton");
+            if (spotify) SpotifyWords.Listen(window);
+            var button = spotify ? Named(window, ControlType.Button, SpotifyWords.Now.Queue) : ById(window, "PlayQueueToggleButton");
             return button == null ? null : (TogglePattern)button.GetCurrentPattern(TogglePattern.Pattern);
         }
 
@@ -210,7 +211,8 @@ namespace RetroDeck
                 guard.Finish(700);
             }
 
-            var pane = Named(window, ControlType.Pane, "Warteschlange", "Queue");
+            var words = SpotifyWords.Now;
+            var pane = Named(window, ControlType.Pane, words.Queue);
             if (pane == null && toggle.Current.ToggleState != ToggleState.On)
             {
                 var guard = Guard();
@@ -220,7 +222,7 @@ namespace RetroDeck
                 for (int i = 0; i < 12 && pane == null && Active; i++)
                 {
                     Thread.Sleep(250);
-                    pane = Named(window, ControlType.Pane, "Warteschlange", "Queue");
+                    pane = Named(window, ControlType.Pane, words.Queue);
                 }
             }
             if (pane == null) { Current = new QueueState { Status = "OPEN THE SPOTIFY WINDOW ONCE|SPOTIFY FENSTER KURZ ÖFFNEN", Spotify = true }; return; }
@@ -231,9 +233,9 @@ namespace RetroDeck
             foreach (AutomationElement grid in grids)
             {
                 string heading = grid.Current.Name ?? "";
-                if (heading == "Aktueller Titel" || heading == "Now playing") continue;
+                if (words.NowPlaying.Contains(heading)) continue;
                 bool own = heading.IndexOf("Warteschlange", StringComparison.OrdinalIgnoreCase) >= 0
-                        || heading.IndexOf("in queue", StringComparison.OrdinalIgnoreCase) >= 0;
+                        || heading.IndexOf("in queue", StringComparison.OrdinalIgnoreCase) >= 0 || words.NextInQueue.Contains(heading);
                 var rows = grid.FindAll(TreeScope.Descendants,
                     new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TreeItem));
                 foreach (AutomationElement row in rows)
@@ -262,7 +264,7 @@ namespace RetroDeck
         public static bool IsPlayButton(string name)
         {
             return name.EndsWith(" abspielen") || name.EndsWith(" wiedergeben")
-                || (name.StartsWith("Play ") && name.Contains(" by "));
+                || (name.StartsWith("Play ") && name.Contains(" by ")) || SpotifyWords.Now.PlayName(name) != null;
         }
 
         // An entry has the texts: title, "Artist — Album", duration.

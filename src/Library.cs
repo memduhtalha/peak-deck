@@ -183,18 +183,17 @@ namespace RetroDeck
 
         bool absent;                        // the app was not running: look again now and then, that disturbs nobody
 
-        public const string OnlyTwo = "THE SPOTIFY LIST NEEDS SPOTIFY IN ENGLISH OR GERMAN|DIE SPOTIFY-LISTE BRAUCHT SPOTIFY AUF DEUTSCH ODER ENGLISCH";
-        static readonly string[] Known = { "Play", "Pause", "Next", "Previous", "Queue", "Home", "Search", "Wiedergeben", "Weiter", "Zurück", "Warteschlange", "Startseite", "Suchen" };
+        public const string OnlyTwo = "THE SPOTIFY LIST DOES NOT KNOW THIS LANGUAGE OF SPOTIFY|DIE SPOTIFY-LISTE KENNT DIESE SPOTIFY-SPRACHE NICHT";
 
         // Spotify is there with all its buttons, but none has a name we know: it speaks another language.
         public static bool Foreign(AutomationElement root)
         {
+            if (SpotifyWords.Listen(root)) return false;
             int named = 0;
             foreach (AutomationElement b in root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)))
             {
                 string name = (b.Current.Name ?? "").Trim();
                 if (name.Length == 0) continue;
-                if (Known.Contains(name) || PlayName(name) != null) return false;
                 named++;
             }
             return named >= 8;          // fewer: the page is not built yet
@@ -347,7 +346,7 @@ namespace RetroDeck
         {
             if (name.EndsWith(" wiedergeben", StringComparison.Ordinal)) return name.Substring(0, name.Length - 12);
             if (name.StartsWith("Play ", StringComparison.Ordinal)) return name.Substring(5);
-            return null;
+            return SpotifyWords.Now.PlayName(name);
         }
 
         static AutomationElement SpotifySearchBox(AutomationElement root)
@@ -355,7 +354,7 @@ namespace RetroDeck
             foreach (AutomationElement box in root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ComboBox)))
             {
                 string n = box.Current.Name;
-                if (n.IndexOf("wiedergeben", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("play", StringComparison.OrdinalIgnoreCase) >= 0) return box;
+                if (n.IndexOf("wiedergeben", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("play", StringComparison.OrdinalIgnoreCase) >= 0 || SpotifyWords.Now.SearchBox.Contains(n)) return box;
             }
             return null;
         }
@@ -375,11 +374,13 @@ namespace RetroDeck
             PostMessage(widget, 0x101, (IntPtr)0x0D, unchecked((IntPtr)(int)0xC01C0001));
         }
 
-        static bool IsLibraryGrid(string name) { return name == "Bibliothek" || name == "Your Library"; }
+        static bool IsLibraryGrid(string name) { return name == "Bibliothek" || name == "Your Library" || SpotifyWords.Now.Library.Contains(name); }
 
         void SpotifyLoad(AutomationElement root, IntPtr handle, QueueState list)
         {
             var areas = new List<AutomationElement>();
+            SpotifyWords.Listen(root);
+            string[] pinned = SpotifyWords.Now.Pinned, playWords = SpotifyWords.Now.Play;
             Func<bool, List<AutomationElement>> grids = library =>
             {
                 var found = new List<AutomationElement>();
@@ -396,7 +397,7 @@ namespace RetroDeck
                 Thread.Sleep(500);
                 PressEnter(handle);
                 // the results page is the grids that are not the library on the left
-                if (!Wait(() => grids(false).Any(g => g.Current.Name == "Search results"), 6000)) return;
+                if (!Wait(() => grids(false).Any(g => g.Current.Name == "Search results" || g.Current.Name == "Suchergebnisse"), 6000)) return;
                 Thread.Sleep(700);
                 areas = grids(false);
             }
@@ -412,11 +413,11 @@ namespace RetroDeck
                 foreach (AutomationElement b in area.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)))
                 {
                     string name = b.Current.Name, title = PlayName(name);
-                    if (title == null) { if (name != "Play") before = name; continue; }
+                    if (title == null) { if (name != "Play" && !playWords.Contains(name)) before = name; continue; }
                     if (title.Length == 0 || !seen.Add(title)) continue;
                     if (Query != null && b.Current.IsOffscreen) continue;
                     string sub = before.StartsWith(title, StringComparison.Ordinal) ? before.Substring(title.Length).Trim() : "";
-                    if (sub.StartsWith("Angeheftet", StringComparison.Ordinal)) sub = sub.Substring(10).Trim();
+                    foreach (var word in pinned) if (sub.StartsWith(word, StringComparison.Ordinal)) sub = sub.Substring(word.Length).Trim();
                     list.Entries.Add(new LibraryEntry { Title = title, Artist = sub, Source = Query == null ? "grid" : "result", Key = title });
                     if (list.Entries.Count >= 20) return;
                 }
