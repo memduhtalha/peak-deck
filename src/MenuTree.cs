@@ -233,7 +233,12 @@ namespace RetroDeck
             if (StyleCount(settings.Scene) > 1) for (int i = 0; i < names.Length; i++) { int n = i; styles.Items.Add(Item(names[i], settings.Style % names.Length == i, () => SetStyle(n))); }
             styles.IsEnabled = styles.Items.Count > 0;
             var finish = Item("Housing|Gehäuse", false, null);
-            foreach (int i in FinishOrder) { int n = i; finish.Items.Add(Try(Finishes[i].Name, settings.Finish == i, () => SetFinish(n, true), () => SetFinish(n, false))); }
+            foreach (var group in FinishGroups)
+            {
+                var folder = Item(group.Item1, false, null);
+                foreach (var file in group.Item2.Split(' ')) { int n = Array.FindIndex(Finishes, f => f.File == file); folder.Items.Add(Try(Finishes[n].Name, settings.Finish == n, () => SetFinish(n, true), () => SetFinish(n, false))); }
+                finish.Items.Add(Note(folder, group.Item3, "gehäuse housing skin design material"));
+            }
             var colors = Item("Display color|Displayfarbe", false, null);
             for (int i = 0; i < Oel.Themes.Length; i++) { int n = i; colors.Items.Add(Try(Oel.Themes[i].Name, settings.Color == i, () => SetColor(n, true), () => SetColor(n, false))); }
             var set = PictureSettings(); set.Header = T("Settings: picture|Einstellungen: Bild");
@@ -242,7 +247,7 @@ namespace RetroDeck
                 Note(scenes, "Like the VIS key|Wie die Taste VIS", "visualizer effekt spektrum film szene"),
                 Note(styles, "Another look of this animation|Anderes Aussehen der Animation", "variante style"),
                 Note(Flip("Auto show|Auto-Show", settings.Auto, ToggleAuto), "Another animation with every song|Bei jedem Song eine andere", "automatisch wechseln animation"),
-                Note(finish, "16 materials, from chrome to wood|16 Materialien von Chrom bis Holz", "skin rahmen holz gold design aussehen farbe"),
+                Note(finish, "From chrome to jeans and lava|Von Chrom bis Jeans und Lava", "skin rahmen holz gold design aussehen farbe"),
                 Note(colors, "The light of the dots|Farben für die Leuchtpunkte", "theme licht beleuchtung farben farbe"),
                 Note(Dial("Own color: tone|Eigene Farbe: Ton", () => settings.Hue + "°", step => { settings.Hue = (settings.Hue + step * 5 + 360) % 360; SetColor(Oel.Own, false); }), "Any color you like|Jede Farbe, die du willst", "farbton displayfarbe"),
                 Note(Dial("Own color: strength|Eigene Farbe: Kraft", () => settings.Rich + " %", step => { settings.Rich = Math.Max(0, Math.Min(100, settings.Rich + step * 10)); SetColor(Oel.Own, false); }), "From pale to strong|Von blass bis kräftig", "sättigung displayfarbe"),
@@ -270,7 +275,12 @@ namespace RetroDeck
             return originals;
         }
 
-        static readonly int[] FinishOrder = { 0, 1, 4, 11, 15, 2, 3, 14, 12, 13, 6, 5, 7, 8, 9, 10 };     // metals, the rest, paints
+        static readonly Tuple<string, string, string>[] FinishGroups = {
+            Tuple.Create("Metal|Metall", "face dark gold copper damascus", "Chrome, gold, copper, steel|Chrom, Gold, Kupfer, Stahl"),
+            Tuple.Create("Wood and cloth|Holz und Stoff", "walnut birch leather denim baize", "Warm and soft|Warm und weich"),
+            Tuple.Create("Stone and ceramic|Stein und Keramik", "marble nero jade terrazzo porcelain pearl", "Cool and polished|Kühl und poliert"),
+            Tuple.Create("Paint and plastic|Lack und Kunststoff", "piano red blue green chameleon carbon amber mint grape", "Shiny and colorful|Glänzend und farbig"),
+            Tuple.Create("Nature and light|Natur und Licht", "lava ocean sunset", "For those who like it bold|Für alle, die es auffällig mögen") };
 
         // ---------- 6: time and weather ----------
         MenuItem TimeMenu()

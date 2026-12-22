@@ -99,7 +99,7 @@ Reines C# 5, gebaut mit dem Compiler, der in Windows steckt:
 Start.bat
 ```
 
-`tools/portable.bat` baut die portable ZIP, `PeakDeck.exe --snapshot <Ordner>` erzeugt Testbilder. Die Gehäuse rendern `tools/faceplate.py` und `tools/skins.py`.
+`tools/portable.bat` baut die portable ZIP, `PeakDeck.exe --snapshot <Ordner>` erzeugt Testbilder. Die Gehäuse rendern `tools/faceplate.py`, `tools/skins.py` und `tools/looks.py`, `tools/pack.py` verpackt sie.
 
 ## Lizenz
 

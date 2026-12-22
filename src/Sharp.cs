@@ -27,6 +27,28 @@ namespace RetroDeck
             return p;
         }
 
+        // A housing: its colours, and the outline all housings share (see tools/pack.py).
+        public static Plate Housing(BitmapSource colours, BitmapSource outline)
+        {
+            var flat = new FormatConvertedBitmap(colours, PixelFormats.Bgr32, null, 0);
+            var mask = new FormatConvertedBitmap(outline, PixelFormats.Gray8, null, 0);
+            var p = new Plate { W = flat.PixelWidth, H = flat.PixelHeight };
+            var data = p.Data = new byte[p.W * p.H * 4];
+            var a = new byte[p.W * p.H];
+            flat.CopyPixels(data, p.W * 4, 0);
+            mask.CopyPixels(a, p.W, 0);
+            int w = p.W;
+            Parallel.For(0, p.H, y => {
+                for (int i = y * w, at = i * 4, end = i + w; i < end; i++, at += 4)
+                {
+                    int s = a[i];
+                    if (s < 255) for (int c = 0; c < 3; c++) data[at + c] = (byte)((data[at + c] * s + 127) / 255);
+                    data[at + 3] = (byte)s;
+                }
+            });
+            return p;
+        }
+
         public BitmapSource Picture()
         {
             var b = BitmapSource.Create(W, H, 96, 96, PixelFormats.Pbgra32, null, Data, W * 4);
@@ -113,6 +135,8 @@ namespace RetroDeck
             sharpTimer.Start();
         }
 
+        static Plate Housing(string file, string kind) { return Plate.Housing(Picture(file + ".jpg"), Picture("mask" + kind + ".png")); }
+
         void Sharpen()
         {
             int mine = ++sharpTurn;
@@ -127,7 +151,7 @@ namespace RetroDeck
                     var pictures = new BitmapSource[2];
                     for (int i = 0; i < 2; i++)
                     {
-                        var plate = Plate.From(Picture(i == 0 ? (settings.MiniKeys ? "minikeys-" : "mini-") + look.File + ".png" : "mini-glass.png"));
+                        var plate = i == 1 ? Plate.From(Picture("mini-glass.png")) : settings.MiniKeys ? Housing("minikeys-" + look.File, "-minikeys") : Housing("mini-" + look.File, "-mini");
                         pictures[i] = (k < 2 ? plate.Shrink(k / 2, w, i == 0 ? h : (int)Math.Ceiling(MiniSlimH * k)) : plate).Picture();
                     }
                     Action wear = () => { if (mine == sharpTurn) { Fit(miniFace, pictures[0], k); Fit(miniGlass, pictures[1], k); } };
@@ -137,12 +161,12 @@ namespace RetroDeck
                 return;
             }
             Action work = () => {
-                var names = new[] { look.File + ".png", look.File + "-down.png", "glass.png", "letters.png" };
+                var names = new[] { look.File, look.File + "-down", "glass.png", "letters.png" };
                 var plates = new Plate[names.Length];
                 for (int i = 0; i < names.Length; i++)
                 {
                     if (names[i] == "letters.png" && !look.Lit) continue;
-                    plates[i] = Plate.From(Picture(names[i]));
+                    plates[i] = i == 0 ? Housing(names[i], "") : i == 1 ? Housing(names[i], "-down") : Plate.From(Picture(names[i]));
                     if (k < 2) plates[i] = plates[i].Shrink(k / 2, w, h);
                 }
                 BitmapSource face = plates[0].Picture(), down = plates[1].Picture(), glass = plates[2].Picture();

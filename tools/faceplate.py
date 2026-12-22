@@ -1,9 +1,9 @@
 # Renders the chrome faceplate: python tools/faceplate.py   (needs numpy, scipy, pillow)
 # Every part is a height field; its slope decides what it mirrors (bright sky, dark horizon, floor).
-# Writes assets/face.png, face-down.png (all keys pressed), glass.png and grip.png at twice the size,
+# Writes face.png, face-down.png (all keys pressed), glass.png and grip.png at twice the size,
 # and the same in smoked chrome: dark.png, dark-down.png, and letters.png with the lit lettering
 # (only its strength; the program gives it the colour of the display).
-# The housings in other materials come from skins.py.
+# The housings in other materials come from skins.py and looks.py. They all go to renders/; afterwards run pack.py.
 # The positions below must match BuildFaceplate() in src/Deck.cs.
 import os
 import numpy as np
@@ -11,6 +11,8 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
+RENDERS = os.path.join(ASSETS, '..', 'renders')     # large; pack.py makes the small ones for the program
+os.makedirs(RENDERS, exist_ok=True)
 W, H = [int(v) for v in os.environ.get('FACE_SIZE', '1240x476').split('x')]      # other sizes: mini.py
 K = 2
 DARK = False
@@ -109,7 +111,7 @@ class Picture:
 
     def save(self, name):
         pixels = np.dstack([np.clip(self.rgb, 0, 1), np.clip(self.a, 0, 1)])
-        Image.fromarray((pixels * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(ASSETS, name), optimize=True)
+        Image.fromarray((pixels * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(ASSETS if 'glass' in name else RENDERS, name), optimize=True)
 
 
 def shadow(d, dy, blur, strength, dx=0):

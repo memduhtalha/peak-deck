@@ -52,7 +52,7 @@ namespace RetroDeck
         readonly List<int> menuMarks = new List<int>();         // where the mark was in the pages above
         int menuAt, menuFirst, menuWay = 1;
         double menuMoved, menuPaged, menuUsed, tasteAt = -1;
-        MenuItem tasteBack;                                     // what was chosen before we tasted others
+        Action tasteBack;                                       // brings back what was chosen before we tasted others
         string menuSeen;
         List<MenuPicture.Row> menuRows;
         string menuTitle, menuState;
@@ -151,9 +151,9 @@ namespace RetroDeck
             double t = clock.Elapsed.TotalSeconds;
             menuPaged = menuMoved = menuUsed = t;
             menuEditing = tasted = false;
-            tasteAt = -1;
-            tasteBack = MenuPage().FirstOrDefault(m => m.IsChecked && m.Tag is Taste);
-            int count = MenuPage().Count;
+            var list = MenuPage();
+            tasteAt = !MenuRoot && menuQuery == null && menuAt < list.Count && list[menuAt].Tag is Taste && !list[menuAt].IsChecked ? t + 0.5 : -1;
+            int count = list.Count;
             menuFirst = Math.Max(0, Math.Min(count - menuSee, menuAt - 1));
             menuSeen = Around;
         }
@@ -249,7 +249,16 @@ namespace RetroDeck
             if (MenuRoot) { lastCategory = at; menuState = MenuState(at); return; }
             if (menuAt < menuFirst) menuFirst = menuAt;
             if (menuAt > menuFirst + menuSee - 1) menuFirst = menuAt - menuSee + 1;
-            tasteAt = page[menuAt].Tag is Taste ? menuMoved + 0.22 : -1;
+            if (page[menuAt].Tag is Taste) tasteAt = menuMoved + 0.22; else Untaste();
+        }
+
+        // Where a folder begins: at the entry that is chosen now, or at the folder it is in.
+        static int Begin(MenuItem folder)
+        {
+            var list = Entries(folder);
+            int n = list.FindIndex(m => m.IsChecked && (m.Tag == Chosen || m.Tag is Taste));
+            if (n < 0) n = list.FindIndex(m => m.HasItems && Entries(m).Any(c => c.IsChecked && c.Tag is Taste));
+            return Math.Max(0, n);
         }
 
         void MenuEnter()
@@ -266,7 +275,7 @@ namespace RetroDeck
                 menuQuery = null;
                 menuPath.Clear(); menuMarks.Clear();
                 foreach (int i in path) { menuPath.Add(i); menuMarks.Add(i); }
-                menuAt = Math.Max(0, Entries(item).FindIndex(m => m.IsChecked && (m.Tag == Chosen || m.Tag is Taste)));
+                menuAt = Begin(item);
                 menuWay = 1;
                 FreshMenu();
                 MenuPaged();
@@ -277,7 +286,7 @@ namespace RetroDeck
                 menuMarks.Add(menuAt);
                 menuPath.Add(menuAt);
                 // begin at the entry that is chosen now
-                menuAt = Math.Max(0, Entries(item).FindIndex(m => m.IsChecked && (m.Tag == Chosen || m.Tag is Taste)));
+                menuAt = Begin(item);
                 menuWay = 1;
                 FreshMenu();
                 MenuPaged();
@@ -291,8 +300,6 @@ namespace RetroDeck
             messageUntil = 0;
             tasted = false; tasteAt = -1;
             FreshMenu();
-            page = MenuPage();
-            tasteBack = page.FirstOrDefault(m => m.IsChecked && m.Tag is Taste);
             menuSeen = Around;
         }
 
@@ -313,7 +320,7 @@ namespace RetroDeck
         // The colour or the housing that was only marked goes away again.
         void Untaste()
         {
-            if (tasted && tasteBack != null) ((Taste)tasteBack.Tag).Show();
+            if (tasted) tasteBack();
             tasted = false; tasteAt = -1;
         }
 
@@ -328,6 +335,11 @@ namespace RetroDeck
             var page = MenuPage();
             var taste = menuAt < page.Count ? page[menuAt].Tag as Taste : null;
             if (taste == null) return;
+            if (!tasted)
+            {
+                int finish = settings.Finish, color = settings.Color;
+                tasteBack = () => { if (settings.Finish != finish) SetFinish(finish, false); if (settings.Color != color) SetColor(color, false); };
+            }
             tasted = true;
             taste.Show();
         }

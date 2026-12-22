@@ -641,8 +641,8 @@ namespace RetroDeck
 
         void BuildFaceplate()
         {
-            facePicture = PutPicture(Picture("face.png"), 0, 0, DeckW, DeckH);
-            faceDown = Picture("face-down.png");
+            facePicture = PutPicture(Housing("face", "").Picture(), 0, 0, DeckW, DeckH);
+            faceDown = Housing("face-down", "-down").Picture();
             fpsText = Label("", 900, 62, 11, Solid("#8C919C"), 140, false);
 
             glow = new System.Windows.Controls.Image { Source = halo, Width = Oel.HazeW * Dot, Height = Oel.HazeH * Dot, Opacity = 0.6,
@@ -1537,7 +1537,19 @@ namespace RetroDeck
             new Finish { Name = "White marble|Weißer Marmor", File = "marble", Grip = 1, Lip = 1, Lines = "#8A6A34" },
             new Finish { Name = "Black marble|Schwarzer Marmor", File = "nero", Grip = 1, Lip = 0.12, Lines = "#D8B468" },
             new Finish { Name = "Leather|Leder", File = "leather", Grip = 1, Lip = 0.15, Lines = "#F0DDB8" },
-            new Finish { Name = "Damascus steel|Damaststahl", File = "damascus", Grip = 0.45, Lip = 0.15, Lines = "#B4BAC4", Lit = true } };
+            new Finish { Name = "Damascus steel|Damaststahl", File = "damascus", Grip = 0.45, Lip = 0.15, Lines = "#B4BAC4", Lit = true },
+            new Finish { Name = "Porcelain|Porzellan", File = "porcelain", Grip = 0.75, Lip = 0.15, Lines = "#1B3A8C" },
+            new Finish { Name = "Jade", File = "jade", Grip = 0.8, Lip = 0.12, Lines = "#0B2B20" },
+            new Finish { Name = "Terrazzo", File = "terrazzo", Grip = 0.75, Lip = 0.15, Lines = "#E9DCC4" },
+            new Finish { Name = "Amber resin|Bernsteinharz", File = "amber", Grip = 0.8, Lip = 0.15, Lines = "#5A1E0A" },
+            new Finish { Name = "Mint enamel|Mint-Emaille", File = "mint", Grip = 0.7, Lip = 0.25, Lines = "#3E6F62" },
+            new Finish { Name = "Clear violet|Violett transparent", File = "grape", Grip = 0.8, Lip = 0.2, Lines = "#B9A6E8" },
+            new Finish { Name = "Denim|Jeansstoff", File = "denim", Grip = 0.65, Lip = 0.15, Lines = "#D08A4A" },
+            new Finish { Name = "Birch plywood|Birkensperrholz", File = "birch", Grip = 0.55, Lip = 0.2, Lines = "#1F5A60" },
+            new Finish { Name = "Billiard cloth|Billardtuch", File = "baize", Grip = 0.7, Lip = 0.2, Lines = "#E6D8B4" },
+            new Finish { Name = "Lava", File = "lava", Grip = 0.3, Lip = 0.1, Lines = "#A29C97" },
+            new Finish { Name = "Ocean|Ozean", File = "ocean", Grip = 0.5, Lip = 0.3, Lines = "#DFF3F2" },
+            new Finish { Name = "Sunset|Abendrot", File = "sunset", Grip = 0.28, Lip = 0.12, Lines = "#5A1F3A" } };
 
         void SetFinish(int n, bool announce)
         {

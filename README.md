@@ -99,7 +99,7 @@ Plain C# 5, built by the compiler that comes with Windows:
 Start.bat
 ```
 
-`tools/portable.bat` makes the portable ZIP, `PeakDeck.exe --snapshot <folder>` renders test pictures. The housings are rendered by `tools/faceplate.py` and `tools/skins.py`.
+`tools/portable.bat` makes the portable ZIP, `PeakDeck.exe --snapshot <folder>` renders test pictures. The housings are rendered by `tools/faceplate.py`, `tools/skins.py` and `tools/looks.py` and packed by `tools/pack.py`.
 
 ## License
 

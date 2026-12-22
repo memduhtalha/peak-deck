@@ -31,6 +31,8 @@ loudness.txt
 # your access key for the song recognition
 recognition.txt
 dist/
+# housings as rendered, before tools/pack.py
+renders/
 remote-cert.pfx
 passport.txt
 ads.txt
